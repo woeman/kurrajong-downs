@@ -15,7 +15,7 @@ const dock = id => sel(`#dock [data-id="${id}"]`);
 
 export const STEPS = [
   // March
-  { id: 'intro', t: 0, text: () => "G'day. I'm Marg Kelly. I've run the block next door for forty-one years, so I'll walk you through your first year here. You can skip me any time, but I'd stick around until harvest.", btn: 'Go on' },
+  { id: 'intro', t: 0, text: () => globalThis.__kdStory ? "Right. I'll walk you through the first year the way your grandfather walked me through mine. You can tell me to hush any time, but I'd stick around until harvest." : "G'day. I'm Marg Kelly. I've run the block next door for forty-one years, so I'll walk you through your first year here. You can skip me any time, but I'd stick around until harvest.", btn: 'Go on' },
   { id: 'where', t: 0, text: g => `Here's what you've got: 1,350 hectares worth about ${money(g.landMarket())}, ${money(g.totalDebt())} owing to the bank and ${money(g.S.cash)} in the account. Sixteen hundred Merino ewes on the hill paddocks, and a crop of sorghum on Red Gum that's nearly ready.` },
   { id: 'look', t: 0, text: () => 'Have a look around first. Drag to spin the farm, scroll or pinch to zoom, and right-drag to slide across. Click any paddock to manage it.' },
   { id: 'hud', t: 0, target: sel('#gauges'), text: () => "That's your scoreboard. Cash is what's in the bank, and it'll dip below zero into the overdraft before harvest. Net worth counts your land at what it would sell for. The cash rate and the Aussie dollar move your costs and your prices." },
@@ -139,7 +139,7 @@ export class Coach {
   render(s, isTip) {
     const g = this.g, list = this.list(), i = this.T.i;
     const waiting = !isTip && s.wait && s.wait !== 'next';
-    const chapter = isTip ? 'A word from next door' : this.T.tour ? 'Quick tour' : `Your first year: ${['March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'][s.t] || ''}`;
+    const chapter = isTip ? (globalThis.__kdStory ? 'A word from Gran' : 'A word from next door') : this.T.tour ? 'Quick tour' : `Your first year: ${['March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'][s.t] || ''}`;
     this.el.querySelector('.c-who span').textContent = chapter;
     this.el.querySelector('.c-text').textContent = s.text(g);
     let b = '';

@@ -9,6 +9,8 @@ export const KINDS = {
   box: { h: 10.5, r0: 0.7, trunk: 0.42, split: 3, spread: 0.8, depth: 3, leafN: 11, leafSize: 2.5, lean: 0.2, bark: ['#a39784', '#86786a', '#bdb19e'], stocking: 0.32 },
   tall: { h: 15, r0: 0.55, trunk: 0.55, split: 2, spread: 0.55, depth: 3, leafN: 9, leafSize: 2.4, lean: 0.12, bark: ['#cfc8bb', '#b3a795', '#e0dacd'], stocking: 0.05 },
   stag: { h: 10, r0: 0.7, trunk: 0.45, split: 3, spread: 0.85, depth: 2, leafN: 0, leafSize: 0, lean: 0.25, bark: ['#a7a196', '#8c857a', '#bdb7ad'], stocking: 0, dead: true },
+  // Mulga and similar wattles of the edge country: low, many-stemmed, upright vase shape, dark bark, grey-green foliage.
+  mulga: { h: 6, r0: 0.2, trunk: 0.18, split: 5, spread: 0.42, depth: 2, leafN: 7, leafSize: 1.5, lean: 0.15, bark: ['#55493e', '#40372f', '#6a5d50'], stocking: 0 },
   sapling: { h: 5.5, r0: 0.18, trunk: 0.45, split: 2, spread: 0.7, depth: 2, leafN: 9, leafSize: 1.7, lean: 0.1, bark: ['#b9ad9a', '#9d8c76', '#cbc1ae'], stocking: 0 },
 };
 

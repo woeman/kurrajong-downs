@@ -28,10 +28,11 @@ const ICONS = {
   insurance: '<path d="M12 3.5l7.5 3v5.5c0 4.6-3.2 7.6-7.5 8.5-4.3-.9-7.5-3.9-7.5-8.5V6.5z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   homestead: '<path d="M3 11l9-6.5 9 6.5"/><path d="M5 10v10h14V10M3 13h18"/><path d="M10 20v-5h4v5"/>',
   weather: '<path d="M6.5 17.5a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.2 3.4 3.4 0 0 1-.6 6.8z"/><path d="M8 20.5l.8-1.6M12 20.5l.8-1.6M16 20.5l.8-1.6"/>',
+  district: '<path d="M4 20V9l4-3 4 3v11M12 20v-7l4-3 4 3v7M3 20h18"/><path d="M7 13h2M7 16h2"/>',
   news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v9a2 2 0 0 1-2 2M7 8.5h7M7 12h7M7 15.5h4"/>',
 };
-const TABS = [['paddocks', 'Paddocks'], ['flock', 'Sheep'], ['weather', 'Weather'], ['markets', 'Markets'], ['finance', 'Finance'], ['insurance', 'Insurance'], ['ledger', 'Ledger'], ['people', 'People'], ['business', 'Business'], ['homestead', 'Homestead'], ['news', 'News'], ['almanac', 'Almanac']];
-const KICKER = { paddocks: 'Survey of holdings', flock: 'Stock register', weather: 'Meteorological record', markets: 'Commodity bulletin', finance: 'Rural Bank, Yarran branch', insurance: 'Policy dossier', ledger: 'General ledger', people: 'Personnel and community', business: 'Capital works', homestead: 'The homestead', news: 'The Yarran Valley Advocate', almanac: "The Farmer's Almanac" };
+const TABS = [['paddocks', 'Paddocks'], ['flock', 'Sheep'], ['weather', 'Weather'], ['markets', 'Markets'], ['finance', 'Finance'], ['insurance', 'Insurance'], ['ledger', 'Ledger'], ['people', 'People'], ['business', 'Business'], ['homestead', 'Homestead'], ['district', 'District'], ['news', 'News'], ['almanac', 'Almanac']];
+const KICKER = { paddocks: 'Survey of holdings', flock: 'Stock register', weather: 'Meteorological record', markets: 'Commodity bulletin', finance: 'Rural Bank, Yarran branch', insurance: 'Policy dossier', ledger: 'General ledger', people: 'Personnel and community', business: 'Capital works', homestead: 'The homestead', district: 'Yarran and the neighbours', news: 'The Yarran Valley Advocate', almanac: "The Farmer's Almanac" };
 const SEP_AFTER = { weather: 1, ledger: 1, homestead: 1 };
 const listOf = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const CAL = { 2: 'Bureau outlook. Rainfall cover on sale', 3: 'Winter sowing opens. Unsold lambs sold as hoggets', 4: 'Bureau update. Last month for rainfall cover', 5: 'Last winter sowing month. Financial year ends 30 June', 6: 'Insurance renews. Award wages rise', 7: 'Lambing', 8: 'Shearing and the wool sale', 9: 'Barley and canola harvest. Sorghum sowing opens', 10: 'Wheat harvest', 11: 'Last sorghum sowing month. Bushfire season starts', 0: 'Bushfire season', 1: 'Older ewes culled. Bushfire season' };
@@ -484,7 +485,7 @@ export class UI {
       case 'choice': if (this.onChoice) this.onChoice(+d.i); return;
       case 'modalNext': if (this.onNext) this.onNext(); return;
       case 'menuAct': return this.hooks.menu(d.v);
-      default: return;
+      default: if (this.storyAct) this.storyAct(a, d); return;
     }
     if (msg) this.toast(esc(msg), true);
     this.hooks.changed();

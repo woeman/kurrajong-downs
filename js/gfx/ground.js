@@ -1,7 +1,7 @@
 // The land itself: terrain shading with roads worn into it, paddock soil, water, and scattered ground cover.
 import * as THREE from 'three';
 import { NOISE, GROUND, WU, patch, rng } from './shaderlib.js';
-import { PAD_GEO, CREEK, ROAD, TRACKS, YARD, DAM, heightAt, distPoly, smooth, lerp, inAnyPad, inQuad, nearRoad, inYard, inBuilding } from './layout.js';
+import { PAD_GEO, CREEK, ROAD, TRACKS, YARD, DAM, outbackAt, heightAt, distPoly, smooth, lerp, inAnyPad, inQuad, nearRoad, inYard, inBuilding } from './layout.js';
 
 const WP_V = `vec4 wPos4 = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
@@ -28,7 +28,7 @@ export function terrainMesh(low) {
   for (let i = 0; i < p.count; i++) {
     const x = warp(p.getX(i)) + 6, z = warp(p.getZ(i)) + 10; p.setXYZ(i, x, heightAt(x, z), z);
     const dc = distPoly(x, z, CREEK), hill = smooth(430, 820, Math.hypot(x / 1.2, z + 20)), cr = Math.exp(-(dc * dc) / 700);
-    c.setRGB(1, 1, 1).lerp(wooded, hill * 0.55).lerp(creek, cr * 0.7);
+    c.setRGB(1, 1, 1).lerp(wooded, hill * 0.55 * (1 - outbackAt(x, z) * 0.85)).lerp(creek, cr * 0.7);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; wet[i] = smooth(10, 3.2, dc);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aWet', new THREE.BufferAttribute(wet, 1)); g.computeVertexNormals();

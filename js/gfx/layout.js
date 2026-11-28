@@ -25,11 +25,18 @@ export function distPoly(x, z, pts) {
   }
   return best;
 }
+// The edge country: past the northern boundary the farmland gives way to saltbush plains and low red sandhills.
+// 0 on the farm, rising to 1 in the outback. OUTBACK_GLSL is the same function for shaders.
+export function outbackAt(x, z) { const v = z - x * 0.15 + 80 * Math.sin(x * 0.004 + 1.7) + 50 * Math.sin(z * 0.006 - x * 0.003); return smooth(-250, -600, v); }
+export const OUTBACK_GLSL = `float outbackAt(vec2 p){ float v = p.y - p.x * 0.15 + 80.0 * sin(p.x * 0.004 + 1.7) + 50.0 * sin(p.y * 0.006 - p.x * 0.003); return 1.0 - smoothstep(-600.0, -250.0, v); }`;
 function lowNoise(x, z) { return Math.sin(x * 0.011 + 1.3) * Math.cos(z * 0.009 - 0.7) + 0.4 * Math.sin(x * 0.019 + z * 0.016 + 2.1); }
 function baseHeight(x, z) {
   let h = 2.2 * lowNoise(x, z) - z * 0.022;
   const r = Math.hypot(x / 1.2, (z + 20) / 1.0);
-  h += smooth(420, 900, r) * (22 + 18 * Math.sin(x * 0.006 + 1) + 12 * Math.sin(z * 0.009 - x * 0.004) + 4 * Math.sin(x * 0.031 + z * 0.023));
+  const ob = outbackAt(x, z);
+  // Timbered hills round the farm; out in the edge country they flatten into a long horizon with low ranges and east-west sandhills.
+  h += smooth(420, 900, r) * (22 + 18 * Math.sin(x * 0.006 + 1) + 12 * Math.sin(z * 0.009 - x * 0.004) + 4 * Math.sin(x * 0.031 + z * 0.023)) * (1 - ob * 0.72);
+  h += ob * (2.6 * Math.max(0, Math.sin(z * 0.034 + 2.2 * Math.sin(x * 0.009))) ** 2 + 1.2 * Math.sin(x * 0.013 - z * 0.004));
   return h;
 }
 // The creek: a sandy bed of varying width and depth with sloping banks, in a gentle valley.
@@ -62,7 +69,10 @@ export function inQuad(c, x, z, margin = 0) {
   return true;
 }
 export const inAnyPad = (x, z, margin = 0) => Object.values(PAD_GEO).some(c => inQuad(c, x, z, margin));
-export function nearRoad(x, z, w = 6) { if (distPoly(x, z, ROAD) < w) return true; return TRACKS.some(t => distPoly(x, z, t) < w * 0.6); }
+// The story's two shared tracks: the fire trail along the northern boundary and the track west over the creek crossing.
+export const FIRE_TRAIL = [[-232, -194], [-170, -196], [-120, -203], [-55, -201], [0, -199], [40, -203], [110, -206], [190, -200], [250, -196]];
+export const CROSSING_TRACK = [[-30, 20], [-44, 73], [-100, 79], [-160, 78], [-184, 76], [-197, 76], [-214, 78], [-260, 86], [-330, 100]];
+export function nearRoad(x, z, w = 6) { if (distPoly(x, z, ROAD) < w) return true; return TRACKS.some(t => distPoly(x, z, t) < w * 0.6) || distPoly(x, z, FIRE_TRAIL) < w * 0.75 || distPoly(x, z, CROSSING_TRACK) < w * 0.6; }
 export function inYard(x, z, k = 1) { return Math.hypot((x - YARD[0]) / YARD[2], (z - YARD[1]) / YARD[3]) < k; }
 // Footprints of buildings and yard clutter (x, z, radius), kept clear of grass, rocks and trees.
 export const FOOTPRINTS = [[-8, 12, 14], [18, -12, 17], [-30, -34, 15], [-36, -44, 9], [-24, -48, 9], [34, 6, 5], [40, 6, 5], [45, 6, 5], [43, 22, 17], [5.5, -1, 4], [9, -43, 5], [2, -46, 4],

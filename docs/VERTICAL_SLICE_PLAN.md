@@ -81,13 +81,28 @@ The change is gradual, so a run of dry months lets the outback walk in across th
 
 Follow-ups: update the art direction text in the `js/assets.js` manifest (it still says "not outback desert") and regenerate `ART_ASSET_SPEC.md`; add slots for the new paired and story images listed in [ART_DIRECTION_PROMPT.md](ART_DIRECTION_PROMPT.md).
 
+## Story mode: first build (what is in the game now)
+
+Start it from the title screen with **Come Home**. Classic mode ("Start a New Enterprise") is unchanged, and the regression test still shows identical books.
+
+- **Marg is your grandmother** and the shire's mayor. The tutorial speaks as Gran in story mode.
+- **Four new people**, each with standing and memories: Col Brennan (neighbour to the north, lost his hay shed in the fire), Kath Dunn (across the creek, keeps the list), Jenny Tran (the Yarran store and fuel) and Ros Harding (brigade captain).
+- **The year, month by month:** March, coming home and a promise to Gran. April, Col's ewes through the burnt fence. May, Jenny's store. June, the fire trail with Ros and Col, and a walk along it. July, the creek crossing with Kath, and a walk down to it. August, the district meeting at the hall, with money on the table for both repairs. October, the result of the shire grant if you asked for one. December, a hot northerly and a fire in the saltbush, then a short epilogue on the verandah.
+- **Walks** are first-person, on foot, over the real 3D farm, with stops where something is seen and said.
+- **The economy changes in story mode:** the fire clean-up ($42,000) at the start, repairs and shares paid at the meeting, $650 a month in freight while the crossing is out, a dearer store account if you back Jenny (and a $480 a month fuel run if the store closes), Col paying back or swapping shearing labour if he trusts you, and a December fire claim if the trail fails.
+- **What people agree to depends on what you did.** Col will only split the trail if you helped with his ewes and did not bill him; Kath only takes work in place of cash if she trusts you.
+- **District record** (a new tab in story mode): the state of the fire trail, crossing, store and brigade, and each person with what they remember. You can call in once a month, join the brigade, or move your account to the store.
+- **In the 3D world:** the fire trail along the northern boundary (blocked, patched or rebuilt), the creek crossing on the Dunns' track (undercut or repaired), Col's house with the burnt shed, and Kath's place west of the creek.
+
+All dialogue is a working draft for the commissioned script to replace. Portraits for the four new people are listed in ART_ASSET_SPEC.md and show monograms until the art arrives.
+
 ## Decisions only Will can make
 
 1. **Setting: decided 28 November 2026.** A balance between farmland and outback, with weather and lighting swinging between the two. See "The edge country" above.
-2. **May the story mode change the numbers?** Until now the rule has been that the economy is never changed. The direction needs the district to feed back into the farm's costs and risks. *Suggestion:* keep classic mode byte-identical (its test keeps passing) and let story mode have its own rules and its own tests.
-3. **Is Marg the grandmother?** She already has the voice, the 41 years and the coaching role. Making her the grandmother and mayor means the "Kelly's Block is for sale" event has to be rewritten, since it sells her land to you. *Suggestion:* yes.
-4. **Who is the doubtful neighbour?** Rework Gus (vineyard to pastoralist, keep his temper and generosity) or write someone new. If the neighbour is Aboriginal, the direction's cultural representation note applies: a specific person, with Aboriginal input and review if they draw on a real community.
-5. **Fire trail or creek crossing** for the walk and the shared repair. The fire trail ties the opening (fire) to the ending (next summer).
+2. **Decided 28 November 2026: story mode may change the economy;** classic mode's books stay identical. *Original question:* **May the story mode change the numbers?** Until now the rule has been that the economy is never changed. The direction needs the district to feed back into the farm's costs and risks. *Suggestion:* keep classic mode byte-identical (its test keeps passing) and let story mode have its own rules and its own tests.
+3. **Decided: Marg is the grandmother.** *Original question:* **Is Marg the grandmother?** She already has the voice, the 41 years and the coaching role. Making her the grandmother and mayor means the "Kelly's Block is for sale" event has to be rewritten, since it sells her land to you. *Suggestion:* yes.
+4. **Decided: several neighbours and townsfolk** the player can interact with, one of them the doubtful neighbour. *Original question:* **Who is the doubtful neighbour?** Rework Gus (vineyard to pastoralist, keep his temper and generosity) or write someone new. If the neighbour is Aboriginal, the direction's cultural representation note applies: a specific person, with Aboriginal input and review if they draw on a real community.
+5. **Decided: both** a fire trail and a creek crossing. *Original question:* **Fire trail or creek crossing** for the walk and the shared repair. The fire trail ties the opening (fire) to the ending (next summer).
 6. **Keep the commerce teaching?** The game currently also teaches business concepts through the Almanac (marginal analysis, covenants, insurance). The direction does not mention it. *Suggestion:* keep it as a quiet layer.
 7. **Music at all?** The current design has none on purpose. A sparse score would change the feel; it can be switched off in settings.
 
