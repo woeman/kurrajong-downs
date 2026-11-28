@@ -1,0 +1,197 @@
+// Boot: fonts, the 3D world, the title screen, the month loop and saving.
+import { World } from './world.js';
+import { Game } from './sim.js';
+import { UI } from './ui.js';
+import { SEASON, RAIN_MEAN } from './data.js';
+import { Sound } from './audio.js';
+import { Coach } from './tutorial.js';
+import { Observer } from './observe.js';
+import { settings, apply as applySettings, settingsHtml } from './settings.js';
+import { sheet, almanacHtml, newEnterpriseHtml } from './title.js';
+import { ensure as ensureStory, snapshot, reviewMonth } from './narrative.js';
+import * as Art from './assets.js';
+
+const $ = s => document.querySelector(s);
+const KEY = 'kurrajong-save-v1', QKEY = 'kurrajong-quality';
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* storage unavailable */ } },
+};
+applySettings();
+
+const q = store.get(QKEY);
+const low = q ? q === 'low' : (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
+try { await Promise.race([Promise.all(['400 40px "Libre Caslon Display"', '400 16px "Source Serif 4"', '400 15px "Archivo"', '800 40px "Big Shoulders Stencil Display"', '800 40px "Big Shoulders Stencil"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch { /* fonts fall back */ }
+
+let world;
+try { world = new World($('#scene'), { low }); }
+catch (e) { $('#loading').innerHTML = '<b>Kurrajong Downs</b><span>This device could not start 3D graphics (WebGL). Try another browser.</span>'; throw e; }
+world.reduced = settings.reduced();
+settings.on(k => { if (k === 'motion') world.reduced = settings.reduced(); });
+const setOffset = () => { world.panelOffset = innerWidth > 820 ? 0.16 : 0; }; setOffset(); addEventListener('resize', setOffset);
+Art.applyTextures();
+
+let game = Game.create(20270301, 'Kurrajong Downs');
+const sound = new Sound(); const SKEY = 'kurrajong-sound';
+const wantSound = () => store.get(SKEY) !== 'off';
+sound.setVolumes(settings.all());
+settings.on(() => sound.setVolumes(settings.all()));
+let titleOpen = true, saveTimer = null;
+const save = () => { if (!titleOpen) store.set(KEY, JSON.stringify(game.S)); };
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
+
+function applySeason(g) {
+  const m = g.moy(), base = [0.22, 0.18, 0.25, 0.35, 0.48, 0.62, 0.72, 0.82, 0.88, 0.74, 0.5, 0.3][m];
+  const r = g.S.climate.rain, r3 = r.slice(-3).reduce((a, b) => a + b, 0), m3 = [1, 2, 3].reduce((s, i) => s + RAIN_MEAN[(m - i + 12) % 12], 0);
+  const ratio = r3 / m3, last = (r[r.length - 1] ?? RAIN_MEAN[m]) / RAIN_MEAN[(m + 11) % 12];
+  const green = Math.max(0.05, Math.min(1, base * (0.55 + 0.45 * Math.min(1.6, ratio))));
+  const dryness = Math.max(0, Math.min(0.8, 1 - ratio)) * ([11, 0, 1, 2].includes(m) ? 1 : 0.6);
+  world.setSeason(SEASON[m], green, dryness, Math.min(1, last / 1.6), m);
+  world.sync(g);
+  sound.setScene({ month: m, dry: dryness, drought: g.S.mods.drought > g.S.t, wind: last > 1.6 ? 0.9 : 0.4 + dryness * 0.4 });
+}
+
+function openSettings(after) {
+  const s = sheet(settingsHtml({ quality: world.low ? 'low' : 'high', soundOn: sound.on || (titleOpen && wantSound()) }), {
+    onClick(e, close, el) {
+      const b = e.target.closest('[data-set]'); if (!b) return;
+      const k = b.dataset.set, v = b.dataset.v;
+      if (k === 'close') { close(); after && after(); return; }
+      if (k === 'quality') { if ((v === 'low') !== world.low) { save(); store.set(QKEY, v); location.reload(); } return; }
+      if (k === 'sound') { store.set(SKEY, v); if (v === 'on' && !sound.on && !titleOpen) sound.start(); if (v === 'off' && sound.on) sound.stop(); }
+      else settings.set(k, k === 'scale' ? +v : k === 'contrast' ? v === 'true' : v);
+      b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      sound.click(false);
+    },
+    onInput(e) { const r = e.target.closest('[data-setv]'); if (r) settings.set(r.dataset.setv, +r.value / 100); },
+  });
+  return s;
+}
+function openAlmanac() {
+  let known = {};
+  try { known = JSON.parse(store.get(KEY) || '{}').concepts || {}; } catch { /* no save */ }
+  if (!titleOpen) known = game.S.concepts;
+  sheet(almanacHtml(known), { wide: true, onClick(e, close) { if (e.target.closest('[data-close]')) close(); } });
+}
+
+const hooks = {
+  advance,
+  changed: saveSoon,
+  menu(v) {
+    if (v === 'resume') ui.hideModal();
+    else if (v === 'help') ui.help(() => {});
+    else if (v === 'tutorial') { ui.hideModal(); if (game.S.tut && game.S.tut.on) coach.skip(); else coach.start(); }
+    else if (v === 'end') ui.ending(game.appraisal(), () => {});
+    else if (v === 'sound') { const on = sound.toggle(); store.set(SKEY, on ? 'on' : 'off'); ui.hideModal(); ui.toast(on ? 'Sound on' : 'Sound off'); }
+    else if (v === 'quality') { save(); store.set(QKEY, world.low ? 'high' : 'low'); location.reload(); }
+    else if (v === 'settings') { ui.hideModal(); openSettings(); }
+    else if (v === 'observe') { ui.hideModal(); observer.enter(); }
+    else if (v === 'almanac') { ui.hideModal(); ui.openTab('almanac'); }
+    else if (v === 'title') { save(); ui.hideModal(); showTitle(); }
+    else if (v === 'new') {
+      ui.showModal(`<div class="from">Start again</div><h1>Leave ${game.S.farmName.replace(/[<>&"]/g, '')}?</h1><div class="body">Your saved farm will be deleted.</div><div class="choices"><button class="choice" data-act="choice" data-i="0"><b>Yes, start a new farm</b></button><button class="choice" data-act="choice" data-i="1"><b>Keep farming</b></button></div>`);
+      ui.onChoice = i => { ui.hideModal(); if (i === 0) { store.del(KEY); showTitle(); } };
+    }
+  },
+};
+const ui = new UI(game, world, hooks);
+ui.sound = sound;
+const coach = new Coach(ui, world); ui.coach = coach;
+const observer = new Observer(world, {
+  canEnter: () => !titleOpen && !ui.busy && $('#modal').classList.contains('hidden') && !ui.encOpenNow(),
+  onEnter: () => { ui.closeDrawer(); coach.hide?.(); sound.setFocus(true); },
+  onExit: () => { sound.setFocus(false); coach.sync(true); },
+});
+ui.observer = observer;
+world.onPick = id => { if (!titleOpen && !ui.busy && !observer.on && id) ui.selectPaddock(id); };
+world.onFrame = () => { ui.placeLabels(); sound.setTod(world.tod); };
+
+function setGameUI(show) {
+  for (const id of ['#hud', '#dock', '#advance', '#ticker', '#observeBtn']) $(id).classList.toggle('hidden', !show);
+  $('#labels').classList.toggle('hidden', !show);
+}
+function savedSummary() {
+  try { const S = JSON.parse(store.get(KEY)); if (!S || ![1, 2].includes(S.v)) return null; const t = S.t, m = (2 + t) % 12, y = 2027 + Math.floor((2 + t) / 12); return `${S.farmName}, ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m]} ${y}`; } catch { return null; }
+}
+function showTitle() {
+  titleOpen = true; ui.closeDrawer(); setGameUI(false); observer.exit(); ui.encClose?.(true);
+  game = Game.create(20270301, 'Kurrajong Downs'); ui.setGame(game); applySeason(game);
+  const sum = savedSummary();
+  $('#contBtn').classList.toggle('hidden', !sum); $('#contSub').textContent = sum || '';
+  $('#tName').textContent = 'Kurrajong Downs'; world.setSign('Kurrajong Downs');
+  $('#title').classList.remove('hidden');
+  world.camera.position.set(300, 58, 330); world.controls.target.set(0, 0, 0); world.orbit = !world.reduced; world.setTime(17.4);
+  $('#qLabel').textContent = `Graphics: ${world.low ? 'low' : 'high'}`;
+  const tall = innerHeight > innerWidth * 1.15;
+  Art.fill($('#tArt'), tall ? ['branding:title-mobile', 'branding:title'] : ['branding:title'], { alt: '' });
+  sound.titleAmbience?.(wantSound());
+  setTimeout(() => (sum ? $('#contBtn') : $('#newBtn')).focus({ preventScroll: true }), 50);
+}
+function start(g, fresh) {
+  if (wantSound()) sound.start();
+  ensureStory(g.S);
+  game = g; titleOpen = false; world.orbit = false; world.setTime(16.2);
+  $('#title').classList.add('hidden'); setGameUI(true);
+  ui.setGame(game); applySeason(game);
+  world.focusAnim = null; world.controls.target.set(0, 0, 10);
+  world.camera.position.set(235, 140, 330);
+  save();
+  if (fresh) coach.start(false); ui.flushConcepts(); coach.sync(true);
+}
+
+function skipOnce() { world.skip(); }
+function runEvents(list, done) { if (!list.length) return done(); const id = list.shift(); ui.event(id, () => runEvents(list, done)); }
+function advance(force) {
+  if (ui.busy || game.S.over || titleOpen || observer.on) return;
+  if (force !== true) { const due = ui.tasks().filter(t => t.due); if (due.length) { ui.confirmFinish(due, () => advance(true)); return; } }
+  coach.notify('advance'); coach.hide();
+  ui.busy = true; $('#advance').disabled = true; ui.closeDrawer(); ui.hideLabels = true;
+  const before = snapshot(game);
+  const R = game.advance();
+  const story = reviewMonth(game, R, before);
+  const rainTxt = `${R.weather.rain} mm of rain${R.weather.frost ? ', and a frost' : ''}${R.weather.hail ? ', and hail' : ''}`;
+  $('#capM').textContent = ui.monthName(R.m); $('#capT').textContent = rainTxt; $('#capS').textContent = `${SEASON[R.m]} ${game.year(R.t)}`; $('#caption').classList.remove('hidden');
+  world.onRain = k => sound.setRain(k);
+  world.onJob = j => { $('#capT').textContent = `${j.kind === 'harvest' ? 'Harvesting' : 'Sowing'} ${game.meta(j.id).name}`; sound.machinery?.(true); };
+  $('#scene').addEventListener('pointerdown', skipOnce, { once: true });
+  sound.monthStart?.(R);
+  world.playMonth(R, game, () => {
+    sound.setRain(0); sound.machinery?.(false);
+    $('#caption').classList.add('hidden'); $('#scene').removeEventListener('pointerdown', skipOnce);
+    applySeason(game); ui.hideLabels = false; ui.refresh();
+    ui.moment(story.moment, () => ui.report(R, () => ui.runClaims(() => runEvents(R.events.slice(), () => {
+      ui.busy = false; ui.refresh(); save();
+      ui.flushConcepts(); coach.sync(true);
+      if (game.S.over) ui.ending(game.appraisal(), () => {});
+    }))));
+  });
+}
+
+let pendingName = 'Kurrajong Downs';
+function newEnterprise() {
+  sheet(newEnterpriseHtml(pendingName), {
+    onClick(e, close) {
+      if (e.target.closest('[data-close]')) { close(); return; }
+      if (e.target.closest('[data-start]')) { close(); const name = ($('#nameIn')?.value || pendingName).trim() || 'Kurrajong Downs'; start(Game.create((Date.now() ^ (Math.random() * 1e9)) & 0x7fffffff, name), true); }
+    },
+    onInput(e) { if (e.target.id === 'nameIn') { const v = e.target.value.trim() || 'Kurrajong Downs'; pendingName = v; $('#tName').textContent = v; game.S.farmName = v; world.setSign(v); } },
+  }).el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameIn') { e.preventDefault(); e.currentTarget.querySelector('[data-start]').click(); } });
+}
+function continueFarm() {
+  try {
+    const S = JSON.parse(store.get(KEY));
+    if (!S || ![1, 2].includes(S.v)) throw new Error('old save');
+    start(new Game(S), false);
+  } catch (err) { console.warn('Save could not be loaded', err); store.del(KEY); $('#contBtn').classList.add('hidden'); ui.toast('That save could not be read, so it was cleared.', true); }
+}
+$('#newBtn').onclick = newEnterprise;
+$('#contBtn').onclick = continueFarm;
+$('#almBtn').onclick = openAlmanac;
+$('#setBtn').onclick = () => openSettings(() => { $('#qLabel').textContent = `Graphics: ${world.low ? 'low' : 'high'}`; });
+ui.openSettings = openSettings;
+
+showTitle();
+await Promise.race([world.ready, new Promise(r => setTimeout(r, 15000))]);
+$('#loading').remove();
+window.__game = () => game; window.__ui = ui; window.__world = world; window.__observer = observer;
