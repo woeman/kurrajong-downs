@@ -102,13 +102,13 @@ export const SceneryMethods = {
       const x = (r() - 0.5) * 1900, z = -260 - r() * 800, ob = outbackAt(x, z); if (ob < 0.45 || r() > ob || !clear(x, z, 3)) continue;
       gibber.push([x, z, 0.12 + r() * 0.28, 0, r()]);
     }
-    const placeRocks = (geos, list, shadow) => geos.forEach((g, gi) => {
-      const b = list.filter((_, i) => i % geos.length === gi); if (!b.length) return;
+    const placeRocks = (geos, list, shadow) => geos.map((g, gi) => {
+      const b = list.filter((_, i) => i % geos.length === gi); if (!b.length) return null;
       const im = new THREE.InstancedMesh(g, rockMat, b.length);
       b.forEach(([x, z, s, lift, t], i) => { q.setFromEuler(new THREE.Euler((t - 0.5) * 0.3, t * 6.28, (hash(x, z, 1, 2) - 0.5) * 0.3)); m4.compose(v.set(x, heightAt(x, z) + lift - s * 0.18, z), q, sc.set(s * (0.85 + t * 0.3), s * (0.8 + hash(x, 1, z, 3) * 0.35), s)); im.setMatrixAt(i, m4); });
-      im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); this.scene.add(im);
-    });
-    placeRocks(granite, tors, !low); placeRocks(sandstone, red, false); placeRocks([boulderGeo(61, '#7c4a34', '#9a5f41', 0), boulderGeo(67, '#6e4636', '#8a5843', 0)], gibber, false);
+      im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); this.scene.add(im); return im;
+    }).filter(Boolean);
+    this.torMeshes = placeRocks(granite, tors, !low); placeRocks(sandstone, red, false); placeRocks([boulderGeo(61, '#7c4a34', '#9a5f41', 0), boulderGeo(67, '#6e4636', '#8a5843', 0)], gibber, false);
     Object.assign(this.sceneryCounts, { boulders: tors.length, breakaway: red.length, gibber: gibber.length });
 
     // ---------- Grass and understorey out to the hills ----------

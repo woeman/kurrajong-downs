@@ -16,6 +16,7 @@ import { SceneryMethods } from './gfx/scenery.js';
 import { OutbackMethods } from './gfx/outback.js';
 import { SiteMethods } from './gfx/sites.js';
 import { WalkMethods } from './gfx/walk.js';
+import { ModelMethods } from './gfx/models.js';
 import { PAD_GEO, CREEK, ROAD, outbackAt, creekWater, heightAt, lerp, smooth, distPoly, bilin, inAnyPad, nearRoad, inYard, inBuilding } from './gfx/layout.js';
 export { PAD_GEO, heightAt };
 // A stable 0..1 hash of a position, for thinning scenery without touching any random stream.
@@ -118,6 +119,8 @@ export class World {
     step('neighbours', () => this.buildNeighbours()); step('paddocks', () => this.buildPaddocks()); step('trees', () => this.buildTrees()); step('yard', () => this.buildYard()); step('fences', () => this.buildFences());
     step('animals', () => { this.buildSheep(); this.buildRoos(); this.buildVehicles(); this.buildWeather(); this.buildBirds(); }); step('cosmetics', () => this.buildCosmetics());
     step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); }); step('outback', () => this.buildOutback()); step('scenery', () => this.buildScenery()); step('sites', () => this.buildSites()); step('atmos', () => { this.buildAtmos(); this.buildWeatherMoods(); });
+    // Sculpted models replace their procedural stand-ins as they load; the world is complete without them.
+    this.modelsReady = this.loadModels();
     this.setTime(this.tod);
     this.bindPointer(canvas);
     this.resize();
@@ -466,7 +469,9 @@ export class World {
       const b = list.filter(s => s[3] === gi); if (!b.length) return;
       const mats = b.map(([x, z, s]) => { q.setFromAxisAngle(up, r() * 6.28); return m4.compose(v.set(x, heightAt(x, z) - 0.3, z), q, sc.set(s, s * (0.9 + r() * 0.2), s)).clone(); });
       const wood = new THREE.InstancedMesh(g.wood, this.treeMat.wood, b.length); mats.forEach((mm, i) => wood.setMatrixAt(i, mm)); wood.castShadow = shadow; wood.receiveShadow = true; wood.computeBoundingSphere(); parent.add(wood);
-      if (g.leaves) { const lv = new THREE.InstancedMesh(g.leaves, this.treeMat.leaves, b.length); mats.forEach((mm, i) => lv.setMatrixAt(i, mm)); lv.customDepthMaterial = this.treeMat.depth; lv.castShadow = shadow; lv.receiveShadow = true; lv.computeBoundingSphere(); parent.add(lv); }
+      if (g.leaves) { const lv = new THREE.InstancedMesh(g.leaves, this.treeMat.leaves, b.length); mats.forEach((mm, i) => lv.setMatrixAt(i, mm)); lv.customDepthMaterial = this.treeMat.depth; lv.castShadow = shadow; lv.receiveShadow = true; lv.computeBoundingSphere(); parent.add(lv); wood.userData.leaves = lv; }
+      // Near river red gums can be swapped for the sculpted model (gfx/models.js).
+      if (set === geos && parent === this.scene && V[gi][0] === 'redgum') (this.redgumMeshes ||= []).push(wood);
     });
     // Past the northern boundary the timber thins to scattered mulga (built with the rest of the edge country).
     const kept = spots.filter(([x, z]) => { const ob = outbackAt(x, z); return !(ob > 0.25 && hash01(x * 1.7, z * 1.3) < ob * 0.9); }); spots.length = 0; spots.push(...kept);
@@ -727,4 +732,4 @@ export class World {
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
   }
 }
-Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, WeatherMethods, SceneryMethods, OutbackMethods, SiteMethods, WalkMethods);
+Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, WeatherMethods, SceneryMethods, OutbackMethods, SiteMethods, WalkMethods, ModelMethods);
