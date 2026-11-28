@@ -123,9 +123,9 @@ export const FaunaMethods = {
     this.sheepMesh.instanceMatrix.needsUpdate = true;
   },
 
-  // Kangaroos: two mobs at the timbered edges of the farm, grazing and bounding about.
+  // Kangaroos: mobs at the timbered edges of the farm and out past the boundary, grazing and bounding about.
   buildRoos() {
-    const r = rng(616), homes = [[-232, 40, 26], [-226, 150, 22], [232, -110, 26], [215, 150, 24], [-120, 262, 24]];
+    const r = rng(616), homes = [[-232, 40, 26], [-226, 150, 22], [232, -110, 26], [215, 150, 24], [-120, 262, 24], [-90, -300, 40], [260, -330, 36], [-330, 260, 30], [380, 60, 34]];
     this.roos = [];
     for (const [hx, hz, rad] of homes) for (let i = 0; i < 5 + Math.floor(r() * 4); i++) { const x = hx + (r() - 0.5) * rad, z = hz + (r() - 0.5) * rad; this.roos.push({ hx, hz, rad, x, z, a: r() * 6.28, tx: x, tz: z, hop: 0, t: r() * 12, big: r() < 0.25 ? 1.25 : 0.9 + r() * 0.2 }); }
     this.rooMat = grazeMat('roo', [1.55, 0.2], 1.25, 0.35);

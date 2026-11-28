@@ -1,6 +1,6 @@
 # Changelog
 
-## Easier to play, and weather you can feel (28 November 2026)
+## Easier to play, more country, and weather you can feel (28 November 2026)
 
 - **New: a play link.** `.github/workflows/pages.yml` builds the single-file game on every push to `main` and publishes it to GitHub Pages at https://woeman.github.io/kurrajong-downs/. The build first runs the books regression, so a change that alters the simulation never goes live.
 - **New: the goal strip.** One line under the date always says what to do now (the tutorial step, else anything Due, else the next thing worth a look, else "Finish the month"). Click the line to be taken there. **What now?** has Gran (Marg in classic) explain it and offer "Show me". When the month is ready to finish, the Finish the month button breathes gently. Classic and story mode both get it; it only reads the game.
@@ -11,6 +11,7 @@
   - **Heat haze** on hot dry summer days: a stronger, rolling shimmer about the horizon and a little glare washing out the far paddocks.
   - The date line says "Dust on the wind" or "Storms about" when they are.
 - **Richer sound** (`js/audio.js`): every call from the land is placed at a distance, so far sounds are quieter, duller and wetter (a soft open-air reverb), and wind and dust mask them. Zooming out moves the listener up and away, with more wind; walks bring everything close. Wind gusts move across the stereo field and sing in the fence wire in a real blow. New layers: a dust storm's roar and sand hiss, cicadas swelling through hot days, crows in dry country, frogs on the creek after rain, and thunder that follows lightning after the time sound takes to cross the distance (a close strike cracks, a far one grumbles). Birds keep their heads down in a dust storm.
+- **More country** (`js/gfx/scenery.js`): granite tors of great rounded boulders on the hills (some stacked), red breakaway rock and a gibber of small stones out in the edge country, two rings of blue ranges on the horizon that take their colour from the air (they vanish into a dust storm), tussock grass and wattle understorey out to the hills, fallen timber in the woodland, nearly twice the remnant woodland and denser red gums along the creek, four more kangaroo mobs, and emus: two mobs out past the boundary and two more that walk in towards the farm when the country dries out. Rock reddens and the grass bleaches as the dryness dial rises. Low graphics keeps the lighter counts.
 - The simulation is untouched: `sim.js`, `events.js`, `insure.js` and `data.js` are unchanged and `node tests/sim-regression.mjs --story` passes.
 
 ## Music (28 November 2026)
