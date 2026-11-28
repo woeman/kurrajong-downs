@@ -27,10 +27,13 @@ export class Music {
     this.timer = setInterval(() => this.tick(), 1000);
   }
   stop() { this.on = false; clearInterval(this.timer); this.fadeOut(0.8); }
-  setScene({ dry = 0, drought = false } = {}) {
+  // `arid` (0 wet farmland, 1 dry outback, from js/country.js) is used when present; otherwise the
+  // older `dry` value (0 to 0.8) from applySeason.
+  setScene({ dry = 0, drought = false, arid } = {}) {
     this.dry = dry; this.drought = drought;
     // A little hysteresis so a borderline month does not flip the score back and forth.
-    const want = drought || dry > (this.family === 'dry' ? 0.22 : 0.34) ? 'dry' : 'wet';
+    const k = typeof arid === 'number' ? arid : dry / 0.8, d = this.family === 'dry';
+    const want = drought || k > (d ? 0.4 : 0.55) ? 'dry' : 'wet';
     if (want === this.family) return;
     this.family = want;
     if (this.id && this.id !== 'first-rain' && !FAMILY[want].includes(this.id)) this.fadeOut(7, 15000);
