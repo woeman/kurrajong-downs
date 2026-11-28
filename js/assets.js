@@ -20,11 +20,12 @@ export const CHARACTERS = {
   ray: { name: 'Ray', role: 'Harvest contractor', exprs: ['neutral', 'weary', 'pleased'] },
   mel: { name: 'Mel', role: 'Farm shop manager', exprs: ['neutral', 'excited', 'concerned'] },
   leanne: { name: 'Leanne Ho', role: 'Insurance broker', exprs: ['neutral', 'concerned', 'pleased'] },
-  marg: { name: 'Marg Kelly', role: 'Neighbour', exprs: ['neutral', 'smiling', 'thoughtful'] },
+  marg: { name: 'Marg Kelly', role: 'Neighbour', exprs: ['neutral', 'smiling', 'thoughtful', 'tired', 'stern'] },
   priya: { name: 'Priya', role: 'Agronomist', exprs: ['neutral'] },
   // Story mode's neighbours and townsfolk (docs/CAST.md).
   hannah: { name: 'Hannah Delaney', role: 'Young farmer down the creek (story mode)', exprs: ['neutral', 'worried', 'pleased'] },
-  rhonda: { name: 'Rhonda Hall', role: 'School bus driver and hall secretary (story mode)', exprs: ['neutral', 'laughing', 'stern'] },
+  rhonda: { name: 'Rhonda Hall', role: 'School bus driver and hall secretary (story mode; cultural review before release)', exprs: ['neutral', 'laughing', 'stern'] },
+  kyle: { name: 'Kyle Hall', role: 'Ranger on Bluebush Station (story mode; cultural review before release)', exprs: ['neutral', 'amused', 'serious'] },
   col: { name: 'Col Fraser', role: 'Bushfire brigade captain (story mode)', exprs: ['neutral', 'grim', 'approving'] },
   shaz: { name: 'Shaz Doherty', role: 'Publican of the Royal Hotel (story mode)', exprs: ['neutral', 'wry', 'concerned'] },
 };

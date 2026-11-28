@@ -1,0 +1,592 @@
+// The story's script: who is in it, what they say, and what follows from what the player does.
+// The engine that plays it is story.js. The people come from docs/CAST.md; the remembered-action flag names
+// follow CAST.md's "Remembered actions" table where one fits.
+//
+// Two years. Year one: home after the January fire, the neighbours, the two shared places (the ridge fire trail
+// along the northern boundary and the Carrow Road crossing), a walk at each, the district meeting, and a hot
+// December. Year two: Gran steps back, the Carrow place and the bank, the store, Hannah's decision, a
+// hazard-reduction burn with the brigade and the station, and a second December.
+//
+// Kyle and Rhonda Hall are flagged for cultural review in CAST.md. Their lines here stay with their work,
+// family and history in the district; the game does not invent cultural material for them.
+//
+// Format of a conversation: { cast, expr, place, title, nodes }. Each node has lines ([speaker id or '', text],
+// '' for narration) and either choices, a `to` (Continue leads there) or `end`. A choice can have `if`, `sub`,
+// `set` (flags), `rel` (standing changes), `mem` ([who, text], or a list of them), `pay` ([desc, account, $]),
+// `act(g)`, and `to` (a node, 'walk:<id>', or a function of the game that picks one).
+import { adjust, record } from './narrative.js';
+import { full, trust, F, remember } from './story-util.js';
+import { SITES } from './gfx/sites.js';
+import { RUINS } from './gfx/outback.js';
+
+// ---------- The people ----------
+// Gus, Tom, Diane and Mel already live in the classic game; story mode gives them their CAST.md versions
+// (the fields here override theirs). The rest are story-mode people.
+export const PEOPLE = {
+  gus: { name: 'Gus Pappas', role: 'Neighbour, north and east across the boundary', org: 'The Pappas place', c: ['#5D4B3E', '#352A22'], env: 'boundary-fence', exprs: ['neutral', 'angry', 'friendly', 'worried'],
+    blurb: "Sheep and goats on the ridge, and four rows of his father's shiraz beside the house. The fire took his shearing shed, 400 sheep and nine kilometres of fence, and he was underinsured. Shouts first, then gives you his last tank of diesel.",
+    open: ['Gus is out of the ute and talking before the engine stops.', 'Gus is at the boundary gate, arms folded.', "Gus doesn't get out of the ute."] },
+  tom: { name: 'Tom Riley', role: 'Stockman, nine years on Kurrajong Downs', org: 'Kurrajong Downs', blurb: "Runs the stock, the shearing, the fences and the bore runs. Held the place together through the January fire while the family was elsewhere. Your grandfather promised him \"a share one day\" and never wrote it down.",
+    open: ['Tom nods. For Tom, that is a speech.', 'Tom is at the yards.', 'Tom keeps working while you talk.'] },
+  hannah: { name: 'Hannah Delaney', role: 'Young farmer, south down the creek', org: 'Leased block on the creek', c: ['#4f5848', '#2c3228'], env: 'creek-crossing', exprs: ['neutral', 'worried', 'pleased'],
+    blurb: 'Ewes and a bit of cropping on a five-year lease with an option to buy. Two of the thirteen children at Yarran school are hers. She keeps spreadsheets and soil tests, and says what everyone else is thinking.',
+    open: ['Hannah has a folder of numbers ready.', 'Hannah rings, straight to the point.', 'Hannah is polite. She has written down what you said last time.'] },
+  rhonda: { name: 'Rhonda Hall', role: 'School bus driver and hall secretary', org: 'Yarran', c: ['#5b4a42', '#352a25'], env: 'creek-crossing', exprs: ['neutral', 'laughing', 'stern'],
+    blurb: "Drives the school bus on the Carrow Road run and keeps the hall committee going. She cooked for your grandfather's shearing teams and knows every family and every story in the district.",
+    open: ['Rhonda waves from the bus.', 'Rhonda catches you outside the hall.', 'Rhonda gives you a look before she says anything.'] },
+  kyle: { name: 'Kyle Hall', role: 'Senior ranger, Bluebush Station', org: 'Bluebush Station', c: ['#4d4a3c', '#2c2a22'], env: 'fire-trail', exprs: ['neutral', 'amused', 'serious'],
+    blurb: "Runs the fire breaks, bores and cattle on Bluebush, 30,000 ha of saltbush and sandhill country to the west, with a crew of four young rangers. Rhonda's nephew. Makes up his mind slowly.",
+    open: ['Kyle lifts a hand from the yards.', 'Kyle hears you out.', 'Kyle is civil. That is all.'] },
+  col: { name: 'Col Fraser', role: 'Captain, Yarran bushfire brigade', org: 'Volunteer', c: ['#5d4a40', '#352a24'], env: 'fire-trail', exprs: ['neutral', 'grim', 'approving'],
+    blurb: 'Retired shearer. Eleven years captain of a brigade with one tanker, eleven members on paper and five who turn up. Held the line at the creek in January with four people.',
+    open: ['Col pulls up in the brigade ute.', 'Col rings from the shed.', 'Col leaves a message. It is short.'] },
+  shaz: { name: 'Shaz Doherty', role: 'Publican, the Royal Hotel', org: 'Main Street, Yarran', c: ['#5b5046', '#352e27'], env: 'main-street', exprs: ['neutral', 'wry', 'concerned'],
+    blurb: 'Runs the Royal, the last pub in Yarran, and has kept the post office counter going since the store shut. Knows the district’s mood before anyone does.',
+    open: ['Shaz pours you one before you ask.', 'Shaz looks up from the post.', 'Shaz serves you and says nothing else.'] },
+  diane: { role: 'Rural Bank manager, Yarran branch', blurb: 'Has run the Yarran branch through two droughts and a flood. She is fair and careful, and she reads every page. Head office is reviewing the branch.' },
+  mel: { role: 'Farm shop and stone mill', blurb: 'Came from a city bakery in Adelaide after burning out. Knows flour and customers, and is learning wheat and the district. She and Shaz have talked about the old store for a year.' },
+};
+export const GRAN = { role: 'Your grandmother · Mayor of Yarran Shire', org: 'Kurrajong Downs', blurb: 'Your grandmother. On this place since 1971, in her second term as mayor, and chair of the fire recovery committee. Dry, quick, and carrying more of the district than one person can.' };
+// Who has a place in the District record, in order.
+export const DISTRICT_PEOPLE = ['marg', 'tom', 'gus', 'hannah', 'rhonda', 'kyle', 'col', 'shaz'];
+// In story mode the land that comes up for sale is the Carrow block (text only; the mechanics are classic's).
+export const EVENT_TEXT = {
+  kelly: { title: 'The Carrow block is for sale', from: 'Stock and station agent, Craig',
+    body: (g, $) => { const price = g.S.macro.landIdx * 1.06; return `Neil Carrow has rung from Dubbo. He is putting the home block of the Carrow place on the market: 380 ha of grey clay over the creek, the gate still tied shut with wire. Likely around ${$(price)}/ha (${$(price * 380)}). Or he'd lease it to you for three years at ${$(price * 380 * 0.045)} a year. Your grandmother will have an opinion. So will Gus.`; } },
+};
+export const PAD_NAMES = { kelly: 'The Carrow block' };
+
+// ---------- Shared numbers ----------
+const TRAIL_FULL = 28000;
+// With the station crew grading the western end and lending their dozer, the full repair costs less.
+export const trailCost = g => (F(g.S).asked_kyle_properly && trust(g.S, 'kyle') >= 1 ? 22000 : TRAIL_FULL);
+// How many of the six Carrow Road properties put in: more when people have seen you keep your word.
+const crossingTakers = g => 3 + (trust(g.S, 'gus') >= 2 ? 1 : 0) + (F(g.S).trailSplit ? 1 : 0) + (trust(g.S, 'rhonda') >= 1 || trust(g.S, 'shaz') >= 2 ? 1 : 0);
+const CROSSING = 33000;
+const kyleCrew = g => F(g.S).asked_kyle_properly && trust(g.S, 'kyle') >= 1;
+
+// ---------- Conversations ----------
+export const C = {};
+
+// --- Year one ---
+C.home = {
+  cast: 'marg', expr: 'neutral', place: 'The verandah, Kurrajong Downs', title: 'Coming home',
+  nodes: {
+    start: { lines: g => [['', 'The verandah still smells of smoke when the wind comes from the north. Gran has two mugs of tea on the rail, and a folder under her arm that she pretends is not for you.'],
+      ['marg', "You made good time. Sit."],
+      ['marg', "The hill paddocks are black to the fence. The house came through. Tom saved the woolshed and lost the machinery shed, and your grandfather's fences went the way of your grandfather."],
+      ['marg', `The bank is patient for now. ${full(g.S.cash)} in the account after the clean-up, and Diane would like a plan by winter. So would I.`]],
+      choices: [{ label: 'Ask what she needs from you', to: 'needs' }, { label: 'Ask about the district', to: 'district' }] },
+    needs: { lines: () => [['marg', 'From you? Run this place properly. Keep the sheep alive through autumn. Get some feed back on the hill. Listen to Tom.'],
+      ['marg', "From the district, more than I can give it. The fire trail on the ridge between us and the Pappas place hasn't been touched since January. The Carrow Road crossing is breaking up, so the bus goes the long way. And head office is talking about the bank branch, which would leave the Royal as the last thing open in town."]],
+      choices: [{ label: 'Ask about the district', to: 'district' }, { label: 'Tell her what you mean to do', to: 'promise' }] },
+    district: { lines: () => [['marg', "Gus Pappas lost his shearing shed and four hundred sheep, and he was underinsured. He'll shout at you. Let him. Then ask him what he needs, and listen to the second answer, not the first."],
+      ['marg', "Hannah Delaney, down the creek, has two of the thirteen children at the school. Rhonda drives the bus and knows everything before it happens. Col Fraser has the brigade, what's left of it. Kyle Hall runs the fire breaks on Bluebush, and the district has been leaning on that crew for years without saying thank you."],
+      ['marg', "The Carrows walked off in the millennium drought, owing the district money and goodwill. Their place is still sitting empty over the creek. The Hendersons went before that. You'll see their windmill from the trail. Nobody wants to be next."]],
+      choices: [{ label: 'Tell her what you mean to do', to: 'promise' }] },
+    promise: { lines: () => [['', 'Gran waits. She has always been good at waiting.']],
+      choices: [
+        { label: "I'll stay, and see it through with you", sub: 'A promise to her, and through her to the district', set: { promise: 'stay', promised_marg: 1 }, rel: [['marg', 2]], mem: ['marg', 'Promised to stay and see it through.'], to: 'stay' },
+        { label: "I'll get the farm right first. The district can wait", sub: 'Honest, and she will hold you to it', set: { promise: 'farm' }, mem: ['marg', 'Said the farm comes first.'], to: 'farm' },
+        { label: 'Teach me how you hold it all together', sub: 'Learn the district from the person who runs it', set: { promise: 'learn' }, rel: [['marg', 1]], mem: ['marg', 'Asked to learn how the district works.'], to: 'learn' },
+      ] },
+    stay: { lines: () => [['marg', "Then I'll hold you to it. Long enough for people to see you keep turning up. That's all trust is out here. Turning up, and then turning up again."]], end: true },
+    farm: { lines: () => [['marg', "Fair. A farm that goes under helps nobody."], ['marg', "But the fire trail is your boundary as much as Gus's, and the crossing is your road as much as Hannah's. The district will come to you whether you go to it or not."]], end: true },
+    learn: { lines: () => [['marg', "Nobody holds it together. You notice what's about to break and get there first. And you keep your word, so that when you ask, people come."], ['marg', 'Start with Gus. Do what you say you will. Then do it again.']], end: true },
+  },
+};
+C.tom = {
+  cast: 'tom', expr: 'tired', place: 'The yards, Kurrajong Downs', title: 'Tom',
+  nodes: {
+    start: { lines: () => [['', "Tom is drafting ewes in the yards with two dogs and no help. He finishes the mob before he looks up."],
+      ['tom', "Mrs Kelly said you'd be down."],
+      ['tom', "Nine years I've run the stock here. I'll keep doing it till someone tells me different. So. Are you here to run it, or to sell it?"]],
+      choices: [
+        { label: "Ask him what the place needs, and what he'd do", sub: 'He has worked this country for nine years. You have not', set: { asked_tom: 1 }, rel: [['tom', 2]], mem: ['tom', 'Asked his advice on the stock, first thing.'], to: 'asked' },
+        { label: "Tell him nobody's selling, and you'll talk properly this week", sub: 'Reassuring, if you keep it', rel: [['tom', 1]], mem: ['tom', "Said nobody's selling."], to: 'reassured' },
+        { label: "Tell him you'll be making the decisions from now on", sub: 'True. He will hear it a certain way', set: { overrode_tom: 1 }, rel: [['tom', -2]], mem: ['tom', "Said they'd be making the decisions now."], to: 'told' },
+      ] },
+    asked: { lines: () => [['tom', "...Right."], ['tom', "Get the weaners off the hill before the feed goes. Fix the Top Hill fence before Gus's lot come through it, because they will. And don't let anyone sell you hay in April. It's half the price in June if it rains, and if it doesn't rain you've got bigger problems."], ['', 'It is more than he has said to anyone in the family since the fire.']], end: true },
+    reassured: { lines: () => [['tom', "Your grandfather used to say that."], ['', 'He opens the gate for the next mob.']], end: true },
+    told: { lines: () => [['tom', 'Right you are.'], ['', 'He whistles up the dogs and goes back to work. He does not look up again.']], end: true },
+  },
+};
+C.strays = {
+  cast: 'gus', expr: 'angry', place: 'The northern boundary', title: "Gus's sheep are through the fence",
+  nodes: {
+    start: { lines: g => [['', "Sixty of Gus Pappas's ewes are in Top Hill, eating the first green pick you have had since the fire. The boundary fence is down for two hundred metres where it burnt. Gus's ute is at the gate."],
+      ['gus', "They're mine, Kelly, before you ask. And before you say it: the Kellys never paid their half of this fence in 2009. My father did. So."],
+      ...(F(g.S).asked_tom ? [['', 'Tom told you this would happen. Tom was right.']] : [])],
+      choices: [
+        { label: 'Help him muster them, and fix the fence together', sub: 'About $1,800 in wire and posts, and two days of your time', pay: [['Boundary fence repair with Gus Pappas', 'xRepairs', 1800]], set: { helpedStrays: 1, paid_fence_half: 1 }, rel: [['gus', 2]], mem: ['gus', 'Came and fixed the boundary fence with him, and paid for the wire.'], to: 'helped' },
+        { label: 'Muster them back, then send him half the bill', sub: 'Fair by the book: $900 each', pay: [['Boundary fence repair, your half', 'xRepairs', 900]], set: { billedGus: 1, paid_fence_half: 1 }, rel: [['gus', -1]], mem: ['gus', 'Sent him half the fencing bill the week after the fire.'], to: 'billed' },
+        { label: 'Tell him to come and get them', sub: 'Free. Your pasture takes the hit', set: { leftStrays: 1 }, rel: [['gus', -1]], mem: ['gus', 'Told him to come and get his own sheep.'], to: 'left' },
+      ] },
+    helped: { lines: () => [['', 'You work the dogs together. Gus talks for two days, mostly about his father. On the second afternoon he strains the last wire, looks at it for a long time, and goes quiet.'], ['gus', "Your grandfather would have sent me a bill."], ['gus', "Nick said you'd turn up. I said you wouldn't. Now he's insufferable."]], end: true },
+    billed: { lines: () => [['', "Gus pays the invoice the same day. It comes in cash, exact, in an envelope with KELLY written on the front in capitals."], ['gus', "There. Square. For the fence."]], end: true },
+    left: { lines: () => [['gus', 'Right. Right. Good to know, Kelly.'], ['', 'He gets them out by dark. The fence stays down until you fix it yourself.']], pay: [['Boundary fence repair', 'xRepairs', 1800]], end: true },
+  },
+};
+C.trailer = {
+  cast: 'gus', expr: 'neutral', place: 'Kurrajong Downs', title: "Gus's trailer",
+  nodes: {
+    start: { lines: g => [['', `You borrowed Gus's stock trailer to cart weaners to the Wirraway sale. ${trust(g.S, 'gus') >= 1 ? 'He lent it without being asked twice.' : 'He lent it with a look.'} It is due back Friday. There is another load you could do on Monday, and saving the carrier would save about $600.`],
+      ['tom', "It's got sheep muck to the roof. Gus likes it hosed."]],
+      choices: [
+        { label: 'Hose it out and have it back on Friday', sub: 'Half a day, and you pay the carrier for Monday', pay: [['Stock carrier for the second load of weaners', 'xFreight', 600]], set: { returned_trailer: 1 }, rel: [['gus', 1], ['tom', 1]], mem: [['gus', 'Brought the trailer back on time, hosed out.'], ['tom', 'Hosed out Gus’s trailer before taking it back.']], to: 'back' },
+        { label: 'Keep it over the weekend and do the second load', sub: 'Saves the carrier. Gus will notice', set: { kept_trailer: 1 }, rel: [['gus', -2]], mem: [['gus', 'Kept his trailer past the date.'], ['shaz', 'Gus told the bar about his trailer.']], to: 'kept' },
+      ] },
+    back: { lines: () => [['', 'Gus is not home. You leave it by his shed, clean, with a carton of beer on the drawbar.'], ['', 'That night Tom says Nick rang him to say his dad was "unbearable about it".']], end: true },
+    kept: { lines: () => [['', 'Gus rings on Saturday morning. He does not shout, which is worse.'], ['gus', "When you're done with it, Kelly. No hurry. I only need it for my own sheep."]], end: true },
+  },
+};
+C.pub = {
+  cast: 'shaz', expr: 'concerned', place: 'The Royal Hotel, Yarran', title: 'The last pub in Yarran',
+  nodes: {
+    start: { lines: g => [['', 'Tuesday lunchtime. Two contractors in the dining room, the post in plastic tubs on the end of the bar, and nobody else.'],
+      ['shaz', "I'll give it to you straight, darl, because your Gran always has with me."],
+      ['shaz', "Winter's thin. Head office is reviewing the bank, and if the branch goes, nobody's driving forty k for a schooner. I'm next."],
+      ['shaz', "What keeps me open is the farms using me. Shearers in the rooms, committee dinners, the post counter. Every crew that sleeps in Wirraway is one more reason to shut."],
+      ...(F(g.S).kept_trailer ? [['shaz', "Also, Gus was in about his trailer. Twice."]] : F(g.S).helpedStrays ? [['shaz', "Gus was in last night, by the way. Said you fixed his fence. Said it like it hurt him."]] : []),
+      ...(g.S.saga.crossing !== 'repaired' ? [['shaz', "And with the crossing out, the mail goes the long way round, and so does half my trade."]] : [])],
+      choices: [
+        { label: 'Book your shearers and contractors into the Royal', sub: 'About $220 a month dearer than putting them up in Wirraway. The pub gets a steady customer', set: { pubAccount: 1 }, rel: [['shaz', 2], ['marg', 1]], mem: ['shaz', 'Booked the shearing crew and contractors into the Royal.'], to: 'yes' },
+        { label: 'Come in when you can, and leave the crews where they are', sub: 'No ongoing cost. It helps a little', set: { pubSome: 1 }, mem: ['shaz', 'Said they would come in when they could.'], to: 'some' },
+        { label: "Tell her you can't afford it this year", sub: 'Honest', rel: [['shaz', -1]], mem: ['shaz', "Couldn't afford to use the pub this year."], to: 'no' },
+      ] },
+    yes: { lines: () => [['shaz', "Ta, darl. I'll tell Hannah. She's been waiting for someone to go first."], ['shaz', "And I'll keep the dining room for the meeting. It's got heating. The hall's got Rhonda's opinions about heating."]], end: true },
+    some: { lines: () => [['shaz', "Every bit helps. It's just that bits don't pay the rent."]], end: true },
+    no: { lines: () => [['shaz', "No. I know. Nobody can, this year."], ['shaz', 'Everyone gets one free pass with me, darl. That was yours.']], end: true },
+  },
+};
+C.trail = {
+  cast: 'col', expr: 'grim', place: 'The ridge fire trail, northern boundary', title: 'The fire trail',
+  nodes: {
+    start: { lines: g => [['col', "Tanker can't get past the Pappas gate. There's a tree across the trail at the east end and the culvert's gone at the west. If it goes up on the ridge again, I'm not sending anyone down a track with no way out."],
+      ['col', "I don't care whose fault the trail is. I care whose job it is. Gus is walking it with you. Good luck."],
+      F(g.S).helpedStrays ? ['gus', "We fixed the fence. Might as well look at the trail, Kelly."] : F(g.S).billedGus ? ['gus', "You going to bill me for the walk as well?"] : F(g.S).kept_trailer ? ['gus', "Got your own boots, have you? Or are you borrowing those too?"] : ['gus', "Let's get it over with."]],
+      choices: [{ label: 'Walk the trail with Gus', to: 'walk:trail' }] },
+  },
+};
+C.trailAfter = {
+  cast: 'gus', expr: 'worried', place: 'The fire trail, eastern end', title: 'What Gus thinks',
+  nodes: {
+    start: { lines: g => [['gus', "Twenty-eight grand to do it properly, Col reckons. Grader, a new culvert, and someone to cut that tree. Half of it's mine. Bloody half of it's mine."],
+      trust(g.S, 'gus') >= 1 && !F(g.S).billedGus ? ['gus', "You want to split it? Good. Your half starts at the gate, and mine starts when I see yours done. I'll find it by the meeting."] : ['gus', "And I haven't got half. I haven't got a shearing shed. Your Gran'll have a committee for it, I expect."],
+      ['gus', "The western end runs into Bluebush. The station's been at the shire about it for years. Don't plan their end without asking them, or you'll hear about it. From Rhonda, mostly."]],
+      choices: [{ label: 'Tell him it will go to the district meeting in August', set: { sawTrail: 1 }, to: 'end' }] },
+    end: { lines: () => [['', 'Gus drives off without waving. At the gate he stops, winds down the window and shouts something about his father that you do not quite catch.']], end: true },
+  },
+};
+C.bluebush = {
+  cast: 'kyle', expr: 'neutral', place: 'Bluebush Station', title: 'Out to Bluebush',
+  nodes: {
+    start: { lines: () => [['', "Forty-five minutes west, the bitumen gives out and the country opens: saltbush to the horizon, a line of red sandhills, mulga dark along the creek lines. The station office is a transportable beside the cattle yards. Kyle Hall is welding a gate."],
+      ['kyle', "You're the Kelly grandkid. Rhonda said you might come out. She also said you might not."]],
+      choices: [
+        { label: "Ask what the station needs from the trail, before anyone plans it", sub: 'Ask, rather than tell', set: { asked_kyle_properly: 1 }, rel: [['kyle', 2], ['rhonda', 1]], mem: [['kyle', 'Drove out to ask about the western end of the trail before anyone planned it.'], ['rhonda', 'Went out to Bluebush to ask Kyle properly.']], to: 'asked' },
+        { label: 'Ask if his crew can do the western end before summer', sub: 'Direct. The district has asked this before', rel: [['kyle', -1]], mem: ['kyle', 'Came out to ask for the crew.'], to: 'crew' },
+      ] },
+    asked: { lines: () => [['kyle', "...Not many people ask that."],
+      ['kyle', "Our breaks join yours at the western end. If your trail's broken, a fire on the ridge runs straight west into us. We've asked the shire to grade that end since I was a junior ranger. Happy to talk, though."],
+      ['kyle', "If your lot are doing the trail properly, we'll grade the western end and bring the dozer for the culvert. That takes a fair bit off the bill. We're not doing it for nothing every time, mind. Fire doesn't care whose fence it is, but people should."]],
+      choices: [
+        { label: 'Ask him about the fuel on the ridge', to: 'fuel' },
+        { label: 'Ask what this country means to his family', to: 'country' },
+        { label: 'Thank him, and say you will put it to the meeting', to: 'thanks' },
+      ] },
+    crew: { lines: () => [['kyle', "Everyone wants the crew. The shire thanked us after January. A couple of families whose fences we saved didn't."], ['kyle', "Ask me again when you've got a plan for your own end. Then we'll talk."]], end: true },
+    fuel: { lines: () => [['kyle', "Two years of growth on the ridge since the last cool burn, and the January fire skipped the top country. That's the load that worries me. The trail gets the tanker in. Getting the fuel down before it's needed is what keeps it out."], ['kyle', "Col and I have been arguing about a burn for the cool weather next year. You could come to that argument. It's a good one."]], to: 'thanks' },
+    country: { lines: () => [['kyle', "That's a question for the old people, not me. Not with someone I've just met."], ['kyle', "But I'll tell you about the fuel any day you like."]], to: 'thanks' },
+    thanks: { lines: () => [['kyle', 'Good. Tell your Gran I said hello. And tell Rhonda you came. She keeps score.']], end: true },
+  },
+};
+C.crossing = {
+  cast: 'hannah', expr: 'worried', place: 'Carrow Road crossing', title: 'The Carrow Road crossing',
+  nodes: {
+    start: { lines: g => [['hannah', "The flash flood after the fire undercut the causeway. The bus won't cross it, and nor will the fuel truck. My two are on that bus an extra forty minutes each way."],
+      ['hannah', "I'm not being dramatic. I'm telling you what forty minutes on a bus does to a five-year-old."],
+      ['rhonda', "Nineteen years I've been driving that bus over that crossing. It's never been this bad, and nobody has come out to look at it."],
+      ['hannah', F(g.S).pubAccount ? "Shaz says you've put your shearers in the Royal. Good. So somebody's gone first." : F(g.S).asked_kyle_properly ? "Rhonda says you went out to Bluebush and actually asked. That's more than the shire's done." : "I keep a note of who turns up. I'm not saying that to be unkind."]],
+      choices: [{ label: 'Walk down and look at it with her', to: 'walk:crossing' }] },
+  },
+};
+C.crossingAfter = {
+  cast: 'hannah', expr: 'neutral', place: 'Carrow Road crossing', title: "Hannah's numbers",
+  nodes: { start: { lines: () => [['hannah', "Thirty-three thousand to fix it properly. Six properties use Carrow Road."], ['hannah', "If six of us put in, it's fifty-five hundred each. If three of us do, it's eleven. It goes to the district meeting in August, and I'd like to walk in knowing who's with me."]],
+    choices: [
+      { label: "Tell her you'll back a shared repair", set: { backedCrossing: 1 }, rel: [['hannah', 1]], mem: ['hannah', 'Said they would back a shared repair of the crossing, before the meeting.'], to: 'end' },
+      { label: "Tell her you'll decide at the meeting", to: 'end' },
+    ] },
+    end: { lines: () => [['hannah', 'Okay. Thanks for coming down. Most people just ring.']], end: true } },
+};
+C.crutching = {
+  cast: 'tom', expr: 'neutral', place: 'Kurrajong Downs', title: 'Crutching at the Pappas place',
+  nodes: {
+    start: { lines: g => [['tom', "Nick rang. They're crutching at Pappas's Saturday, before shearing. With the shed gone they're doing it in the yards with a generator. They're short."],
+      ['tom', trust(g.S, 'gus') >= 1 ? "Gus won't ask. I'll go. You could come." : "Gus won't ask you. I'm going anyway. Up to you."]],
+      choices: [
+        { label: 'Go with Tom on Saturday', sub: 'A day of hard work, and about $350 in fuel and a day of Tom’s wages', pay: [['Crutching at the Pappas place: fuel and a day of wages', 'xWages', 350]], set: { crutched_for_gus: 1 }, rel: [['gus', 2], ['tom', 1]], mem: [['gus', 'Turned up to crutch in his yards without being asked.'], ['tom', 'Came crutching at Pappas’s with him.']], to: 'went' },
+        { label: "Tell Tom to go, and say you've got your own work", sub: 'Fair enough. Gus notices who comes', mem: ['tom', 'Sent him to crutch at Pappas’s and stayed home.'], to: 'stayed' },
+      ] },
+    went: { lines: () => [['', "The yards are dust and generator noise and four hundred wethers. Gus shouts at everyone equally, which Nick tells you later is how you know you are being treated as family."], ['gus', "You came Saturday. Nick said you would, Kelly. I said you wouldn't. He's insufferable now."]], end: true },
+    stayed: { lines: () => [['', 'Tom comes back at dark, filthy, and says nothing about it. On Monday he mentions that Gus asked whether you were sick.']], end: true },
+  },
+};
+C.brigade = {
+  cast: 'col', expr: 'neutral', place: 'The brigade shed, Yarran', title: 'Tuesday night',
+  nodes: {
+    start: { lines: g => [['', 'Five people, one tanker, a whiteboard with half of last season still on it. Col is going through the pumps with a torch.'],
+      ['col', "Everyone wants the truck. Nobody wants to come to Tuesday training."],
+      ['col', g.S.saga.trail === 'repaired' ? "The trail's done, and that's half of it. The other half is people who know what to do when the trail's on fire." : "We're going into summer with a broken trail and five volunteers. I'm not going to sugar it."]],
+      choices: [
+        { label: 'Put your name down, and come every Tuesday', sub: 'An evening a week of your time, about $400 a month in labour you are not doing on the farm', set: { joinedBrigade: 1, brigade_training: 1 }, rel: [['col', 2], ['kyle', 1]], mem: [['col', "Joined the brigade. Tuesdays, seven o'clock."], ['kyle', 'Joined the Yarran brigade.']], to: 'join' },
+        { label: "Say you'll come when the farm allows", sub: 'He has heard that before', mem: ['col', "Said they'd come to training when the farm allows."], to: 'later' },
+      ] },
+    join: { lines: () => [['col', 'Bring boots. Not those.']], act: g => { g.S.saga.brigade = Math.min(1, g.S.saga.brigade + 0.1); }, end: true },
+    later: { lines: () => [['col', "Right. The farm never allows. That's the trouble with farms."]], end: true },
+  },
+};
+C.meeting = {
+  cast: 'marg', expr: 'neutral', place: 'Yarran hall', title: 'The district meeting',
+  nodes: {
+    start: { lines: g => [['', "Thirty people in the hall, the urn going, the honour board from 1919 looking down. Rhonda has the minutes. Gran is in the chair. Gus stands at the back by the door. Hannah sits in the front row with a folder."],
+      ...(F(g.S).asked_kyle_properly ? [['', 'Kyle Hall is there too, by the side wall, in a station shirt. Several people look surprised. Rhonda does not.']] : []),
+      ['marg', 'Two items. The ridge fire trail, and the Carrow Road crossing. The shire has no money until next financial year, and summer is not waiting for next financial year.']],
+      choices: [{ label: 'The fire trail first', to: 'trail' }] },
+    trail: { lines: g => [
+      ...(kyleCrew(g) ? [['kyle', "The station will grade the western end and bring the dozer for the culvert. That's six thousand off it. We've asked for that end to be done for ten years. Somebody asked us first this time."], ['col', 'Twenty-two thousand, then, to do it properly before November. Eleven each if the two places on it share it.']]
+        : F(g.S).asked_kyle_properly ? [['kyle', "We'll talk about the western end when there's a plan for the rest of it."], ['col', 'Twenty-eight thousand to do it properly before November. Fourteen each if the two places on it share it.']]
+        : [['col', 'Twenty-eight thousand to do it properly before November. Fourteen each if the two places on it share it.'], ['', 'Someone near the back mutters that the station should do the western end. Nobody has asked the station.']]),
+      ['marg', 'Gus? It runs along your fence as much as ours.']],
+      choices: [
+        { label: g => `Offer to split it with Gus, ${full(trailCost(g) / 2)} each`, sub: 'Whether he can is up to Gus, and to how things stand between you', to: g => (trust(g.S, 'gus') >= 1 && !F(g.S).billedGus ? 'splitYes' : 'splitNo') },
+        { label: g => `Pay for all of it, ${full(trailCost(g))}`, sub: 'The trail is fixed. How Gus takes it is another matter', act: g => { const c = trailCost(g); g.pay('Ridge fire trail repair', 'xRepairs', c); const s = g.S.saga; s.trail = 'repaired'; s.spent.district += c; F(g.S).paid_all_trail = 1; if (F(g.S).helpedStrays || F(g.S).crutched_for_gus) { adjust(g.S, [['gus', 1]]); remember(g.S, 'gus', 'Paid for the whole trail, quietly. Gus said he would pay it back in work at shearing.'); F(g.S).gusOwes = 1; } else { adjust(g.S, [['gus', -1]]); remember(g.S, 'gus', 'Paid for the whole trail in front of the district. "So I owe you. Great. That’s how it is now, is it?"'); } }, rel: [['col', 2]], mem: ['col', 'Paid to rebuild the ridge fire trail.'], to: 'crossing' },
+        { label: 'Patch it: clear the tree and fill the washout, $6,000', sub: 'Cheap. It will hold a small fire, not a big one', pay: [['Ridge fire trail patched', 'xRepairs', 6000]], act: g => { g.S.saga.trail = 'patched'; g.S.saga.spent.district += 6000; }, mem: ['col', 'Patched the trail rather than rebuild it.'], to: 'crossing' },
+        { label: 'Ask Gran to push the shire for a recovery grant', sub: '$3,000 for the engineering report. It might be done by summer, or not. It spends her influence', pay: [['Fire trail engineering report for the grant', 'xOther', 3000]], act: g => { g.S.saga.trail = 'grant'; g.S.saga.spent.district += 3000; }, set: { used_marg_influence: 1 }, rel: [['marg', -1]], mem: [['marg', 'Asked her to spend her influence on a grant for the trail.'], ['gus', 'Sent the trail to the shire and waited.']], to: 'crossing' },
+      ] },
+    splitYes: { lines: () => [['gus', "I said I'd find my half. I found it. Don't look so surprised, Kelly."], ['', 'A murmur goes round the hall. Somebody at the back says "about time", and nobody is sure who they mean.']], act: g => { const h = trailCost(g) / 2; g.pay('Ridge fire trail repair, your half', 'xRepairs', h); const s = g.S.saga; s.trail = 'repaired'; F(g.S).trailSplit = 1; s.spent.district += h; adjust(g.S, [['gus', 2], ['col', 2]]); if (kyleCrew(g)) { adjust(g.S, [['kyle', 1]]); remember(g.S, 'kyle', 'The station graded the western end of the trail.'); } remember(g.S, 'gus', 'Split the fire trail repair, half each.'); remember(g.S, 'col', 'Got the trail rebuilt with Gus.'); }, to: 'crossing' },
+    splitNo: { lines: g => [['gus', F(g.S).billedGus ? "Half? Send me an invoice, Kelly. You're good at those." : "I haven't got it. I haven't got a shed. Tell Marg I said hello."], ['', 'Nobody looks at him. The silence in the hall is the kind that gets remembered.']],
+      choices: [
+        { label: g => `Pay for all of it, ${full(trailCost(g))}`, act: g => { const c = trailCost(g); g.pay('Ridge fire trail repair', 'xRepairs', c); const s = g.S.saga; s.trail = 'repaired'; s.spent.district += c; F(g.S).paid_all_trail = 1; adjust(g.S, [['gus', -1], ['col', 2]]); remember(g.S, 'gus', 'Paid for the whole trail after he said he could not.'); }, to: 'crossing' },
+        { label: 'Patch it for $6,000', pay: [['Ridge fire trail patched', 'xRepairs', 6000]], act: g => { g.S.saga.trail = 'patched'; g.S.saga.spent.district += 6000; }, to: 'crossing' },
+        { label: 'Offer to carry his half until after shearing', sub: 'You pay it all now. Gus pays his half back in September, if he can', act: g => { const c = trailCost(g); g.pay("Ridge fire trail repair, carrying Gus's half", 'xRepairs', c); const s = g.S.saga; s.trail = 'repaired'; F(g.S).gusLoan = c / 2; s.spent.district += c; adjust(g.S, [['gus', 2], ['col', 2]]); remember(g.S, 'gus', 'Carried his half of the trail until after shearing.'); }, to: 'crossing' },
+      ] },
+    crossing: { lines: () => [['hannah', "The crossing. Thirty-three thousand. Six properties use Carrow Road. I've done the numbers. If six of us put in, it's fifty-five hundred each. If three of us do, it's eleven."], ['rhonda', "And before anyone says it, the shire's not coming. I asked. Twice. In writing."]],
+      choices: [
+        { label: 'Put your hand up for a share', sub: 'What it costs depends on how many others put their hands up', to: g => (crossingTakers(g) >= 5 ? 'crossMost' : 'crossFew') },
+        { label: 'Offer your tractor, loader and a week of work instead of cash', sub: 'About $3,000 in fuel and wages. Hannah has to agree', to: g => (trust(g.S, 'hannah') >= 1 ? 'kindYes' : 'kindNo') },
+        { label: 'Leave it for the shire next year', sub: 'Free now. The detour and the bus run stay as they are', act: g => { adjust(g.S, [['hannah', -2], ['rhonda', -1]]); remember(g.S, 'hannah', 'Left the crossing for the shire.'); }, to: 'close' },
+      ] },
+    crossMost: { lines: g => [['', `Hands go up around the hall: yours, Hannah's, Rhonda's for the hall committee${trust(g.S, 'gus') >= 2 ? ", and then, from the back, after a long moment, Gus's" : ''}. Five properties.`], ['hannah', 'Sixty-six hundred each, then. That I can do.']], act: g => { const c = CROSSING / 5; g.pay('Carrow Road crossing repair, a fifth share', 'xRepairs', c); g.S.saga.crossing = 'repaired'; g.S.saga.spent.district += c; F(g.S).paid_crossing_share = 1; adjust(g.S, [['hannah', 2], ['rhonda', 1]]); remember(g.S, 'hannah', 'Put a hand up for the crossing, and others followed.'); if (trust(g.S, 'gus') >= 2) remember(g.S, 'gus', 'Put his hand up for the crossing after you did.'); }, to: 'close' },
+    crossFew: { lines: () => [['', 'Three hands. Yours, Hannah’s, and one of the Wirraway Road families. Gus looks at the floor. Other people look at Gus.'], ['hannah', "Eleven each, then. I'll find it. I don't know how yet."]], act: g => { const c = CROSSING / 3; g.pay('Carrow Road crossing repair, a third share', 'xRepairs', c); g.S.saga.crossing = 'repaired'; g.S.saga.spent.district += c; F(g.S).paid_crossing_share = 1; adjust(g.S, [['hannah', 2]]); remember(g.S, 'hannah', 'Paid a third of the crossing when others would not.'); remember(g.S, 'gus', 'Watched you pay for a crossing he uses.'); }, to: 'close' },
+    kindYes: { lines: () => [['hannah', "Done. A loader's worth more to me than a cheque, as long as you actually turn up with it. I'll put it in writing."], ['rhonda', "And I'll bring the sandwiches. Somebody has to."]], pay: [['Carrow Road crossing: fuel and wages for a week of works', 'xWages', 3000]], act: g => { g.S.saga.crossing = 'repaired'; g.S.saga.spent.district += 3000; F(g.S).paid_crossing_share = 1; adjust(g.S, [['hannah', 2], ['rhonda', 1]]); remember(g.S, 'hannah', 'Brought the loader and did a week of work on the crossing.'); remember(g.S, 'rhonda', 'Turned up for the crossing works.'); }, to: 'close' },
+    kindNo: { lines: () => [['hannah', "No offence, but I need money, not promises. I've had plenty of promises."]],
+      choices: [
+        { label: 'Put in a third share, $11,000', pay: [['Carrow Road crossing repair, a third share', 'xRepairs', 11000]], act: g => { g.S.saga.crossing = 'repaired'; g.S.saga.spent.district += 11000; F(g.S).paid_crossing_share = 1; adjust(g.S, [['hannah', 1]]); remember(g.S, 'hannah', 'Put in a third for the crossing.'); }, to: 'close' },
+        { label: 'Leave it for the shire', act: g => { adjust(g.S, [['hannah', -2]]); remember(g.S, 'hannah', 'Left the crossing for the shire.'); }, to: 'close' },
+      ] },
+    close: { lines: g => [['marg', g.S.saga.trail === 'repaired' && g.S.saga.crossing === 'repaired' ? "Both items carried. I've chaired a lot of these meetings, and that is the first time it has happened before Christmas." : "That's what we can do. Rhonda has it in the minutes. Tea's in the urn."], ['shaz', "Dining room's open after, darls. It's got heating."]], end: true },
+  },
+};
+C.workingBee = {
+  cast: 'rhonda', expr: 'laughing', place: 'Yarran hall', title: 'The hall roof',
+  nodes: {
+    start: { lines: () => [['rhonda', "The hall roof leaks over the honour board. Which is a disgrace. Working bee Saturday: we're replacing six sheets and the gutter on the south side."],
+      ['rhonda', "I've told everyone you're coming, so you'd better."]],
+      choices: [
+        { label: 'Turn up on Saturday with a ladder and the ute', sub: 'A day off the farm, about $500 in labour and screws', pay: [['Hall working bee: a day of labour and materials', 'xWages', 500]], set: { working_bee: 1 }, rel: [['rhonda', 2], ['marg', 1], ['shaz', 1]], mem: [['rhonda', 'Came to the hall working bee with a ladder.'], ['marg', 'Went to the hall working bee.']], to: 'went' },
+        { label: "Send a cheque for the sheets instead", sub: '$800, and you keep the day', pay: [['Donation to the hall roof', 'xOther', 800]], rel: [['rhonda', 1]], mem: ['rhonda', 'Sent a cheque for the hall roof.'], to: 'cheque' },
+        { label: "Say you can't make it", rel: [['rhonda', -1]], mem: ['rhonda', 'Missed the hall working bee.'], to: 'no' },
+      ] },
+    went: { lines: () => [['', 'Eleven people, two ladders that should be thrown out, and a barbecue. By three the roof is sound. Rhonda tells three stories about your grandfather, two of which might be true.'], ['rhonda', "Your grandfather ate like a shearer and paid like a squatter. Your grandmother made up for both. You're shaping up more like her."]], end: true },
+    cheque: { lines: () => [['rhonda', "Lovely. Money doesn't hold a ladder, mind. But lovely."]], end: true },
+    no: { lines: () => [['rhonda', "No? Right. I'll tell them something. I'm good at telling them something."]], end: true },
+  },
+};
+
+// --- Year two ---
+C.yearTwo = {
+  cast: 'marg', expr: 'tired', place: 'The kitchen, Kurrajong Downs', title: 'Gran',
+  nodes: {
+    start: { lines: g => [['', 'Gran had a fall in the woolshed in February. Nothing broken, the doctor says, but she drives at night less now, and she has started leaving the folder on the table where you can see it.'],
+      ['marg', "I've been mayor for six years and chair of the recovery committee since the smoke cleared. I can do one of them properly. Not both."],
+      ['marg', g.S.saga.promise === 'stay' ? "You said you'd stay and see it through. I'm asking what that means now." : g.S.saga.promise === 'farm' ? "You said the farm first, and you meant it. The farm's on its feet. So I'm asking." : "You asked me how to hold it together. This is the part where I hand you a piece of it."]],
+      choices: [
+        { label: 'Take the chair of the fire recovery committee', sub: 'Your name on the hard decisions this year. About $300 a month in time off the farm', set: { committee: 1 }, rel: [['marg', 2], ['rhonda', 1], ['col', 1]], mem: [['marg', 'Took the chair of the fire recovery committee from her.'], ['rhonda', 'Took over the recovery committee.']], to: 'chair' },
+        { label: "Say you'll back her up, but you can't chair it", sub: 'Help without the title', set: { committeeHelp: 1 }, rel: [['marg', 1]], mem: ['marg', "Said they'd back her up on the committee, but not chair it."], to: 'help' },
+        { label: "Tell her honestly that the farm needs all of you this year", set: { committeeNo: 1 }, rel: [['marg', -1]], mem: ['marg', 'Said the farm needed all of them this year.'], to: 'no' },
+      ] },
+    chair: { lines: () => [['marg', "Good. Rhonda will run you ragged, and Gus will shout at you in public. Let him. Hannah will tell you when you're wrong. Listen to her."], ['marg', "And you'll find out who only liked you because of me. That's useful too."]], end: true },
+    help: { lines: () => [['marg', "Then I'll keep the chair one more year and you'll do the driving. I'm not proud. I'm seventy-seven."]], end: true },
+    no: { lines: () => [['marg', 'All right.'], ['', 'She picks up the folder and takes it with her. It is the first time you have seen her look her age.']], end: true },
+  },
+};
+C.tomShare = {
+  cast: 'tom', expr: 'worried', place: 'The woolshed, Kurrajong Downs', title: 'What Pat said',
+  nodes: {
+    start: { lines: g => [['', 'Tom asks to see you after work, which has never happened before. He has a beer for each of you and doesn’t open his.'],
+      ['tom', "Your grandfather said I'd get a share one day. Of the place. He said it twice, once at the Royal with Gus there, so I didn't make it up."],
+      ['tom', "It was never written down. I'm not asking for the place. I'm asking whether I've got a future here, or whether I should go and get one somewhere else while I'm young enough."],
+      ...(F(g.S).overrode_tom ? [['tom', "You told me the first week that you'd be making the decisions. So I'm asking the person who makes them."]] : [])],
+      choices: [
+        { label: 'Write it down: a share of the wool cheque every year from now on', sub: 'About $2,400 a year, paid monthly, and his name on a piece of paper at last', set: { tomShare: 1 }, rel: [['tom', 3], ['marg', 1]], mem: [['tom', 'Wrote down the share Pat promised him.'], ['marg', "Kept Pat's word to Tom."]], act: g => { g.S.staff.morale = Math.min(100, (g.S.staff.morale || 70) + 15); }, to: 'yes' },
+        { label: "Promise to sort it out properly with Gran and Sunil by next year", sub: 'Honest, and he will wait. Once', rel: [['tom', 1]], mem: ['tom', 'Promised to sort out the share with Gran and Sunil by next year.'], to: 'later' },
+        { label: "Tell him there isn't a share to give", sub: 'True, perhaps. He has an offer from a station out west', rel: [['tom', -3]], mem: ['tom', "Was told there wasn't a share to give."], act: g => { g.S.staff.morale = Math.max(0, (g.S.staff.morale || 70) - 20); }, to: 'no' },
+      ] },
+    yes: { lines: () => [['', 'Tom reads the page twice, folds it into his shirt pocket, and opens his beer.'], ['tom', 'Right.'], ['', 'From Tom, that is everything.']], end: true },
+    later: { lines: () => [['tom', "Next year, then. I'll hold you to it. Your Gran will too."]], end: true },
+    no: { lines: () => [['tom', "Right. Thanks for telling me straight."], ['', 'He finishes the season. In the yards you notice he has stopped telling you what he thinks.']], end: true },
+  },
+};
+C.carrow = {
+  cast: 'marg', expr: 'thoughtful', place: 'Over the creek, the Carrow place', title: 'The Carrow place',
+  nodes: {
+    start: { lines: g => [['', "Neil Carrow rings from Dubbo. He hasn't set foot on the place since the millennium drought, and he says so before you ask."],
+      ['', '"The windmill on the bore\'s stopped and the fences are down to the wire," he says. "Would someone look after it till it sells? Check the waters, keep the gates shut. You could run a few sheep on it for nothing."'],
+      ['marg', "Neil owes half this district money and the other half an apology. He'll never pay either. The land isn't to blame, though."],
+      ...(trust(g.S, 'hannah') >= 2 || trust(g.S, 'gus') >= 2 ? [['marg', "Gus and Hannah are both short of feed. If you took it on, they'd send stock. They'd pay agistment, too, if it's you asking."]] : [])],
+      choices: [
+        { label: "Take it on: fix the bore, check the waters, and take in the neighbours' stock", sub: 'About $400 a month in fuel and repairs. Gus and Hannah pay agistment if they trust you', set: { carrowCare: 1 }, pay: [['Carrow place: bore pump and gate repairs', 'xRepairs', 2500]], rel: [['marg', 1], ['hannah', 1]], mem: [['marg', 'Took on the Carrow place till it sells.'], ['hannah', 'Took her ewes on agistment at the Carrow place.']], to: 'yes' },
+        { label: 'Tell Neil to ring Craig and sell it', sub: 'Not your problem', mem: ['marg', 'Left the Carrow place to Craig.'], to: 'no' },
+      ] },
+    yes: { lines: () => [['', 'The windmill at the Carrow bore turns for the first time in twenty years. Tom stands and watches it for a full minute, which for Tom is a celebration.']], end: true },
+    no: { lines: () => [['marg', "Fair enough. Craig will put it in the paper with a photo taken in 1998."]], end: true },
+  },
+};
+C.bank = {
+  cast: 'diane', expr: 'concerned', place: 'The Rural Bank, Yarran branch', title: 'The branch review',
+  nodes: {
+    start: { lines: () => [['diane', "I'm not supposed to tell you this, so I'll say it as if it's public, because it will be by Friday. Head office is reviewing the Yarran branch. They count transactions and accounts. They don't count anything else."],
+      ['diane', "If enough of the district's farm business is banked here, through this branch, with me, the numbers hold. If people move to phone banking in Dubbo, they don't."],
+      ['shaz', "If the bank goes, I'm next. Nobody drives forty k for a schooner, darl."]],
+      choices: [
+        { label: 'Ask Gus and Hannah to move their accounts back to the branch with you', sub: 'Whether they will depends on how they feel about you', to: g => (trust(g.S, 'gus') + trust(g.S, 'hannah') >= 4 ? 'rallied' : 'tried') },
+        { label: 'Write to head office as committee chair', if: g => F(g.S).committee, sub: 'Your name on the letter, with Marg and Rhonda behind it', set: { bankLetter: 1 }, rel: [['diane', 1], ['rhonda', 1]], mem: ['diane', 'Wrote to head office about the branch as recovery committee chair.'], to: 'letter' },
+        { label: "Keep your own accounts here, and leave it at that", rel: [['diane', 1]], to: 'own' },
+      ] },
+    rallied: { lines: () => [['', 'Gus moves the Pappas accounts back the same week, loudly, so the whole bar hears about it. Hannah moves hers with a spreadsheet showing it costs her eleven dollars a year more and that she does not care.'], ['diane', "That's the first good week I've had since the fire."]], act: g => { g.S.saga.flags.bankRally = 1; adjust(g.S, [['diane', 2], ['shaz', 1]]); remember(g.S, 'diane', 'Got Gus and Hannah to move their accounts back to the branch.'); }, end: true },
+    tried: { lines: g => [['', `${trust(g.S, 'gus') >= 2 ? 'Gus moves his accounts back, loudly.' : 'Gus says he will think about it, which means no.'} ${trust(g.S, 'hannah') >= 2 ? 'Hannah moves hers the next morning.' : 'Hannah says the Dubbo rate is better and she has the spreadsheet to prove it.'}`], ['diane', "It helps. I don't know yet if it helps enough."]], act: g => { adjust(g.S, [['diane', 1]]); g.S.saga.flags.bankTried = 1; }, end: true },
+    letter: { lines: () => [['diane', "A letter from the recovery committee chair, with the mayor copied in. They'll read that, at least. Whether it changes the count is another question."]], end: true },
+    own: { lines: () => [['diane', "Thank you. Truly. One account doesn't move a review. But thank you."]], end: true },
+  },
+};
+C.store = {
+  cast: 'shaz', expr: 'wry', place: 'The old general store, Main Street', title: 'The store',
+  nodes: {
+    start: { lines: g => [['', "The old general store still has its fuel bowser out the front and its last specials written on the window in shoe polish. Shaz has the key. Mel from the farm shop has a clipboard."],
+      ['shaz', "Mel and I have been talking about this place for a year. Post counter, fuel, bread from her mill, the basics. Run it together. We need fifteen thousand to fit it out and get the bowser certified, and we can find ten."],
+      ['mel', "The flour's sorted. The fridges are the problem. And the bowser. And the floor. But mostly the fridges."],
+      ...(g.S.saga.pubOpen ? [] : [['shaz', "The Royal's gone, darl. This is the last go I've got in me."]])],
+      choices: [
+        { label: 'Put in $15,000 as a silent partner', sub: 'The whole fit-out. A small share of the takings once it opens, if the town holds', pay: [['Share in reopening the Yarran store', 'xOther', 15000]], set: { storeShare: 15000 }, rel: [['shaz', 2], ['mel', 2], ['marg', 1]], mem: [['shaz', 'Put up the money to reopen the store with her and Mel.'], ['mel', 'Backed the store reopening.']], to: 'all' },
+        { label: 'Put in the $5,000 they are short', sub: 'Their gap, no more. A smaller share', pay: [['Share in reopening the Yarran store', 'xOther', 5000]], set: { storeShare: 5000 }, rel: [['shaz', 1], ['mel', 1]], mem: ['shaz', 'Put in the five thousand they were short for the store.'], to: 'gap' },
+        { label: 'Wish them luck', sub: 'They will try anyway, with less', mem: ['shaz', 'Wished them luck with the store.'], to: 'luck' },
+      ] },
+    all: { lines: () => [['mel', "Oh my god. Fridges. We can have actual fridges."], ['shaz', 'You know you might lose that, darl.'], ['', 'You say you know. Shaz looks at you for a while, then puts the key in your hand to open the door.']], act: g => { g.S.saga.store = 'opening'; }, end: true },
+    gap: { lines: () => [['shaz', "That gets the bowser certified. The fridges are second-hand from Dubbo, but they'll do."]], act: g => { g.S.saga.store = 'opening'; }, end: true },
+    luck: { lines: () => [['shaz', "Ta. We'll need it."]], act: g => { g.S.saga.store = g.S.saga.pubOpen && g.S.saga.pub > 0.5 ? 'opening' : 'shut'; }, end: true },
+  },
+};
+C.hannahChoice = {
+  cast: 'hannah', expr: 'worried', place: "Hannah's kitchen", title: 'The option to buy',
+  nodes: {
+    start: { lines: g => [['', 'Hannah has the lease papers on the kitchen table, two spreadsheets and a cold cup of tea.'],
+      ['hannah', "The option to buy runs out in November. Matt says it's my call, because I'm the one who's here. The school's at thirteen. Below ten, the department reviews it."],
+      ['hannah', g.S.saga.crossing === 'repaired' ? "The crossing's fixed, the bus is on the short run, and Ruby's stopped crying on Sundays. That counts." : "The crossing's still out. Jack's on that bus an hour and a half a day. That counts too."],
+      ['hannah', "If you're selling, or thinking about it, just tell me. I'd rather know now."]],
+      choices: [
+        { label: "Offer to share machinery and labour with her for the next three years", sub: 'Your seeder and Tom for her sowing, her trailer and casuals for yours. About $2,500 a year in fuel and time', set: { hannahShare: 1 }, pay: [['Machinery share with Hannah Delaney: fuel and wages', 'xWages', 2500]], rel: [['hannah', 2], ['tom', 1]], mem: ['hannah', 'Offered to share machinery and labour for three years.'], to: 'share' },
+        { label: "Tell her you're staying, and that the district needs her family", rel: [['hannah', 1]], mem: ['hannah', 'Told her they were staying.'], to: 'stay' },
+        { label: 'Tell her to do what the numbers say', sub: 'Honest. Hard to hear', mem: ['hannah', 'Told her to follow the numbers.'], to: 'numbers' },
+      ] },
+    share: { lines: () => [['hannah', "That changes the numbers. I'll run them again tonight."], ['hannah', "Thank you. I mean it. I'm writing it down, mind."]], end: true },
+    stay: { lines: () => [['hannah', "Okay. That helps. It's not a number, but it helps."]], end: true },
+    numbers: { lines: () => [['hannah', "Yeah. That's what I'd say too. I just wanted someone else to say it."]], end: true },
+  },
+};
+C.burn = {
+  cast: 'col', expr: 'neutral', place: 'The ridge, above the trail', title: 'Getting the fuel down',
+  nodes: {
+    start: { lines: g => [['', 'A still, cool morning. Col has a map spread on the bonnet of the brigade ute and a thermos of something that is not coffee. ' + (kyleCrew(g) || trust(g.S, 'kyle') >= 1 ? 'Kyle has brought two of his rangers and his own map.' : 'Kyle Hall is there with one ranger, and he is listening more than talking.')],
+      ['col', "Two years of fuel on the ridge, and the January fire skipped the top country. If we're going to get it down, it's now, before the spring growth, with the trail open and a cool change coming."],
+      ['kyle', "Small patches, early, on the cool days, with the trail as the break. If we get the weather, three days."],
+      ['col', g.S.saga.trail === 'repaired' ? 'Trail is good enough to burn off. That makes it possible.' : g.S.saga.trail === 'patched' ? "I'll be honest, I don't love burning off a patched trail. We'll keep it small." : "Without the trail we can't burn off the ridge safely. We can slash the edges and hope."]],
+      choices: [
+        { label: g => g.S.saga.trail === 'blocked' ? 'Pay a contractor to slash a break along the ridge, $9,000' : 'Join the burn with your unit and pay the fuel and permits, $4,000', sub: g => g.S.saga.trail === 'blocked' ? 'The best you can do without the trail' : 'Three days, the brigade and the station crew, and your tank on the back of the ute', act: g => { const blocked = g.S.saga.trail === 'blocked', c = blocked ? 9000 : 4000; g.pay(blocked ? 'Contract slashing along the ridge' : 'Hazard-reduction burn on the ridge: fuel and permits', 'xRepairs', c); g.S.saga.hazard = blocked ? 'slashed' : 'burnt'; g.S.saga.spent.district += c; adjust(g.S, [['col', 2], ['kyle', 1]]); remember(g.S, 'col', blocked ? 'Paid to slash a break on the ridge.' : 'Did the ridge burn with the brigade and the station.'); remember(g.S, 'kyle', blocked ? 'Paid for slashing on the ridge.' : 'Burnt off the ridge with the station crew.'); }, to: 'done' },
+        { label: "Leave the ridge as it is this year", sub: 'Free. Col will remember', act: g => { g.S.saga.hazard = 'none'; adjust(g.S, [['col', -1]]); remember(g.S, 'col', 'Left the ridge fuel for another year.'); }, to: 'left' },
+      ] },
+    done: { lines: g => [['', g.S.saga.hazard === 'burnt' ? 'Three days of smoke, slow and low, black patches stepping along the ridge, the trail holding them like a ruled line. On the third evening Kyle and Col argue for an hour about one patch and agree on everything else.' : "The contractor's slasher runs for a week. It is not a burn, and Col says so, but it is something."], ['kyle', "That'll do. Good work."]], end: true },
+    left: { lines: () => [['col', "Your call. It's always somebody's call."]], end: true },
+  },
+};
+C.nick = {
+  cast: 'gus', expr: 'worried', place: 'The Pappas place', title: 'Nick',
+  nodes: {
+    start: { lines: g => [['', "Gus is sitting on the tailgate by his father's four rows of vines, which is where he sits when something is wrong."],
+      ['gus', "Nick's got a job offer in Sydney. Warehouse. Good money. Twenty-four years old and he wants to go and stack boxes."],
+      ['gus', trust(g.S, 'gus') >= 2 ? "I'm asking you because you're the only person under fifty who's moved here instead of away. Talk to him. Or give him something worth staying for. I don't know." : "Never mind. Not your business, Kelly."]],
+      choices: [
+        { label: 'Offer Nick casual work through shearing and sowing, alongside Tom', sub: 'About $3,600 over the season. Tom and Nick are mates', if: g => trust(g.S, 'gus') >= 2, set: { hiredNick: 1 }, pay: [['Casual wages: Nick Pappas through shearing and sowing', 'xWages', 3600]], rel: [['gus', 2], ['tom', 1]], mem: [['gus', 'Gave Nick work alongside Tom.'], ['tom', 'Took on Nick for the season.']], to: 'hired' },
+        { label: "Tell Gus that Nick might come back if he goes and sees something first", rel: [['gus', 0]], mem: ['gus', 'Said Nick might come back if he went and saw something first.'], to: 'go' },
+        { label: 'Leave it with Gus', to: 'leave' },
+      ] },
+    hired: { lines: () => [['', 'Nick turns up on Monday at six with Tom, and by Friday the two of them have rebuilt the Top Hill yards without being asked. Gus pretends he had nothing to do with it.'], ['gus', "He says he'll go to Sydney next year. He said that last year."]], end: true },
+    go: { lines: () => [['gus', "Maybe. My father went to Melbourne for two years before he came here. Came back with a wife and a vine cutting. Maybe."]], end: true },
+    leave: { lines: () => [['gus', 'Yeah.']], end: true },
+  },
+};
+
+// Quick visits from the District record: a few lines that reflect where things stand. Once a month each.
+export const CHAT = {
+  marg: g => { const s = g.S.saga, y2 = g.S.t >= 12; return [['marg', y2 ? (F(g.S).committee ? "You're chairing, and nobody's resigned yet. That's a good start." : "I'm managing. Don't look at me like that.") : s.promise === 'stay' ? "You're turning up. People notice. Rhonda noticed first, which means everyone knows." : s.promise === 'farm' ? "The farm's looking better. Col says the trail's the next worry. I'm only passing it on." : "Today's lesson: the meeting is decided before the meeting. Go and see people."], ['marg', g.S.cash < -300000 ? 'And watch that overdraft. Diane rings me when she gets nervous, which she should not do, and does.' : 'Have a cup of tea before you go.']]; },
+  tom: g => [['tom', F(g.S).tomShare ? 'Ewes are in good nick. Nick reckons the yards are his idea now.' : trust(g.S, 'tom') >= 2 ? "Feed's holding on the creek flats. I'd keep the weaners off the hill another month." : trust(g.S, 'tom') <= -1 ? "Stock's fine." : "Bore on Windmill's playing up. I'll sort it."]],
+  gus: g => [['gus', trust(g.S, 'gus') >= 2 ? "Kelly! Come and try the shiraz. It's terrible. My father's was worse." : trust(g.S, 'gus') <= -1 ? 'Tell Marg I said hello.' : "Hay's dear. Everything's dear. Nick wants to go to Sydney."]],
+  hannah: g => [['hannah', g.S.saga.hannah === 'stays' ? "We signed. I've got a mortgage now. I keep reading it like it's going to change." : g.S.saga.crossing === 'repaired' ? "The bus is back on the short run. Jack thinks it's a miracle. I think it's arithmetic." : "Still the long way round. I've worked out how many hours that is this term. You don't want to know."]],
+  rhonda: g => [['rhonda', trust(g.S, 'rhonda') >= 2 ? "Your grandfather ate like a shearer and paid like a squatter. You're shaping up more like your Gran." : "Meeting's coming up. I've told everyone you're coming, so you'd better."]],
+  kyle: g => [['kyle', trust(g.S, 'kyle') >= 2 ? "Saturday good for you? I'll bring the boys. You bring the lunch." : F(g.S).asked_kyle_properly ? "Fuel's drying off on the sandhills. Early season, I reckon." : "Busy week. Bores."]],
+  col: g => [['col', g.S.saga.trail === 'repaired' ? 'Trail is the best it has been since I took the brigade. Drove the tanker down it last week.' : g.S.saga.trail === 'patched' ? "The patch'll hold a grass fire. Don't ask it to hold a bad day." : 'Every week that trail stays blocked is a week closer to summer.'], ...(F(g.S).joinedBrigade ? [['col', 'See you Tuesday.']] : [['col', "Training's Tuesday, seven o'clock, brigade shed. Bring boots."]])],
+  shaz: g => [['shaz', !g.S.saga.pubOpen ? '' : g.S.saga.store === 'open' ? "Store's taking more than I thought. Mel's bread sells out by ten." : g.S.saga.pub > 0.65 ? "Two more farms are sending their crews to me. I've put the roast back on Sundays." : g.S.saga.pub < 0.35 ? "I've told Australia Post I might not renew the counter. Don't tell your Gran yet, darl." : "Holding on. Gus was in last night. Said a lot. Most of it about you."]],
+};
+export const PLACES = { marg: ['The kitchen, Kurrajong Downs', 'A cup of tea with Gran'], tom: ['The yards', 'A word with Tom'], gus: ['The Pappas place', 'Calling in on Gus'], hannah: ["Hannah's kitchen", 'Calling in on Hannah'], rhonda: ['Yarran hall', 'Catching Rhonda at the hall'], kyle: ['Bluebush Station', 'Out to Bluebush'], col: ['The brigade shed', 'Calling in on Col'], shaz: ['The Royal Hotel', 'A drink at the Royal'] };
+
+// ---------- Walks ----------
+export const WALKS = {
+  trail: { with: 'gus', name: 'The ridge fire trail', path: [[-215, -194], [-170, -196], [-128, -202], [-112, -203], [-70, -201], [-55, -201], [-20, -200], [28, -202], [52, -203], [100, -205], [124, -206]],
+    stops: [
+      { at: 1, look: [-200, -230], text: 'The boundary fence on the north side of the trail is charcoal posts and loose wire for as far as you can see. The Pappas side is the same.', say: ['gus', 'It came through here at about forty k an hour. You could hear it before you saw it. Like a train, Kelly.'] },
+      { at: 2, look: [SITES.culvert[0], SITES.culvert[1], -1], text: 'The culvert is gone. The pipe lies in two pieces in a gully the flood cut straight across the trail. No tanker gets past this.', say: ['gus', "That's the shire's pipe. The shire's not coming."] },
+      { at: 5, look: [RUINS.windmill[0], RUINS.windmill[1], 16], text: "Where the north track crosses the trail you can see up the red road to the Hendersons' old place: the windmill stopped, the verandah down at one end, a pepper tree still green by the back door.", say: ['gus', 'Ron Henderson walked off in the drought before last. Good bloke. Nobody fixed anything for him either.'] },
+      { at: 8, look: [SITES.fallenTree[0], SITES.fallenTree[1]], text: 'A big box gum, burnt through at the base, lies right across the trail. It will take a contractor and a day to cut it up and drag it clear.', say: ['gus', 'My father used to say that tree was here before the Kellys. He said it to your grandfather, mostly.'] },
+      { at: 10, look: [SITES.gusShed[0], SITES.gusShed[1]], text: 'From the eastern end you can see the Pappas place: the house standing, four rows of old vines beside it, and a square of ash and black posts where the shearing shed was.', say: ['gus', "Fifty years of shearing in that shed. Underinsured. Leanne told me. I didn't listen."] },
+    ] },
+  crossing: { with: 'hannah', name: 'Carrow Road crossing', path: [[-120, 79], [-150, 78], [-172, 77], [-180, 76.5], [-185, 76]],
+    stops: [
+      { at: 1, look: [-197, 76], text: 'The road down to the creek is scoured to bare clay, with gravel fanned out across the flat where the water came over the top.', say: ['hannah', 'It was a metre over the causeway at the peak. I have a photo. I have several photos.'] },
+      { at: 3, look: [SITES.gauge[0], SITES.gauge[1]], text: 'The depth gauge leans downstream. Its red marks go up to two metres, and there is flood trash caught at the top of it.', say: ['rhonda', "I won't take the bus over if that gauge shows anything at all. I've got thirteen kids on it, and two of them are hers."] },
+      { at: 4, look: [-197, 74, -1], text: "The causeway slabs have tipped where the water undercut them. One has dropped half a metre. Branches and fence wire are jammed against the downstream side. Over the creek, the Carrows' empty house watches the road.", say: ['hannah', "Thirty-three thousand to fix it properly, the contractor says. The shire says next financial year. My kids say they're sick of the bus."] },
+    ] },
+};
+
+// ---------- What happens when ----------
+// t is the game month a beat opens at (0 = March of the first year, 12 = March of the second). Each runs
+// once, in this order, when its month comes and its condition (if any) holds. `run` names a conversation, a
+// built-in scene (fire:1, fire:2, yearEnd:1, finale), or a conversation followed by another.
+export const BEATS = [
+  { id: 'home', t: 0, run: ['home', 'tom'] },
+  { id: 'strays', t: 1, run: 'strays' },
+  { id: 'pub', t: 2, run: 'pub' },
+  { id: 'trailer', t: 2, run: 'trailer' },
+  { id: 'trail', t: 3, run: ['trail', 'trailAfter'] },
+  { id: 'bluebush', t: 3, run: 'bluebush', optional: { label: 'Drive out to Bluebush Station and talk to Kyle Hall', sub: 'Forty-five minutes west. Gus said not to plan their end without asking', skip: 'Plan the western end without the station' } },
+  { id: 'crossing', t: 4, run: 'crossing' },
+  { id: 'crutching', t: 4, run: 'crutching' },
+  { id: 'meeting', t: 5, run: 'meeting' },
+  { id: 'brigade', t: 6, if: g => !F(g.S).joinedBrigade, run: 'brigade' },
+  { id: 'workingBee', t: 7, run: 'workingBee' },
+  { id: 'fire1', t: 9, run: 'fire:1' },
+  { id: 'year1', t: 9, run: 'yearEnd:1' },
+  { id: 'yearTwo', t: 12, run: 'yearTwo' },
+  { id: 'carrow', t: 13, run: 'carrow' },
+  { id: 'tomShare', t: 14, run: 'tomShare' },
+  { id: 'bank', t: 14, run: 'bank' },
+  { id: 'store', t: 15, run: 'store' },
+  { id: 'hannahChoice', t: 16, run: 'hannahChoice' },
+  { id: 'burn', t: 17, run: 'burn' },
+  { id: 'nick', t: 18, run: 'nick' },
+  { id: 'fire2', t: 21, run: 'fire:2' },
+  { id: 'finale', t: 21, run: 'finale' },
+];
+
+// ---------- The district's month ----------
+// Money that follows from the state of shared things, the slow drift of the pub and store, and the results that
+// come due. Returns the news items for the month.
+export function districtMonth(g) {
+  const S = g.S, s = S.saga, f = s.flags, m = g.moy(), news = [];
+  const say = (t, who, mem) => { news.push(t); if (who) remember(S, who, mem); };
+  if (s.crossing !== 'repaired' && S.t >= 1) g.pay('Freight and mail detour while the Carrow Road crossing is out', 'xFreight', 650);
+  // The Royal.
+  if (s.pubOpen) {
+    s.pub = Math.max(0, Math.min(1, s.pub - 0.02 + (f.pubAccount ? 0.05 : f.pubSome ? 0.015 : 0) - (s.crossing !== 'repaired' ? 0.02 : 0) + (trust(S, 'shaz') >= 2 ? 0.01 : 0) + (s.store === 'open' ? 0.02 : 0) - (s.bank === 'closed' ? 0.03 : 0)));
+    if (f.pubAccount) g.pay('Shearers and contractors put up at the Royal (dearer than Wirraway)', 'xOther', 220);
+    if (s.pub < 0.18 && S.t > 3) { s.pubOpen = false; say('Shaz Doherty has closed the Royal and handed back the post office counter. The nearest pub, meals and post are now in Wirraway, forty kilometres away.', 'shaz', 'The Royal closed.'); record(S, { kind: 'setback', h: 'The Royal closed', b: 'The last pub in Yarran, and the post office counter with it.' }); }
+  } else if (s.store !== 'open') g.pay('Post, parcels and meals for crews from Wirraway', 'xOther', 300);
+  // The brigade.
+  s.brigade = Math.max(0, Math.min(1, s.brigade + (s.trail === 'repaired' ? 0.05 : s.trail === 'patched' ? 0.02 : 0) + (f.joinedBrigade ? 0.03 : 0) + (f.asked_kyle_properly && trust(S, 'kyle') >= 1 ? 0.01 : 0) - 0.015));
+  if (f.joinedBrigade) g.pay('Brigade training: an evening a week of your time', 'xWages', 400);
+  // The grant: decided in October of the first year.
+  if (s.trail === 'grant' && S.t === 7) {
+    if (g.rand() < 0.45 + 0.1 * Math.max(0, trust(S, 'marg'))) { s.trail = 'repaired'; say("The shire's recovery grant came through. Contractors rebuilt the ridge fire trail in a fortnight.", 'marg', 'Her grant for the trail came through.'); }
+    else { s.trail = 'blocked'; say('The recovery grant for the ridge fire trail was knocked back. The trail goes into summer as it is.', 'marg', 'Her grant for the trail was knocked back.'); }
+  }
+  // A patched trail does not survive a second winter.
+  if (s.trail === 'patched' && S.t === 15) { s.trail = 'blocked'; say('The winter rain washed out the patch on the ridge fire trail. Col says it is back to where it was, only with less excuse.', 'col', 'The patch on the trail washed out.'); }
+  // Shearing in September: reciprocity, paid in work.
+  if (m === 8) {
+    if (f.gusLoan) { if (trust(S, 'gus') >= 2) { g.earn('Gus Pappas repaid his half of the fire trail', 'revOther', f.gusLoan); say(`Gus Pappas left an envelope in the mailbox: ${full(f.gusLoan)}, exact, with KELLY on the front in capitals.`, 'gus', 'Paid back his half of the trail after shearing.'); } else news.push('Gus says he cannot pay his half of the trail this year.'); f.gusLoan = 0; }
+    if (trust(S, 'gus') >= 2 || f.gusOwes) { g.earn('Gus and Nick worked your shearing in exchange', 'revOther', 4200); news.push("Gus and his son Nick turned up for your shearing without being asked. Labour swap, Gus says, loudly. That's about four thousand dollars you didn't spend on a contract crew."); f.gusOwes = 0; }
+  }
+  // Year two.
+  if (F(S).committee && S.t >= 12) g.pay('Recovery committee: time off the farm', 'xWages', 300);
+  if (f.tomShare) g.pay("Tom Riley's share of the wool cheque, as written down", 'xWages', 200);
+  if (f.carrowCare) { g.pay('Carrow place: fuel, water checks and repairs', 'xRepairs', 400); const ag = (trust(S, 'gus') >= 2 ? 450 : 0) + (trust(S, 'hannah') >= 2 ? 450 : 0); if (ag) g.earn('Agistment on the Carrow place', 'revOther', ag); }
+  if (f.hannahShare && m === 4) g.earn("Hannah's casuals and trailer for your sowing", 'revOther', 1800);
+  if (s.store === 'opening' && S.t === 17) { s.store = 'open'; say('The Yarran general store has reopened: post, fuel, and bread from Mel’s mill. There was a queue.', 'shaz', 'Reopened the store with Mel.'); record(S, { kind: 'milestone', h: 'The store reopened', b: 'Post, fuel and bread on Main Street again.' }); }
+  if (s.store === 'open' && f.storeShare) g.earn('Your share of the Yarran store takings', 'revOther', Math.round(f.storeShare * 0.009));
+  // The bank review, decided in October of the second year.
+  if (S.t === 19 && !s.bank) {
+    const score = (f.bankRally ? 2 : f.bankTried ? 1 : 0) + (f.bankLetter ? 1 : 0) + (s.store === 'open' ? 1 : 0) + (s.pubOpen ? 1 : 0) + (s.crossing === 'repaired' ? 1 : 0);
+    if (score >= 3) { s.bank = 'kept'; say('Head office has kept the Yarran branch open "for now". Diane Kowalski says that in banking, "for now" is a long time.', 'diane', 'The branch survived the review.'); record(S, { kind: 'milestone', h: 'The bank stayed', b: 'The Yarran branch survived its review.' }); }
+    else { s.bank = 'closed'; say('The Rural Bank will close its Yarran branch at Christmas. Accounts move to Dubbo. Diane Kowalski has been offered a job there.', 'diane', 'The branch was closed.'); record(S, { kind: 'setback', h: 'The bank is closing', b: 'Yarran branch to close at Christmas.' }); }
+  }
+  if (s.bank === 'closed') g.pay('Banking and paperwork trips to Dubbo', 'xOther', 150);
+  // Hannah decides in November of the second year.
+  if (S.t === 20 && !s.hannah) {
+    const score = (s.crossing === 'repaired' ? 2 : 0) + (trust(S, 'hannah') >= 3 ? 1 : 0) + (f.hannahShare ? 2 : 0) + (s.store === 'open' ? 1 : 0) + (s.bank === 'kept' ? 1 : 0);
+    if (score >= 4) { s.hannah = 'stays'; say('Hannah and Matt Delaney have taken up the option to buy their block. Yarran school keeps its thirteen.', 'hannah', 'Took up the option to buy. Staying.'); record(S, { kind: 'milestone', h: 'The Delaneys are staying', b: 'Hannah bought the block. The school keeps its numbers.' }); }
+    else { s.hannah = 'leaving'; say('The Delaneys have let their option lapse and will move to Dubbo after Christmas. Yarran school will open next year with eleven students.', 'hannah', 'Let the option lapse. Leaving after Christmas.'); record(S, { kind: 'setback', h: 'The Delaneys are leaving', b: 'Yarran school drops to eleven.' }); }
+  }
+  for (const n of news) g.news(n, 'district');
+  return news;
+}
+
+// ---------- The December fires ----------
+// Each year's fire risk, and the text either way. Returns { risk, kyleHere, gusHere }.
+export function fireOdds(g, year) {
+  const S = g.S, s = S.saga, f = s.flags;
+  let risk = year === 1 ? 0.6 : 0.58;
+  if (s.trail === 'repaired') risk -= year === 1 ? 0.36 : 0.3; else if (s.trail === 'patched') risk -= 0.14;
+  risk -= 0.18 * s.brigade;
+  const gusHere = trust(S, 'gus') >= 2, kyleHere = f.asked_kyle_properly && trust(S, 'kyle') >= 1;
+  if (gusHere) risk -= 0.06; if (kyleHere) risk -= 0.06; if (f.joinedBrigade) risk -= 0.04;
+  if (year === 2) risk -= s.hazard === 'burnt' ? 0.18 : s.hazard === 'slashed' ? 0.1 : 0;
+  return { risk: Math.max(0.04, Math.min(0.9, risk)), gusHere, kyleHere };
+}
+export function fireText(g, year, burnt, o) {
+  const s = g.S.saga, f = s.flags;
+  const start = year === 1 ? "A dry lightning storm on the sixteenth started a fire out past the Hendersons' place." : 'A week of forty-degree days, then a dry change, then a header fire on a farm two properties north.';
+  if (!burnt) {
+    const crew = [f.joinedBrigade && 'you on the hose', o.gusHere && "Gus already there with his old dozer, widening the break", o.kyleHere && 'the Bluebush crew holding the western end'].filter(Boolean);
+    if (s.trail === 'repaired') return `${start} It ran south on a hot northerly and hit the ridge fire trail at four in the afternoon. Col had the tanker on the trail${crew.length ? `, with ${crew.join(', ')},` : ''} and it stopped there.${year === 2 && s.hazard === 'burnt' ? ' Where the ridge had been burnt off in the cool, it came out of the timber at walking pace and lay down.' : ''} It did not cross.`;
+    return `${start} The wind swung south-west before it reached the boundary, and it burnt out in the saltbush. ${s.trail === 'patched' ? 'Col says the patched trail might have held. Might.' : "Col drove the blocked trail the next morning and didn't say anything at all."}`;
+  }
+  return `${start} It ran south on a hot northerly and crossed the ridge fire trail ${s.trail === 'patched' ? 'where the patch gave way' : s.trail === 'blocked' ? 'at the fallen tree' : 'at the western end, on a gust nobody could have held'}. Col and the brigade held it at your yards. The hill paddocks are black again.`;
+}
+
+// ---------- Year-end summaries ----------
+export function yearEndRows(g, year) {
+  const S = g.S, s = S.saga, place = { repaired: 'rebuilt', patched: 'patched', blocked: 'blocked', grant: 'waiting on the grant' }[s.trail];
+  const last = (id, n = 1) => (s.mem[id] || []).slice(-n).map(m => m.text).join(' ');
+  const rows = [['The farm', `${full(S.cash)} in the bank. ${full(s.spent.district)} spent on shared things so far.`]];
+  if (year === 1) rows.push(['Gus Pappas', last('gus', 2)], ['Hannah Delaney', last('hannah')], ['Tom Riley', last('tom')]);
+  else rows.push(['Gran', last('marg')], ['Tom Riley', last('tom')], ['Gus Pappas', last('gus', 2)], ['Hannah Delaney', s.hannah === 'stays' ? 'Bought the block. Staying, with Ruby and Jack at Yarran school.' : 'Leaving for Dubbo after Christmas.'], ['Kyle Hall', last('kyle') || 'You never went out to Bluebush.']);
+  rows.push(['The district', [`Fire trail ${place}.`, `Carrow Road crossing ${s.crossing === 'repaired' ? 'repaired' : 'still undercut'}.`, `The Royal ${s.pubOpen ? (s.pub > 0.55 ? 'is holding on' : 'is struggling') : 'has closed'}.`, year === 2 ? `The store ${s.store === 'open' ? 'is open again' : 'is still shut'}.` : '', year === 2 ? `The bank ${s.bank === 'kept' ? 'stayed' : 'is closing'}.` : '', `The brigade is ${Math.round(s.brigade * 100)}% ready.`].filter(Boolean).join(' ')]);
+  return rows;
+}
+export function granLine(g, year) {
+  const s = g.S.saga, f = s.flags;
+  if (year === 1) return s.promise === 'stay' ? "You stayed. That's the whole of it, really. Next year I'm going to ask you for something, and you're going to say yes." : s.promise === 'farm' ? "You said the farm first, and you meant it, and the farm's still here. The district noticed what you did anyway. It always does." : "So. What did you learn? Don't tell me. Tell Rhonda. She'll put it in the minutes.";
+  if (f.committee) return "Two years. You've got the committee, half the district's phone numbers, and Gus shouting at you in public, which means he respects you. I'm going to stand down as mayor in March. Don't argue. Somebody has to tell Rhonda, and it's going to be you.";
+  if (f.committeeHelp) return "Two years. You drove me to every meeting and never once told me I was wrong in front of anyone. I'll do one more term. Then it's yours, if you want it. Think about it.";
+  return "Two years. The farm's on its feet, and that was what you promised me, in the end. The district's another matter. It always will be.";
+}
