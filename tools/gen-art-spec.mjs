@@ -7,7 +7,7 @@ const { MANIFEST, CHARACTERS } = await import(path.join(root, 'js/assets.js'));
 const { CAST } = await import(path.join(root, 'js/narrative.js'));
 const E = Object.values(MANIFEST);
 const pr = p => ({ 1: 'P1 essential', 2: 'P2 strong', 3: 'P3 nice to have' })[p];
-const table = (rows, img = true) => `| Key | File (assets/…) | ${img ? 'Size, aspect' : 'Format'} | Priority | Shows in | Brief |\n|---|---|---|---|---|---|\n` + rows.map(e => `| \`${e.key}\` | \`${e.file}.${e.audio ? 'ogg' : 'webp'}\` | ${img ? `${e.w} × ${e.h}, ${e.ratio}` : 'OGG Vorbis (MP3 accepted), 44.1 kHz'} | ${pr(e.pr)} | ${e.where} | ${e.use.replace(/\|/g, '/')} |`).join('\n');
+const table = (rows, img = true) => `| Key | File (assets/…) | ${img ? 'Size, aspect' : 'Format'} | Priority | Shows in | Brief |\n|---|---|---|---|---|---|\n` + rows.map(e => `| \`${e.key}\` | \`${e.file}.${e.stream ? 'mp3' : e.audio ? 'ogg' : 'webp'}\` | ${img ? `${e.w} × ${e.h}, ${e.ratio}` : (e.stream ? 'MP3 (OGG accepted), 44.1 kHz' : 'OGG Vorbis (MP3 accepted), 44.1 kHz')} | ${pr(e.pr)} | ${e.where} | ${e.use.replace(/\|/g, '/')} |`).join('\n');
 const group = pre => E.filter(e => e.key.startsWith(pre)).sort((a, b) => a.pr - b.pr || a.key.localeCompare(b.key));
 const people = Object.entries(CHARACTERS).map(([id, c]) => `- **${c.name}**, ${c.role.toLowerCase()} (\`${id}\`). ${CAST[id]?.blurb || ''} Expressions: ${c.exprs.join(', ')}.`).join('\n');
 const count = p => E.filter(e => e.pr === p).length;
@@ -95,6 +95,12 @@ Recorded or licensed loops replace the synthesised stand-ins layer by layer. Loo
 
 ${table(group('audio:'), false)}
 
+## Music
+
+Scored cues, instrumental only, in two families that follow the land: **wet** (green, settled years) and **dry** (outback, drought). \`js/music.js\` picks a cue from the family that matches the season's dryness, leaves long silences between cues, and cross-fades when the land swings the other way. The **sting** plays once when a drought breaks. MP3 is preferred because every browser plays it. Master to about −23 LUFS integrated; the Music slider sits under the ambience. Credit each cue in \`assets/audio/CREDITS.txt\`.
+
+${table(group('music:'), false)}
+
 ## Icons
 
 The interface uses a hand-drawn line icon set built into the code (stroke 1.4 px on a 24 px grid). Replacement icons are optional. If supplied, deliver SVG with a single stroke colour of \`currentColor\`, 24 × 24, to \`assets/icons/\` named after the record: paddocks, flock, weather, markets, finance, insurance, ledger, people, business, homestead, news, almanac.
@@ -111,7 +117,7 @@ Every file the game will look for, one line each, for checking off a delivery. T
 
 | # | File (assets/…) | Size | Aspect | Priority | Description |
 |---|---|---|---|---|---|
-${order.map((e, i) => `| ${i + 1} | \`${e.file}.${e.audio ? 'ogg' : 'webp'}\` | ${e.audio ? 'audio' : `${e.w} × ${e.h}`} | ${e.audio ? '' : e.ratio} | ${pr(e.pr)} | ${e.use.replace(/\|/g, '/')} |`).join('\n')}
+${order.map((e, i) => `| ${i + 1} | \`${e.file}.${e.stream ? 'mp3' : e.audio ? 'ogg' : 'webp'}\` | ${e.audio ? (e.stream ? 'music' : 'audio') : `${e.w} × ${e.h}`} | ${e.audio ? '' : e.ratio} | ${pr(e.pr)} | ${e.use.replace(/\|/g, '/')} |`).join('\n')}
 `;
 fs.writeFileSync(path.join(root, 'ART_ASSET_SPEC.md'), full);
 console.log(`ART_ASSET_SPEC.md written: ${E.length} items.`);

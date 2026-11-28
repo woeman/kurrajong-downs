@@ -1,5 +1,16 @@
 # Changelog
 
+## Music (28 November 2026)
+
+- **New:** a sparse scored layer (`js/music.js`) with five instrumental cues made in Suno, in `assets/audio/music/`. Cues come in two families that follow the land: **wet** (title theme, Paddock Seasons) for green, settled seasons and **dry** (Long Paddock, Empty Country) for outback and drought. The family follows the same dryness and drought state that drive the 3D look.
+- One cue plays, then the land has the floor again for one to five minutes (longer silences in dry years). If the season swings the other way mid-cue, the cue fades out and the other family takes over. When a drought breaks, **First Rain** plays once over the moment.
+- The title theme opens the first season. Music ducks under story scenes.
+- **New setting:** a Music volume slider (default 50%). Zero turns music off. The Sound on/off switch silences music too.
+- Music streams through a media element, so the cues are never decoded whole into memory, and loose files also play when the page is opened from disk. MP3 for every browser; OGG is accepted too.
+- The simulation is untouched (`node tests/sim-regression.mjs --story` passes).
+- The single-file build embeds the music (96 kbps MP3, about 10 MB), so `dist/Kurrajong Downs.html` is now 13.8 MB, under the 16 MB limit for a hosted page. Build with `--no-audio` to leave sound out.
+- `window.__kdSound` in the browser console gives access to the sound and music for checking.
+
 ## Artwork loading fix (28 November 2026)
 
 - **Fixed:** artwork could never appear. The asset list shipped empty in strict mode, and the single-file build hard-wired an empty list, so every correctly named file was filtered out before it was tried. An empty or missing list now means "look for the files", and listed files are simply tried first.
