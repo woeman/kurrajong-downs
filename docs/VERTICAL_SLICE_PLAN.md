@@ -60,9 +60,30 @@ Rough size: **S** is under half a day of work, **M** about a day, **L** two days
 
 All in, roughly **four to six working sessions** for code, playable with monogram portraits and painted-plate backgrounds until art arrives. If the deep-outback setting goes ahead fully (decision 1), add a separate pass to recolour the 3D world and swap vegetation, which is **L** on its own.
 
+## The edge country (setting decision)
+
+The property sits on the line where farmland meets the outback. The creek side is farmland (red gums, creek flats, improved pasture, a couple of crop paddocks, the homestead and sheds). The western side runs out into saltbush, red sandhills and mulga, with abandoned places: a neighbour's empty homestead, a stopped windmill, a closed hall. The fire has been through recently.
+
+Because some cropping stays on the creek flats, the existing simulation can mostly stay as it is. Gus's vineyard is the one piece that no longer fits.
+
+**One dial drives the mood.** A single "dryness" value, derived from rainfall, soil moisture, the dam and the drought state the sim already tracks, blends the whole presentation between two looks:
+
+| | Wet years: farmland | Dry years: outback |
+|---|---|---|
+| Ground | Green pasture spreading even into the saltbush | Red earth showing through, bleached grass |
+| Sky and light | Soft, humid, low contrast, cloud shadows | White or hard blue sky, long hard shadows, heat shimmer |
+| Air | Mist in the creek, clear distance | Dust haze, willy-willies |
+| Life | Birds, fat sheep spread out | Stock at the trough, an eagle overhead, empty horizon |
+| Music | Warm pastoral cues | Sparse outback cues, drones, more silence |
+| Paintings | The "wet" version of each paired image | The "dry" version |
+
+The change is gradual, so a run of dry months lets the outback walk in across the property and a wet season pulls the farmland back out. The drought breaking is the big swing, with its own music cue. The world already derives drought dust, bleached feed and the dam level from the sim (`js/world.js` `sync()`), so this extends existing code. Size: **M** for the 3D palette, sky and fog blend, **S** for the music and painting cross-fades.
+
+Follow-ups: update the art direction text in the `js/assets.js` manifest (it still says "not outback desert") and regenerate `ART_ASSET_SPEC.md`; add slots for the new paired and story images listed in [ART_DIRECTION_PROMPT.md](ART_DIRECTION_PROMPT.md).
+
 ## Decisions only Will can make
 
-1. **Setting: deep outback or Riverina?** The game is built as inland NSW mixed farming: wheat and canola, a vineyard next door, green springs, Rural Bank in a valley town. Deep outback means a sheep station (often tens of thousands of hectares), red dirt, saltbush and mulga, bore water, dust storms, no cropping, and long distances between neighbours and services. That changes the simulation's crops, the 3D world's colours and plants, and several events. *Suggestion:* for the slice, set it on semi-arid pastoral country, sheep only, with the 3D world recoloured, and leave a full outback rebuild for later.
+1. **Setting: decided 28 November 2026.** A balance between farmland and outback, with weather and lighting swinging between the two. See "The edge country" above.
 2. **May the story mode change the numbers?** Until now the rule has been that the economy is never changed. The direction needs the district to feed back into the farm's costs and risks. *Suggestion:* keep classic mode byte-identical (its test keeps passing) and let story mode have its own rules and its own tests.
 3. **Is Marg the grandmother?** She already has the voice, the 41 years and the coaching role. Making her the grandmother and mayor means the "Kelly's Block is for sale" event has to be rewritten, since it sells her land to you. *Suggestion:* yes.
 4. **Who is the doubtful neighbour?** Rework Gus (vineyard to pastoralist, keep his temper and generosity) or write someone new. If the neighbour is Aboriginal, the direction's cultural representation note applies: a specific person, with Aboriginal input and review if they draw on a real community.
