@@ -83,18 +83,42 @@ Follow-ups: update the art direction text in the `js/assets.js` manifest (it sti
 
 ## Story mode: first build (what is in the game now)
 
-Start it from the title screen with **Come Home**. Classic mode ("Start a New Enterprise") is unchanged, and the regression test still shows identical books.
+Start it from the title screen with **Come Home**. Classic mode ("Start a New Enterprise") is unchanged, and the regression test still shows identical books. The people come from docs/CAST.md (added in pull request 4).
 
 - **Marg is your grandmother** and the shire's mayor. The tutorial speaks as Gran in story mode.
-- **Four new people**, each with standing and memories: Col Brennan (neighbour to the north, lost his hay shed in the fire), Kath Dunn (across the creek, keeps the list), Jenny Tran (the Yarran store and fuel) and Ros Harding (brigade captain).
-- **The year, month by month:** March, coming home and a promise to Gran. April, Col's ewes through the burnt fence. May, Jenny's store. June, the fire trail with Ros and Col, and a walk along it. July, the creek crossing with Kath, and a walk down to it. August, the district meeting at the hall, with money on the table for both repairs. October, the result of the shire grant if you asked for one. December, a hot northerly and a fire in the saltbush, then a short epilogue on the verandah.
-- **Walks** are first-person, on foot, over the real 3D farm, with stops where something is seen and said.
-- **The economy changes in story mode:** the fire clean-up ($42,000) at the start, repairs and shares paid at the meeting, $650 a month in freight while the crossing is out, a dearer store account if you back Jenny (and a $480 a month fuel run if the store closes), Col paying back or swapping shearing labour if he trusts you, and a December fire claim if the trail fails.
-- **What people agree to depends on what you did.** Col will only split the trail if you helped with his ewes and did not bill him; Kath only takes work in place of cash if she trusts you.
-- **District record** (a new tab in story mode): the state of the fire trail, crossing, store and brigade, and each person with what they remember. You can call in once a month, join the brigade, or move your account to the store.
-- **In the 3D world:** the fire trail along the northern boundary (blocked, patched or rebuilt), the creek crossing on the Dunns' track (undercut or repaired), Col's house with the burnt shed, and Kath's place west of the creek.
+- **The people:**
+  - Gus Pappas, the doubtful neighbour over the northern boundary.
+  - Hannah Delaney, the young farmer down the creek.
+  - Rhonda Hall, the bus driver and hall secretary.
+  - Col Fraser, the brigade captain.
+  - Shaz Doherty, who runs the Royal and the post office counter. The store has already shut.
 
-All dialogue is a working draft for the commissioned script to replace. Portraits for the four new people are listed in ART_ASSET_SPEC.md and show monograms until the art arrives.
+  Each of them has a standing with you and remembers what you did. Kyle Hall is not in this slice yet. Rhonda is flagged for cultural review in CAST.md, and that flag applies to her lines here too.
+- **The year, month by month:**
+  - **March:** you come home and make a promise to Gran.
+  - **April:** Gus's sheep are through the burnt fence.
+  - **May:** Shaz and the Royal.
+  - **June:** the ridge fire trail with Col and Gus, and a walk along it.
+  - **July:** the Carrow Road crossing with Hannah and Rhonda, and a walk down to it.
+  - **August:** the district meeting at the hall, with money on the table for both repairs.
+  - **October:** the result of the shire grant, if you asked for one.
+  - **December:** a hot northerly and a fire on the ridge, then a short epilogue on the verandah.
+- **Walks** are first-person, on foot, over the real 3D farm, with stops where something is seen and said.
+- **The economy changes in story mode:**
+  - The fire clean-up costs $42,000 at the start.
+  - You pay for repairs and shares at the meeting.
+  - Freight costs $650 a month while the crossing is out.
+  - Housing your crews at the Royal costs more if you back Shaz. If the Royal closes, you pay for post and meals from Wirraway.
+  - Gus pays you back or swaps shearing labour if he trusts you.
+  - If the trail fails, a December fire claim follows.
+- **What people agree to depends on what you did.**
+  - The fire trail is a two-party problem. Gus only splits it if you helped with his sheep and did not bill him.
+  - The crossing is a many-party problem. How many of the six properties put in, and so what your share costs, depends on your standing.
+  - Hannah only takes work in place of cash if she trusts you.
+- **District record** (a new tab in story mode): the state of the fire trail, the crossing, the Royal and the brigade, and each person with what they remember. You can call in on each person once a month, join the brigade, or book your crews into the Royal.
+- **In the 3D world:** the fire trail along the northern boundary (blocked, patched or rebuilt), the Carrow Road crossing (undercut or repaired), the Pappas house with its burnt shearing shed, and the empty Carrow place over the creek.
+
+All dialogue is a working draft for the commissioned script to replace. Portraits for the new people are listed in ART_ASSET_SPEC.md and show monograms until the art arrives.
 
 ## Decisions only Will can make
 

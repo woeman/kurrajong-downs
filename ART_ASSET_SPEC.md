@@ -4,7 +4,7 @@ This is the list of artwork and sound the game is ready to receive. Every item b
 
 This file is generated from the manifest in `js/assets.js` by `node tools/gen-art-spec.mjs`. Edit the manifest, not this file.
 
-148 items: 26 essential, 53 strong, 69 nice to have.
+149 items: 26 essential, 53 strong, 70 nice to have.
 
 ## How to deliver
 
@@ -45,7 +45,7 @@ Portraits are three-quarter or head-and-shoulders, 3:4, eyes about 30% down from
 - **Tom**, farmhand (`tom`). Grew up on a place out past Yarran. Good with sheep, quiet with people, works until the job is done. Expressions: neutral, tired, hurt, pleased, worried.
 - **Diane Kowalski**, rural bank manager (`diane`). Has run the Yarran branch through two droughts and a flood. Fair, careful, and she reads every page. Expressions: neutral, concerned, stern, pleased.
 - **Sunil**, accountant (`sunil`). Does the books for half the district. Patient with questions, impatient with shoeboxes of receipts. Expressions: neutral, pleased, concerned.
-- **Gus Pappas**, neighbouring farmer (`gus`). Grows wine grapes over the eastern boundary. Generous in a good year, loud in a bad one. Expressions: neutral, angry, friendly.
+- **Gus Pappas**, neighbouring farmer (`gus`). Grows wine grapes over the eastern boundary. Generous in a good year, loud in a bad one. Expressions: neutral, angry, friendly, worried.
 - **Fiona**, wool broker (`fiona`). Has classed wool on every board in the valley. Knows the buyers in Melbourne by first name. Expressions: neutral, serious, pleased.
 - **Craig**, stock and station agent (`craig`). Sells land, stock and gossip. Has a cane, a ute full of brochures and a long memory. Expressions: neutral, pleased, serious.
 - **Ray**, harvest contractor (`ray`). Runs three headers from Griffith to the Victorian border. Sleeps in the cab in November. Expressions: neutral, weary, pleased.
@@ -53,10 +53,10 @@ Portraits are three-quarter or head-and-shoulders, 3:4, eyes about 30% down from
 - **Leanne Ho**, insurance broker (`leanne`). Places cover for most farms in the district and has stood in a lot of burnt sheds. Expressions: neutral, concerned, pleased.
 - **Marg Kelly**, neighbour (`marg`). Has run the block next door for forty-one years. Knows every paddock and most of the people. Expressions: neutral, smiling, thoughtful.
 - **Priya**, agronomist (`priya`). Walks every paddock with a soil probe. Will tell you what you do not want to hear. Expressions: neutral.
-- **Col Brennan**, neighbour to the north (story mode) (`col`).  Expressions: neutral, angry, friendly.
-- **Kath Dunn**, neighbour across the creek (story mode) (`kath`).  Expressions: neutral, pleased, concerned.
-- **Jenny Tran**, yarran store and fuel (story mode) (`jenny`).  Expressions: neutral, pleased, concerned.
-- **Ros Harding**, fire brigade captain (story mode) (`ros`).  Expressions: neutral, serious, pleased.
+- **Hannah Delaney**, young farmer down the creek (story mode) (`hannah`).  Expressions: neutral, worried, pleased.
+- **Rhonda Hall**, school bus driver and hall secretary (story mode) (`rhonda`).  Expressions: neutral, laughing, stern.
+- **Col Fraser**, bushfire brigade captain (story mode) (`col`).  Expressions: neutral, grim, approving.
+- **Shaz Doherty**, publican of the royal hotel (story mode) (`shaz`).  Expressions: neutral, wry, concerned.
 
 | Key | File (assets/…) | Size, aspect | Priority | Shows in | Brief |
 |---|---|---|---|---|---|
@@ -64,19 +64,19 @@ Portraits are three-quarter or head-and-shoulders, 3:4, eyes about 30% down from
 | `character:marg` | `characters/marg.webp` | 1200 × 1600, 3:4 | P1 essential | Tutorial coach panel (120 × 160 on desktop), People record, Almanac | Portrait of Marg Kelly, neighbour. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | `character:sunil` | `characters/sunil.webp` | 1200 × 1600, 3:4 | P1 essential | Encounter overlay (large), People record (small), Almanac | Portrait of Sunil, accountant. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | `character:tom` | `characters/tom.webp` | 1200 × 1600, 3:4 | P1 essential | Encounter overlay (large), People record (small), Almanac | Portrait of Tom, farmhand. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| `character:col` | `characters/col.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Col Brennan, neighbour to the north (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| `character:col` | `characters/col.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Col Fraser, bushfire brigade captain (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | `character:craig` | `characters/craig.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Craig, stock and station agent. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | `character:fiona` | `characters/fiona.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Fiona, wool broker. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | `character:gus` | `characters/gus.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Gus Pappas, neighbouring farmer. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| `character:jenny` | `characters/jenny.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Jenny Tran, yarran store and fuel (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| `character:kath` | `characters/kath.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Kath Dunn, neighbour across the creek (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| `character:hannah` | `characters/hannah.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Hannah Delaney, young farmer down the creek (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | `character:leanne` | `characters/leanne.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Leanne Ho, insurance broker. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | `character:mel` | `characters/mel.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Mel, farm shop manager. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | `character:priya` | `characters/priya.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Priya, agronomist. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | `character:ray` | `characters/ray.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Ray, harvest contractor. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| `character:ros` | `characters/ros.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Ros Harding, fire brigade captain (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| `character:col:angry` | `characters/expressions/col-angry.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Col Brennan, angry expression. Same framing, wardrobe and light as the base portrait. |
-| `character:col:friendly` | `characters/expressions/col-friendly.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Col Brennan, friendly expression. Same framing, wardrobe and light as the base portrait. |
+| `character:rhonda` | `characters/rhonda.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Rhonda Hall, school bus driver and hall secretary (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| `character:shaz` | `characters/shaz.webp` | 1200 × 1600, 3:4 | P2 strong | Encounter overlay (large), People record (small), Almanac | Portrait of Shaz Doherty, publican of the royal hotel (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| `character:col:approving` | `characters/expressions/col-approving.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Col Fraser, approving expression. Same framing, wardrobe and light as the base portrait. |
+| `character:col:grim` | `characters/expressions/col-grim.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Col Fraser, grim expression. Same framing, wardrobe and light as the base portrait. |
 | `character:craig:pleased` | `characters/expressions/craig-pleased.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Craig, pleased expression. Same framing, wardrobe and light as the base portrait. |
 | `character:craig:serious` | `characters/expressions/craig-serious.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Craig, serious expression. Same framing, wardrobe and light as the base portrait. |
 | `character:diane:concerned` | `characters/expressions/diane-concerned.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Diane Kowalski, concerned expression. Same framing, wardrobe and light as the base portrait. |
@@ -86,10 +86,9 @@ Portraits are three-quarter or head-and-shoulders, 3:4, eyes about 30% down from
 | `character:fiona:serious` | `characters/expressions/fiona-serious.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Fiona, serious expression. Same framing, wardrobe and light as the base portrait. |
 | `character:gus:angry` | `characters/expressions/gus-angry.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Gus Pappas, angry expression. Same framing, wardrobe and light as the base portrait. |
 | `character:gus:friendly` | `characters/expressions/gus-friendly.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Gus Pappas, friendly expression. Same framing, wardrobe and light as the base portrait. |
-| `character:jenny:concerned` | `characters/expressions/jenny-concerned.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Jenny Tran, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| `character:jenny:pleased` | `characters/expressions/jenny-pleased.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Jenny Tran, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| `character:kath:concerned` | `characters/expressions/kath-concerned.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Kath Dunn, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| `character:kath:pleased` | `characters/expressions/kath-pleased.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Kath Dunn, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| `character:gus:worried` | `characters/expressions/gus-worried.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Gus Pappas, worried expression. Same framing, wardrobe and light as the base portrait. |
+| `character:hannah:pleased` | `characters/expressions/hannah-pleased.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Hannah Delaney, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| `character:hannah:worried` | `characters/expressions/hannah-worried.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Hannah Delaney, worried expression. Same framing, wardrobe and light as the base portrait. |
 | `character:leanne:concerned` | `characters/expressions/leanne-concerned.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Leanne Ho, concerned expression. Same framing, wardrobe and light as the base portrait. |
 | `character:leanne:pleased` | `characters/expressions/leanne-pleased.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Leanne Ho, pleased expression. Same framing, wardrobe and light as the base portrait. |
 | `character:marg:smiling` | `characters/expressions/marg-smiling.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Marg Kelly, smiling expression. Same framing, wardrobe and light as the base portrait. |
@@ -98,8 +97,10 @@ Portraits are three-quarter or head-and-shoulders, 3:4, eyes about 30% down from
 | `character:mel:excited` | `characters/expressions/mel-excited.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Mel, excited expression. Same framing, wardrobe and light as the base portrait. |
 | `character:ray:pleased` | `characters/expressions/ray-pleased.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Ray, pleased expression. Same framing, wardrobe and light as the base portrait. |
 | `character:ray:weary` | `characters/expressions/ray-weary.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Ray, weary expression. Same framing, wardrobe and light as the base portrait. |
-| `character:ros:pleased` | `characters/expressions/ros-pleased.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Ros Harding, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| `character:ros:serious` | `characters/expressions/ros-serious.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Ros Harding, serious expression. Same framing, wardrobe and light as the base portrait. |
+| `character:rhonda:laughing` | `characters/expressions/rhonda-laughing.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Rhonda Hall, laughing expression. Same framing, wardrobe and light as the base portrait. |
+| `character:rhonda:stern` | `characters/expressions/rhonda-stern.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Rhonda Hall, stern expression. Same framing, wardrobe and light as the base portrait. |
+| `character:shaz:concerned` | `characters/expressions/shaz-concerned.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Shaz Doherty, concerned expression. Same framing, wardrobe and light as the base portrait. |
+| `character:shaz:wry` | `characters/expressions/shaz-wry.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Shaz Doherty, wry expression. Same framing, wardrobe and light as the base portrait. |
 | `character:sunil:concerned` | `characters/expressions/sunil-concerned.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Sunil, concerned expression. Same framing, wardrobe and light as the base portrait. |
 | `character:sunil:pleased` | `characters/expressions/sunil-pleased.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Sunil, pleased expression. Same framing, wardrobe and light as the base portrait. |
 | `character:tom:hurt` | `characters/expressions/tom-hurt.webp` | 1200 × 1600, 3:4 | P3 nice to have | Encounter overlay when the scene calls for it | Tom, hurt expression. Same framing, wardrobe and light as the base portrait. |
@@ -293,17 +294,17 @@ Every file the game will look for, one line each, for checking off a delivery. T
 | 26 | `audio/wind-gums.ogg` | audio |  | P1 essential | Wind through eucalypts, loop 60 s+ |
 | 27 | `branding/ending.webp` | 2400 × 1350 | 16:9 | P2 strong | The farm at sunset from the ridge, years later. |
 | 28 | `branding/title-portrait.webp` | 1440 × 2560 | 9:16 | P2 strong | Portrait crop of the title painting for phones. |
-| 29 | `characters/col.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Col Brennan, neighbour to the north (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| 29 | `characters/col.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Col Fraser, bushfire brigade captain (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | 30 | `characters/craig.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Craig, stock and station agent. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | 31 | `characters/fiona.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Fiona, wool broker. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | 32 | `characters/gus.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Gus Pappas, neighbouring farmer. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| 33 | `characters/jenny.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Jenny Tran, yarran store and fuel (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| 34 | `characters/kath.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Kath Dunn, neighbour across the creek (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| 35 | `characters/leanne.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Leanne Ho, insurance broker. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| 36 | `characters/mel.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Mel, farm shop manager. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| 37 | `characters/priya.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Priya, agronomist. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| 38 | `characters/ray.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Ray, harvest contractor. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
-| 39 | `characters/ros.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Ros Harding, fire brigade captain (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| 33 | `characters/hannah.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Hannah Delaney, young farmer down the creek (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| 34 | `characters/leanne.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Leanne Ho, insurance broker. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| 35 | `characters/mel.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Mel, farm shop manager. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| 36 | `characters/priya.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Priya, agronomist. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| 37 | `characters/ray.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Ray, harvest contractor. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| 38 | `characters/rhonda.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Rhonda Hall, school bus driver and hall secretary (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
+| 39 | `characters/shaz.webp` | 1200 × 1600 | 3:4 | P2 strong | Portrait of Shaz Doherty, publican of the royal hotel (story mode). Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind. |
 | 40 | `environments/accountant-office.webp` | 2400 × 1350 | 16:9 | P2 strong | Small-town accountant's office above a main-street shop: files, a window, afternoon light. |
 | 41 | `environments/boundary-fence.webp` | 2400 × 1350 | 16:9 | P2 strong | A boundary gate on a red dirt track between two properties: a neighbour's ute pulled up, new fence beside burnt posts, saltbush on one side, pasture on the other. |
 | 42 | `environments/creek-crossing-wet.webp` | 2400 × 1350 | 16:9 | P2 strong | Wet twin of creek-crossing: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
@@ -348,8 +349,8 @@ Every file the game will look for, one line each, for checking off a delivery. T
 | 81 | `branding/ending-receivership.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Clearing sale: machinery in rows, a crowd, an auctioneer. |
 | 82 | `branding/ending-sold.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Corporate signboard at the farm gate after a sale. |
 | 83 | `branding/title-portrait-wet.webp` | 1440 × 2560 | 9:16 | P3 nice to have | Wet twin of title-portrait: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
-| 84 | `characters/expressions/col-angry.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Col Brennan, angry expression. Same framing, wardrobe and light as the base portrait. |
-| 85 | `characters/expressions/col-friendly.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Col Brennan, friendly expression. Same framing, wardrobe and light as the base portrait. |
+| 84 | `characters/expressions/col-approving.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Col Fraser, approving expression. Same framing, wardrobe and light as the base portrait. |
+| 85 | `characters/expressions/col-grim.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Col Fraser, grim expression. Same framing, wardrobe and light as the base portrait. |
 | 86 | `characters/expressions/craig-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Craig, pleased expression. Same framing, wardrobe and light as the base portrait. |
 | 87 | `characters/expressions/craig-serious.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Craig, serious expression. Same framing, wardrobe and light as the base portrait. |
 | 88 | `characters/expressions/diane-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, concerned expression. Same framing, wardrobe and light as the base portrait. |
@@ -359,57 +360,58 @@ Every file the game will look for, one line each, for checking off a delivery. T
 | 92 | `characters/expressions/fiona-serious.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Fiona, serious expression. Same framing, wardrobe and light as the base portrait. |
 | 93 | `characters/expressions/gus-angry.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, angry expression. Same framing, wardrobe and light as the base portrait. |
 | 94 | `characters/expressions/gus-friendly.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, friendly expression. Same framing, wardrobe and light as the base portrait. |
-| 95 | `characters/expressions/jenny-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Jenny Tran, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| 96 | `characters/expressions/jenny-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Jenny Tran, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 97 | `characters/expressions/kath-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Kath Dunn, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| 98 | `characters/expressions/kath-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Kath Dunn, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 99 | `characters/expressions/leanne-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| 100 | `characters/expressions/leanne-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 101 | `characters/expressions/marg-smiling.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, smiling expression. Same framing, wardrobe and light as the base portrait. |
-| 102 | `characters/expressions/marg-thoughtful.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, thoughtful expression. Same framing, wardrobe and light as the base portrait. |
-| 103 | `characters/expressions/mel-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| 104 | `characters/expressions/mel-excited.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, excited expression. Same framing, wardrobe and light as the base portrait. |
-| 105 | `characters/expressions/ray-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 106 | `characters/expressions/ray-weary.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, weary expression. Same framing, wardrobe and light as the base portrait. |
-| 107 | `characters/expressions/ros-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ros Harding, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 108 | `characters/expressions/ros-serious.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ros Harding, serious expression. Same framing, wardrobe and light as the base portrait. |
-| 109 | `characters/expressions/sunil-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| 110 | `characters/expressions/sunil-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 111 | `characters/expressions/tom-hurt.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, hurt expression. Same framing, wardrobe and light as the base portrait. |
-| 112 | `characters/expressions/tom-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 113 | `characters/expressions/tom-tired.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, tired expression. Same framing, wardrobe and light as the base portrait. |
-| 114 | `characters/expressions/tom-worried.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, worried expression. Same framing, wardrobe and light as the base portrait. |
-| 115 | `environments/abandoned-homestead-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of abandoned-homestead: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
-| 116 | `environments/boundary-fence-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of boundary-fence: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
-| 117 | `environments/creek-flat-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of creek-flat: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
-| 118 | `environments/dam-paddock-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of dam-paddock: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
-| 119 | `environments/ridge.webp` | 2400 × 1350 | 16:9 | P3 nice to have | The timbered ridge above the farm, seen across paddocks. |
-| 120 | `environments/ridge-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of ridge: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
-| 121 | `environments/wool-store.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wool store: bales stacked high, a broker sampling. |
-| 122 | `events/bankreview.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Same bank office, a review meeting in progress: papers spread, ledger and calculator. |
-| 123 | `events/carbon.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Soil core samples laid out on a ute tray in a pasture paddock. |
-| 124 | `events/corridor.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Grain terminal and ships at anchor, overcast. |
-| 125 | `events/fixrate.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Bank office detail: rate sheet, pen, coffee cup. |
-| 126 | `events/fxslump.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Exchange rate board, AUD falling. |
-| 127 | `events/incentive.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Farm shop back office: Mel with a sales sheet. |
-| 128 | `events/investor.webp` | 2400 × 1350 | 16:9 | P3 nice to have | City office looking down on Sydney Harbour, a farm brochure on the table. |
-| 129 | `events/lambdeal.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Lamb carcasses in a chiller, a contract on a clipboard. |
-| 130 | `events/oil.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Diesel bowser at the farm, a fuel docket. |
-| 131 | `events/outlook.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Bureau of Meteorology style rainfall outlook map printed on paper. Do not copy the real Bureau branding. |
-| 132 | `events/pricewar.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Supermarket shelf of 99c plain flour. |
-| 133 | `events/recession.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Quiet country main street, closed shopfront. |
-| 134 | `events/rival.webp` | 2400 × 1350 | 16:9 | P3 nice to have | A cheap roadside store with plain-bag flour stacked high. |
-| 135 | `events/strike.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Export terminal at a standstill, ship queue offshore. |
-| 136 | `events/takeover.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Corporate letter on a kitchen table, the farm visible through a screen door. |
-| 137 | `events/tariff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Barley stockpile under tarps at a receival site. |
-| 138 | `events/trader.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Grain trader at a laptop in a ute cab, silo bags behind. |
-| 139 | `events/writeoff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Accountant's office: tax return, depreciation schedule, budget papers. |
-| 140 | `seasons/autumn-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Autumn after big rain: puddles in the track, full dam, heavy cloud. |
-| 141 | `seasons/spring-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Spring after big rain: puddles in the track, full dam, heavy cloud. |
-| 142 | `seasons/summer-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Summer after big rain: puddles in the track, full dam, heavy cloud. |
-| 143 | `seasons/winter-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Winter after big rain: puddles in the track, full dam, heavy cloud. |
-| 144 | `textures/ledger.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Ledger paper with ruled columns, tileable. Low contrast so text stays readable. |
-| 145 | `textures/manila.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Manila folder card, tileable. Low contrast so text stays readable. |
-| 146 | `textures/newsprint.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Newsprint, tileable. Low contrast so text stays readable. |
-| 147 | `textures/paper.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Aged parchment, tileable. Low contrast so text stays readable. |
-| 148 | `textures/survey.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Survey map paper with faint grid, tileable. Low contrast so text stays readable. |
+| 95 | `characters/expressions/gus-worried.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, worried expression. Same framing, wardrobe and light as the base portrait. |
+| 96 | `characters/expressions/hannah-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Hannah Delaney, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 97 | `characters/expressions/hannah-worried.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Hannah Delaney, worried expression. Same framing, wardrobe and light as the base portrait. |
+| 98 | `characters/expressions/leanne-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, concerned expression. Same framing, wardrobe and light as the base portrait. |
+| 99 | `characters/expressions/leanne-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 100 | `characters/expressions/marg-smiling.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, smiling expression. Same framing, wardrobe and light as the base portrait. |
+| 101 | `characters/expressions/marg-thoughtful.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, thoughtful expression. Same framing, wardrobe and light as the base portrait. |
+| 102 | `characters/expressions/mel-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, concerned expression. Same framing, wardrobe and light as the base portrait. |
+| 103 | `characters/expressions/mel-excited.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, excited expression. Same framing, wardrobe and light as the base portrait. |
+| 104 | `characters/expressions/ray-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 105 | `characters/expressions/ray-weary.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, weary expression. Same framing, wardrobe and light as the base portrait. |
+| 106 | `characters/expressions/rhonda-laughing.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Rhonda Hall, laughing expression. Same framing, wardrobe and light as the base portrait. |
+| 107 | `characters/expressions/rhonda-stern.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Rhonda Hall, stern expression. Same framing, wardrobe and light as the base portrait. |
+| 108 | `characters/expressions/shaz-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Shaz Doherty, concerned expression. Same framing, wardrobe and light as the base portrait. |
+| 109 | `characters/expressions/shaz-wry.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Shaz Doherty, wry expression. Same framing, wardrobe and light as the base portrait. |
+| 110 | `characters/expressions/sunil-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, concerned expression. Same framing, wardrobe and light as the base portrait. |
+| 111 | `characters/expressions/sunil-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 112 | `characters/expressions/tom-hurt.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, hurt expression. Same framing, wardrobe and light as the base portrait. |
+| 113 | `characters/expressions/tom-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 114 | `characters/expressions/tom-tired.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, tired expression. Same framing, wardrobe and light as the base portrait. |
+| 115 | `characters/expressions/tom-worried.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, worried expression. Same framing, wardrobe and light as the base portrait. |
+| 116 | `environments/abandoned-homestead-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of abandoned-homestead: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
+| 117 | `environments/boundary-fence-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of boundary-fence: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
+| 118 | `environments/creek-flat-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of creek-flat: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
+| 119 | `environments/dam-paddock-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of dam-paddock: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
+| 120 | `environments/ridge.webp` | 2400 × 1350 | 16:9 | P3 nice to have | The timbered ridge above the farm, seen across paddocks. |
+| 121 | `environments/ridge-wet.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wet twin of ridge: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam. |
+| 122 | `environments/wool-store.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wool store: bales stacked high, a broker sampling. |
+| 123 | `events/bankreview.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Same bank office, a review meeting in progress: papers spread, ledger and calculator. |
+| 124 | `events/carbon.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Soil core samples laid out on a ute tray in a pasture paddock. |
+| 125 | `events/corridor.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Grain terminal and ships at anchor, overcast. |
+| 126 | `events/fixrate.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Bank office detail: rate sheet, pen, coffee cup. |
+| 127 | `events/fxslump.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Exchange rate board, AUD falling. |
+| 128 | `events/incentive.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Farm shop back office: Mel with a sales sheet. |
+| 129 | `events/investor.webp` | 2400 × 1350 | 16:9 | P3 nice to have | City office looking down on Sydney Harbour, a farm brochure on the table. |
+| 130 | `events/lambdeal.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Lamb carcasses in a chiller, a contract on a clipboard. |
+| 131 | `events/oil.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Diesel bowser at the farm, a fuel docket. |
+| 132 | `events/outlook.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Bureau of Meteorology style rainfall outlook map printed on paper. Do not copy the real Bureau branding. |
+| 133 | `events/pricewar.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Supermarket shelf of 99c plain flour. |
+| 134 | `events/recession.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Quiet country main street, closed shopfront. |
+| 135 | `events/rival.webp` | 2400 × 1350 | 16:9 | P3 nice to have | A cheap roadside store with plain-bag flour stacked high. |
+| 136 | `events/strike.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Export terminal at a standstill, ship queue offshore. |
+| 137 | `events/takeover.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Corporate letter on a kitchen table, the farm visible through a screen door. |
+| 138 | `events/tariff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Barley stockpile under tarps at a receival site. |
+| 139 | `events/trader.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Grain trader at a laptop in a ute cab, silo bags behind. |
+| 140 | `events/writeoff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Accountant's office: tax return, depreciation schedule, budget papers. |
+| 141 | `seasons/autumn-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Autumn after big rain: puddles in the track, full dam, heavy cloud. |
+| 142 | `seasons/spring-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Spring after big rain: puddles in the track, full dam, heavy cloud. |
+| 143 | `seasons/summer-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Summer after big rain: puddles in the track, full dam, heavy cloud. |
+| 144 | `seasons/winter-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Winter after big rain: puddles in the track, full dam, heavy cloud. |
+| 145 | `textures/ledger.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Ledger paper with ruled columns, tileable. Low contrast so text stays readable. |
+| 146 | `textures/manila.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Manila folder card, tileable. Low contrast so text stays readable. |
+| 147 | `textures/newsprint.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Newsprint, tileable. Low contrast so text stays readable. |
+| 148 | `textures/paper.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Aged parchment, tileable. Low contrast so text stays readable. |
+| 149 | `textures/survey.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Survey map paper with faint grid, tileable. Low contrast so text stays readable. |

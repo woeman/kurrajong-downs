@@ -1,6 +1,6 @@
-// The two shared places in the story: the fire trail along the northern boundary (shared with Col Brennan)
-// and the creek crossing on the track west to the Dunns' place. Each has a damaged look and a repaired look,
-// switched by setSites() from the story's district state. Also the two neighbouring homesteads.
+// The two shared places in the story: the ridge fire trail along the northern boundary (shared with the Pappas place)
+// and the Carrow Road crossing over the creek on the track west. Each has a damaged look and a repaired look,
+// switched by setSites() from the story's district state. Also the Pappas house and the empty Carrow place.
 import * as THREE from 'three';
 import { rng } from './shaderlib.js';
 import { heightAt, lerp, distPoly, CREEK, FIRE_TRAIL, CROSSING_TRACK } from './layout.js';
@@ -11,8 +11,8 @@ import * as TX from './textures.js';
 // The fire trail runs east-west just north of the top paddocks; the crossing track runs west across the creek.
 export { FIRE_TRAIL, CROSSING_TRACK };
 export const SITES = {
-  culvert: [-120, -203], fallenTree: [40, -203], junction: [-55, -201], colShed: [150, -300], colHouse: [178, -318],
-  causeway: [-197, 76], kathHouse: [-338, 104], gauge: [-188, 70],
+  culvert: [-120, -203], fallenTree: [40, -203], junction: [-55, -201], gusShed: [150, -300], gusHouse: [178, -318],
+  causeway: [-197, 76], carrowHouse: [-338, 104], gauge: [-188, 70],
 };
 
 export const SiteMethods = {
@@ -66,7 +66,7 @@ export const SiteMethods = {
     const [gx, gz] = SITES.gauge; put(new THREE.BoxGeometry(0.22, 3, 0.08), M.white, gx, 1.3, gz, this.scene, { rz: 0.12 });
     for (let k = 0; k < 6; k++) put(new THREE.BoxGeometry(0.24, 0.06, 0.1), M.red, gx + 0.02 + k * 0.03, 0.4 + k * 0.45, gz, this.scene, { rz: 0.12 });
 
-    // Col Brennan's place to the north-east: the house came through; the hay shed did not.
+    // The Pappas place to the north-east: the house came through; the shearing shed did not.
     const home = (x, z, ry, burnt) => {
       const g = new THREE.Group(); g.position.set(x, heightAt(x, z), z); g.rotation.y = ry; this.scene.add(g);
       this.add(mBox(11, 3.4, 8.5), 0, 0, 1.7, 0, { material: M.wall }, g); this.add(hipRoof(11, 8.5, 2.3), 0, 0, 3.4, 0, { material: M.iron }, g);
@@ -76,8 +76,8 @@ export const SiteMethods = {
       if (burnt) { const s = new THREE.Group(); s.position.set(-20, 0, -8); g.add(s); for (const [px, pz] of [[-5, -3], [5, -3], [-5, 3], [5, 3], [0, -3], [0, 3]]) this.add(new THREE.CylinderGeometry(0.14, 0.16, 5 - r() * 1.5, 6), 0, px, 2.4, pz, { material: M.char, rz: (r() - 0.5) * 0.3 }, s); for (const [px, rz] of [[-2, 0.5], [2.5, -0.3], [0, 0.1]]) this.add(new THREE.BoxGeometry(4, 0.05, 2), 0, px, 0.5, (r() - 0.5) * 3, { material: M.rust, rz, ry: r() * 2 }, s); this.add(new THREE.CylinderGeometry(4, 5, 0.3, 12), 0, 0, 0.05, 0, { material: M.ash, cast: false }, s); }
       return g;
     };
-    home(...SITES.colHouse, 2.6, true);
-    home(...SITES.kathHouse, -1.2, false);
+    home(...SITES.gusHouse, 2.6, true);
+    home(...SITES.carrowHouse, -1.2, false);
     for (const [x, z] of [[190, -330], [166, -336], [-350, 112], [-326, 120], [-344, 88]]) { const t = gumGeometry(Math.floor(x * 7 + z), 'box', 1), w = new THREE.Mesh(t.wood, this.treeMat.wood), l = new THREE.Mesh(t.leaves, this.treeMat.leaves); for (const m of [w, l]) { m.position.set(x, heightAt(x, z) - 0.3, z); m.castShadow = true; this.scene.add(m); } l.customDepthMaterial = this.treeMat.depth; }
     this.setSites({ trail: 'blocked', crossing: 'undercut' });
   },

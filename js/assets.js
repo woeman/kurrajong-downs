@@ -14,7 +14,7 @@ export const CHARACTERS = {
   tom: { name: 'Tom', role: 'Farmhand', exprs: ['neutral', 'tired', 'hurt', 'pleased', 'worried'] },
   diane: { name: 'Diane Kowalski', role: 'Rural Bank manager', exprs: ['neutral', 'concerned', 'stern', 'pleased'] },
   sunil: { name: 'Sunil', role: 'Accountant', exprs: ['neutral', 'pleased', 'concerned'] },
-  gus: { name: 'Gus Pappas', role: 'Neighbouring farmer', exprs: ['neutral', 'angry', 'friendly'] },
+  gus: { name: 'Gus Pappas', role: 'Neighbouring farmer', exprs: ['neutral', 'angry', 'friendly', 'worried'] },
   fiona: { name: 'Fiona', role: 'Wool broker', exprs: ['neutral', 'serious', 'pleased'] },
   craig: { name: 'Craig', role: 'Stock and station agent', exprs: ['neutral', 'pleased', 'serious'] },
   ray: { name: 'Ray', role: 'Harvest contractor', exprs: ['neutral', 'weary', 'pleased'] },
@@ -22,11 +22,11 @@ export const CHARACTERS = {
   leanne: { name: 'Leanne Ho', role: 'Insurance broker', exprs: ['neutral', 'concerned', 'pleased'] },
   marg: { name: 'Marg Kelly', role: 'Neighbour', exprs: ['neutral', 'smiling', 'thoughtful'] },
   priya: { name: 'Priya', role: 'Agronomist', exprs: ['neutral'] },
-  // Story mode's neighbours and townsfolk.
-  col: { name: 'Col Brennan', role: 'Neighbour to the north (story mode)', exprs: ['neutral', 'angry', 'friendly'] },
-  kath: { name: 'Kath Dunn', role: 'Neighbour across the creek (story mode)', exprs: ['neutral', 'pleased', 'concerned'] },
-  jenny: { name: 'Jenny Tran', role: 'Yarran store and fuel (story mode)', exprs: ['neutral', 'pleased', 'concerned'] },
-  ros: { name: 'Ros Harding', role: 'Fire brigade captain (story mode)', exprs: ['neutral', 'serious', 'pleased'] },
+  // Story mode's neighbours and townsfolk (docs/CAST.md).
+  hannah: { name: 'Hannah Delaney', role: 'Young farmer down the creek (story mode)', exprs: ['neutral', 'worried', 'pleased'] },
+  rhonda: { name: 'Rhonda Hall', role: 'School bus driver and hall secretary (story mode)', exprs: ['neutral', 'laughing', 'stern'] },
+  col: { name: 'Col Fraser', role: 'Bushfire brigade captain (story mode)', exprs: ['neutral', 'grim', 'approving'] },
+  shaz: { name: 'Shaz Doherty', role: 'Publican of the Royal Hotel (story mode)', exprs: ['neutral', 'wry', 'concerned'] },
 };
 export const SEASONS = ['summer', 'autumn', 'winter', 'spring'];
 
