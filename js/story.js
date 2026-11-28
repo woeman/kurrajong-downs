@@ -209,11 +209,11 @@ const WALKS = {
       { at: 8, look: [SITES.fallenTree[0], SITES.fallenTree[1]], text: 'A big box gum, burnt through at the base, lies right across the trail. It will take a contractor and a day to cut it and drag it clear.', say: ['col', "My father planted that. Well. His father."] },
       { at: 10, look: [SITES.colShed[0], SITES.colShed[1]], text: "From the eastern end you can see Col's place: the house standing, and beside it a square of ash and black posts where the hay shed was.", say: ['col', "Two hundred tonne of hay in that. Wasn't insured. Seemed a waste of money at the time."] },
     ] },
-  crossing: { with: 'kath', path: [[-120, 79], [-150, 78], [-172, 77], [-184, 76], [-192, 76], [-200, 76], [-206, 77]],
+  crossing: { with: 'kath', path: [[-120, 79], [-150, 78], [-172, 77], [-180, 76.5], [-185, 76]],
     stops: [
       { at: 1, look: [-197, 76], text: 'The track down to the creek is scoured to bare clay, with gravel fanned out across the flat where the water came over the top.', say: ['kath', 'It was a metre over the causeway at the peak. I have a photo. I have several photos.'] },
       { at: 3, look: [SITES.gauge[0], SITES.gauge[1]], text: 'The depth gauge leans downstream. Its red marks go up to two metres, and there is flood trash caught at the top of it.', say: ['kath', "The bus driver won't cross if the gauge shows anything at all. Which is fair."] },
-      { at: 5, look: [-197, 71], text: 'The causeway slabs have tipped where the water undercut them. One has dropped half a metre. Branches and fence wire are jammed against the downstream side.', say: ['kath', "Twenty-one thousand to fix properly, the contractor says. The shire says next financial year. My kids say they're sick of the bus."] },
+      { at: 4, look: [-197, 74, -1], text: 'The causeway slabs have tipped where the water undercut them. One has dropped half a metre. Branches and fence wire are jammed against the downstream side.', say: ['kath', "Twenty-one thousand to fix properly, the contractor says. The shire says next financial year. My kids say they're sick of the bus."] },
     ] },
 };
 
@@ -375,7 +375,7 @@ export function installStory(UI) {
       h += `<div class="item person" style="grid-template-columns:52px minmax(0,1fr)">${portraitHtml(id, { size: 52, cls: 'mini' })}<div><div class="t">${esc(c.name)} <span class="s">${esc(c.role)}</span></div>${id !== 'marg' ? `<div class="s">${standingText(id, v)} ${standingPips(v)}</div>` : ''}${mem.length ? `<ul class="mem">${mem.map(m => `<li>${esc(m.text)}</li>`).join('')}</ul>` : `<div class="s">${esc(c.blurb)}</div>`}<div class="btns" style="margin-top:6px"><button class="btn small" data-act="storyChat" data-id="${id}" ${chatted || this.busy ? 'disabled' : ''}>${chatted ? 'Seen this month' : id === 'marg' ? 'Sit with Gran' : 'Call in'}</button>${id === 'jenny' && s.storeOpen && !s.flags.storeAccount ? `<button class="btn small" data-act="storyStore">Move your account to the store</button>` : ''}${id === 'ros' && !s.flags.joinedBrigade ? `<button class="btn small" data-act="storyBrigade">Join the brigade</button>` : ''}</div></div></div>`;
     }
     h += `</div><p class="cap">People remember what you do, not only what you say. Standing here changes what they will agree to.</p>`;
-    return ['The district', 'Yarran and the neighbours', h];
+    return ['The district', 'Shared places, and the people who remember', h];
   };
   P.storyAct = function (a, d) {
     const g = this.g, s = g.S.saga; if (!s || this.busy) return;
