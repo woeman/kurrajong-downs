@@ -53,3 +53,5 @@ To add art, name the files as listed in [ART_ASSET_SPEC.md](ART_ASSET_SPEC.md), 
 | [REMAINING_VISUALS.md](REMAINING_VISUALS.md) | Visual work still to do, including optional 3D models. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version. |
 | [TESTING.md](TESTING.md) | What was tested and what is still untested. |
+| [docs/STORY_DIRECTION.md](docs/STORY_DIRECTION.md) | Creative direction for the community story (concept, not built). |
+| [docs/VERTICAL_SLICE_PLAN.md](docs/VERTICAL_SLICE_PLAN.md) | What exists against that direction, the first playable slice, and open decisions. |

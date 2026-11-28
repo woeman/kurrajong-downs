@@ -1,0 +1,90 @@
+# Community story vertical slice: where things stand and what to build
+
+*Planning document, 28 November 2026. Nothing here is built yet. It compares the game in this repository with the creative direction in [STORY_DIRECTION.md](STORY_DIRECTION.md) and proposes one small playable slice to test that direction.*
+
+## Summary
+
+The farm-management half of the story direction already exists and is strong: a five-year, month-by-month simulation with sheep, paddocks, staff, a bank, markets, insurance claims, and bushfire, flood and drought. The game also already has a cast, illustrated encounter scenes, per-character standing and a farm diary.
+
+What is missing is everything that makes it a *community* story: there is no grandmother, no district (no neighbouring farms, services or shared infrastructure as things with their own state), no conversations longer than one choice, no memory of promises, no story walks and no music.
+
+The biggest obstacle is not code. It is two existing decisions: the setting (the game is built as Riverina mixed farming, not the deep outback), and the standing rule that the economy is never changed. The slice needs Will to settle both, plus a handful of story decisions, before building starts.
+
+## What exists today, against the direction
+
+| Story direction asks for | What the game has now | Gap |
+|---|---|---|
+| Sheep farm as the main activity | A 1,350 ha **mixed** farm: Merino flock plus wheat, barley, canola and sorghum, a header, silos and an optional farm shop (`js/sim.js`, `js/data.js`) | Cropping does not fit deep outback station country (see decision 1) |
+| Top-down view as home base | A 3D farm with an orbit camera at an angle (`js/world.js`), plus an observation mode with a low free camera | A higher, more top-down default angle is a small change |
+| Return after a major bushfire | The player "takes over" a farm with a mortgage; no backstory. Bushfire exists as an event, with burnt country shown in 3D for four months afterwards | Need an opening that starts in the burnt aftermath (the burnt state already renders) |
+| Grandmother, mayor and organiser | None. **Marg Kelly** is the next-door neighbour of 41 years who coaches the first year (`js/tutorial.js`) | Marg is the natural candidate (decision 3) |
+| A doubtful neighbour with a distinct need | **Gus Pappas**, vineyard over the eastern boundary, with an existing spray-drift dispute | A vineyard does not fit the outback; rework Gus or write someone new (decision 4) |
+| Behavioural economics: free-riding, reciprocity, reputation | The **locust** event is already a free-rider dilemma ("let the neighbours pay"). Drift is an externality. A hidden district reputation number (`S.rep`) nudges staff morale and shop sales | No neighbour acts on their own; no shared project has to reach enough support |
+| No single "goodness" score | Per-character standing from −6 to +6 (`S.story.rel`) changes greetings only, never outcomes, plus the single `S.rep` | Trust needs to come from remembered actions and change concrete outcomes |
+| Illustrated close-up conversations | Encounter scenes: portrait frame, expression, "why it matters" line, facts, choices, over the live 3D farm (`js/scenes.js`, staging data in `js/narrative.js`) | Conversations are one question with 2–3 answers; no multi-step dialogue, no conditions on what the player did |
+| Living portraits (breathing, blinking, mouth poses) | Portrait slots with expressions, waiting for art; monogram frames until then (`ART_ASSET_SPEC.md`) | Needs layered art and a small animation layer |
+| Short first-person story walks | None. The terrain, creek, roads, trees, smoke, mist and dust already exist and can be walked by a low camera | Guided walk with a path, stops to inspect and a companion |
+| District map or status view | None (the News and People records are the closest) | A simple district panel |
+| Disasters and insurance as human questions | Strong: property, livestock, liability and flood cover, excesses, exclusions, claims dossiers, firebreaks vs relying on the brigade | Mostly there; the slice adds a shared mitigation choice |
+| Music | None, on purpose (`js/audio.js`: "No music: the land is the score"). Synthesised ambience with slots for recordings | Add a music layer (see Music below) |
+
+## The proposed slice
+
+One autumn after a fire, about four in-game months, playable from a "Story" option on the title screen. Classic mode stays as it is.
+
+1. **Coming home.** Open on the burnt farm. A conversation with the grandmother on the verandah sets up who the player is, why they came back and the promise.
+2. **Manage the season.** Normal months: stock, feed, repairs and cash, with fire damage to work through. A few small chances to show what kind of neighbour you are (for example: return a borrowed trailer, help at a neighbour's crutching, pay your half of a boundary fence, or don't).
+3. **A district problem.** The shared fire trail (or creek crossing) between the player's place and the neighbour's was wrecked in the fire. Without it, next summer's fire response and the mail and fuel run are worse for both farms.
+4. **The conversation.** The doubtful neighbour, in a multi-step conversation. What they say and what they will agree to depends on what the player actually did in step 2, not on picking flattering lines.
+5. **The walk.** A short first-person walk along the damaged trail with the neighbour: four or five stops to inspect (a washed-out culvert, a burnt bridge, a fallen tree, a gate). Each stop shows something and lets the neighbour say something.
+6. **The shared decision.** For example: split the repair and do it properly; pay for it all yourself (the neighbour free-rides, and may be grateful or may resent being shown up); patch it cheaply; or ask the grandmother to push the shire for a grant (cheaper, slower, and spends her influence).
+7. **The result.** Shown in three places: the farm (costs, access, fire risk next summer), the neighbour (whether they share labour or equipment at shearing, how they greet you), and the district panel (trail state, brigade readiness). Ideally the slice ends on a hot, windy day in early summer where the choice visibly matters.
+
+## What to build
+
+Rough size: **S** is under half a day of work, **M** about a day, **L** two days or more. Writing and art are separate from code.
+
+| Piece | What it involves | Size |
+|---|---|---|
+| Story scenario | A separate scenario that starts post-fire, with its own starting state and its own save slot. Classic mode and its regression test untouched | M |
+| Remembered actions and promises | `S.story.flags`: small named facts ("returned the trailer", "promised Gran") that conversations and outcomes can read | S |
+| Conversation engine | Data-driven multi-step dialogue with conditions on flags, standing and farm state, built into the existing encounter scene | M |
+| District state and panel | `S.district`: a few shared things (the trail, the brigade, the store) with condition and support; a simple illustrated panel in the drawer | M |
+| Story walk | Guided low camera on a path over the existing terrain, walk and look controls, stops with prompts, companion lines, trail damage dressed into the 3D world, sound | L |
+| Consequences in the economy | The trail's state changes fire risk and costs; the neighbour's goodwill gives labour or equipment. Needs decision 2 | S code, M tests |
+| Higher camera angle | A more top-down default angle in the farm view, orbit kept | S |
+| Living portraits | Blink, breathe and mouth poses from layered portrait art | S code once art exists |
+| Music layer | A music channel in `js/audio.js` with title, season and story cues, ducked under events; Suno-made tracks | S code |
+| Writing | Grandmother opening, neighbour conversation, walk lines, decision outcomes | From ChatGPT and Will |
+| Tests | Story-mode run-through test; classic regression must still pass | S |
+
+All in, roughly **four to six working sessions** for code, playable with monogram portraits and painted-plate backgrounds until art arrives. If the deep-outback setting goes ahead fully (decision 1), add a separate pass to recolour the 3D world and swap vegetation, which is **L** on its own.
+
+## Decisions only Will can make
+
+1. **Setting: deep outback or Riverina?** The game is built as inland NSW mixed farming: wheat and canola, a vineyard next door, green springs, Rural Bank in a valley town. Deep outback means a sheep station (often tens of thousands of hectares), red dirt, saltbush and mulga, bore water, dust storms, no cropping, and long distances between neighbours and services. That changes the simulation's crops, the 3D world's colours and plants, and several events. *Suggestion:* for the slice, set it on semi-arid pastoral country, sheep only, with the 3D world recoloured, and leave a full outback rebuild for later.
+2. **May the story mode change the numbers?** Until now the rule has been that the economy is never changed. The direction needs the district to feed back into the farm's costs and risks. *Suggestion:* keep classic mode byte-identical (its test keeps passing) and let story mode have its own rules and its own tests.
+3. **Is Marg the grandmother?** She already has the voice, the 41 years and the coaching role. Making her the grandmother and mayor means the "Kelly's Block is for sale" event has to be rewritten, since it sells her land to you. *Suggestion:* yes.
+4. **Who is the doubtful neighbour?** Rework Gus (vineyard to pastoralist, keep his temper and generosity) or write someone new. If the neighbour is Aboriginal, the direction's cultural representation note applies: a specific person, with Aboriginal input and review if they draw on a real community.
+5. **Fire trail or creek crossing** for the walk and the shared repair. The fire trail ties the opening (fire) to the ending (next summer).
+6. **Keep the commerce teaching?** The game currently also teaches business concepts through the Almanac (marginal analysis, covenants, insurance). The direction does not mention it. *Suggestion:* keep it as a quiet layer.
+7. **Music at all?** The current design has none on purpose. A sparse score would change the feel; it can be switched off in settings.
+
+## What to ask ChatGPT for next
+
+Ask for these as separate, fairly short documents so they can drop straight into the game's data:
+
+1. **The grandmother:** name, formal role (mayor of which shire, or something smaller), age, voice and turns of phrase, three traits, what she is carrying that she cannot carry alone, and three versions of the promise to choose from.
+2. **The protagonist:** relationship to her, where they have been, why they came back, and what they first intend to do with the farm.
+3. **The neighbour:** name, livelihood, what the fire cost them, how much risk they will take, what they remember about the family, and three concrete things that would earn or lose their trust.
+4. **The district:** a fictional name, the geography (given decision 1), and the three or four services that are at risk (store, school bus, fire brigade, airstrip, pub, clinic).
+5. **The slice script:** the opening verandah conversation; the neighbour conversation as a branching tree where each branch names the condition it depends on (for example "if the player returned the trailer"); the walk as four or five stops with what is seen and said; the shared decision with its options and what each does to the farm, the neighbour and the district.
+6. **Portrait briefs** for the grandmother and the neighbour in the same style as `ART_ASSET_SPEC.md`, asking for layered art (separate eyes and mouth) so they can blink and talk.
+
+## Music
+
+The Suno connector is working on Will's account (Pro plan). The game has ambience slots but no music, so adding it needs a small music channel in `js/audio.js` and a few named slots in the manifest. Likely cues: a title theme, a quiet bed for each season, a drought bed, a sting for the fire and the drought breaking, and one cue for the story walk. For a lonely, abandoned feel: sparse fingerpicked or slide guitar, wind, a lot of space, low drones.
+
+On didgeridoo: the instrument (yidaki, among other names) belongs to particular Aboriginal peoples of northern Australia, and some communities have protocols about who plays it and how. A generated imitation of it, used as "outback flavour", is the kind of generic use the direction's cultural note warns against, and it is not traditional to inland sheep country. If Will wants it, the better route is to commission or license a recording from a First Nations player and credit them. Generated tracks can carry the Australian feel through other means.
+
+Generated music must be licensed for the game's use; check Suno's terms for the plan before release, and record each track in `assets/audio/CREDITS.txt`.
