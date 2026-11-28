@@ -7,7 +7,7 @@
     "build": "node tools/build-standalone.mjs",
     "scan": "node tools/scan-assets.mjs",
     "spec": "node tools/gen-art-spec.mjs",
-    "test": "node tests/sim-regression.mjs --story"
+    "test": "node tests/sim-regression.mjs --story && node tests/story-smoke.mjs"
   },
   "devDependencies": {
     "esbuild": "0.24.0",

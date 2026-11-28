@@ -11,7 +11,7 @@ import { settings, apply as applySettings, settingsHtml } from './settings.js';
 import { sheet, almanacHtml, newEnterpriseHtml } from './title.js';
 import { ensure as ensureStory, snapshot, reviewMonth } from './narrative.js';
 import * as Art from './assets.js';
-import { newStory, runStory, castStory, castClassic, installStory } from './story.js';
+import { newStory, runStory, castStory, castClassic, installStory, upgradeSaga } from './story.js';
 installStory(UI);
 
 const $ = s => document.querySelector(s);
@@ -137,7 +137,7 @@ function showTitle() {
 }
 function start(g, fresh) {
   if (wantSound()) sound.start();
-  if (g.S.saga) castStory(); else castClassic();
+  if (g.S.saga) { upgradeSaga(g.S); castStory(); } else castClassic();
   ensureStory(g.S);
   game = g; titleOpen = false; world.orbit = false; world.setTime(16.2);
   $('#title').classList.add('hidden'); setGameUI(true);

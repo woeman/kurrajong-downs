@@ -81,44 +81,62 @@ The change is gradual, so a run of dry months lets the outback walk in across th
 
 Follow-ups: update the art direction text in the `js/assets.js` manifest (it still says "not outback desert") and regenerate `ART_ASSET_SPEC.md`; add slots for the new paired and story images listed in [ART_DIRECTION_PROMPT.md](ART_DIRECTION_PROMPT.md).
 
-## Story mode: first build (what is in the game now)
+## Story mode (what is in the game now)
 
-Start it from the title screen with **Come Home**. Classic mode ("Start a New Enterprise") is unchanged, and the regression test still shows identical books. The people come from docs/CAST.md (added in pull request 4).
+Start it from the title screen with **Come Home**. Classic mode ("Start a New Enterprise") is unchanged: the regression test still shows identical books, and every piece of text story mode changes is put back when you play classic.
 
-- **Marg is your grandmother** and the shire's mayor. The tutorial speaks as Gran in story mode.
-- **The people:**
-  - Gus Pappas, the doubtful neighbour over the northern boundary.
-  - Hannah Delaney, the young farmer down the creek.
-  - Rhonda Hall, the bus driver and hall secretary.
-  - Col Fraser, the brigade captain.
-  - Shaz Doherty, who runs the Royal and the post office counter. The store has already shut.
+The script lives in `js/story-script.js` (people, conversations, walks, what happens when, and the story's economy), and `js/story.js` plays it. `node tests/story-smoke.mjs` plays the whole story a few hundred times with random choices and checks that every scene can be reached and nothing breaks.
 
-  Each of them has a standing with you and remembers what you did. Kyle Hall is not in this slice yet. Rhonda is flagged for cultural review in CAST.md, and that flag applies to her lines here too.
-- **The year, month by month:**
-  - **March:** you come home and make a promise to Gran.
-  - **April:** Gus's sheep are through the burnt fence.
-  - **May:** Shaz and the Royal.
-  - **June:** the ridge fire trail with Col and Gus, and a walk along it.
-  - **July:** the Carrow Road crossing with Hannah and Rhonda, and a walk down to it.
-  - **August:** the district meeting at the hall, with money on the table for both repairs.
-  - **October:** the result of the shire grant, if you asked for one.
-  - **December:** a hot northerly and a fire on the ridge, then a short epilogue on the verandah.
-- **Walks** are first-person, on foot, over the real 3D farm, with stops where something is seen and said.
-- **The economy changes in story mode:**
-  - The fire clean-up costs $42,000 at the start.
-  - You pay for repairs and shares at the meeting.
-  - Freight costs $650 a month while the crossing is out.
-  - Housing your crews at the Royal costs more if you back Shaz. If the Royal closes, you pay for post and meals from Wirraway.
-  - Gus pays you back or swaps shearing labour if he trusts you.
-  - If the trail fails, a December fire claim follows.
-- **What people agree to depends on what you did.**
-  - The fire trail is a two-party problem. Gus only splits it if you helped with his sheep and did not bill him.
-  - The crossing is a many-party problem. How many of the six properties put in, and so what your share costs, depends on your standing.
-  - Hannah only takes work in place of cash if she trusts you.
-- **District record** (a new tab in story mode): the state of the fire trail, the crossing, the Royal and the brigade, and each person with what they remember. You can call in on each person once a month, join the brigade, or book your crews into the Royal.
-- **In the 3D world:** the fire trail along the northern boundary (blocked, patched or rebuilt), the Carrow Road crossing (undercut or repaired), the Pappas house with its burnt shearing shed, and the empty Carrow place over the creek.
+**The people** (from [CAST.md](CAST.md)): Marg Kelly (your grandmother, the mayor), Tom Riley, Gus Pappas, Hannah Delaney, Rhonda Hall, Kyle Hall, Col Fraser and Shaz Doherty, with Diane and Mel in the second year. Kyle and Rhonda are flagged for cultural review in CAST.md. Their lines stay with their work, family and history in the district.
 
-All dialogue is a working draft for the commissioned script to replace. Portraits for the new people are listed in ART_ASSET_SPEC.md and show monograms until the art arrives.
+**Year one**
+- **March:** coming home, a promise to Gran, and meeting Tom.
+- **April:** Gus's sheep come through the burnt fence.
+- **May:** Shaz and the Royal, and Gus's stock trailer.
+- **June:** the ridge fire trail with Col and Gus, including the walk along it. You can also drive out to Bluebush and ask Kyle about the western end before anyone plans it.
+- **July:** the Carrow Road crossing with Hannah and Rhonda, including the walk down to it, and crutching at the Pappas place.
+- **August:** the district meeting.
+- **September:** Tuesday night at the brigade.
+- **October:** the hall working bee.
+- **December:** a fire, then the year's end on the verandah.
+
+**Year two**
+- **March:** Gran asks you to take on the fire recovery committee.
+- **April:** the Carrow place needs looking after.
+- **May:** Tom asks about the share your grandfather promised him, and Diane tells you the bank branch is under review.
+- **June:** Shaz and Mel want to reopen the store.
+- **July:** Hannah's option to buy.
+- **August:** a hazard-reduction burn on the ridge with Col and Kyle.
+- **September:** Gus's son Nick.
+- **October:** the bank's decision.
+- **November:** Hannah's decision.
+- **December:** a second fire, then the end of the story.
+
+**What people remember.** CAST.md's remembered actions are tracked: `returned_trailer`, `kept_trailer`, `paid_fence_half`, `crutched_for_gus`, `asked_tom`, `overrode_tom`, `brigade_training`, `working_bee`, `promised_marg`, `asked_kyle_properly`, `paid_crossing_share`, `paid_all_trail` and `used_marg_influence`. Later scenes, and other people, bring them up.
+
+**What changes with what you did**
+- **The fire trail** is a two-party problem. Gus splits it only if you helped him and did not bill him. If you asked Kyle properly, the station grades the western end and the bill drops from $28,000 to $22,000.
+- **The crossing** is a many-party problem. The number of the six properties that put in, and so your share, depends on your standing.
+- **The second fire** depends on the trail, the brigade, the burn, and whether Gus and the Bluebush crew turn up.
+- **The bank** stays only if enough of the district is still banking and trading in town.
+- **Hannah** stays only if the crossing is fixed and the place works for her family.
+
+**What story mode changes in the books.** Each of these goes through the normal ledger:
+- the fire clean-up
+- repairs, shares and the burn
+- freight while the crossing is out
+- the Royal, and the cost of post and meals from Wirraway if it closes
+- the brigade's time, and the committee's
+- Tom's share
+- agistment on the Carrow place
+- your share of the store's takings
+- Gus's repayment and his shearing swap
+- banking trips to Dubbo
+- fire claims
+
+In story mode, the land that comes up for sale is renamed the Carrow block. The text changes, but the mechanics are classic's.
+
+All dialogue is a working draft for the commissioned script to replace. Portraits for the new people are listed in ART_ASSET_SPEC.md, and they show as monograms until the art arrives.
 
 ## Decisions only Will can make
 
