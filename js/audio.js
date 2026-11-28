@@ -2,12 +2,18 @@
 // a master, each with its own volume. Every layer is synthesised, so the game has sound out of the box;
 // a recording in assets/audio (see ART_ASSET_SPEC.md) replaces the matching layer when it is installed.
 // Music is sparse and lives in music.js: scored cues that follow the land, with long silences between.
+//
+// Distance: every call from the land (birds, sheep, the windmill, frogs, thunder) is placed at a distance. Far
+// sounds are quieter, duller and wetter (an open-air reverb), and a strong wind masks them. Zooming the camera
+// out moves the listener up and away; a walk brings everything close. The weather mood (dust, storm, heat, from
+// js/country.js) adds its own layers: a dust storm's roar and sand hiss, wind singing in the fence wire, cicadas
+// in the heat, crows in dry country, frogs after rain, and thunder that arrives after the lightning by distance.
 import * as Art from './assets.js';
 import { Music } from './music.js';
 
 const R = Math.random;
 export class Sound {
-  constructor() { this.on = false; this.ctx = null; this.vol = { master: 0.8, ambience: 0.8, effects: 0.8, ui: 0.6, music: 0.5 }; this.music = new Music(); this.scene = { month: 2, dry: 0, drought: false, wind: 0.4 }; this.tod = 16; this.focus = false; this.loops = {}; }
+  constructor() { this.on = false; this.ctx = null; this.vol = { master: 0.8, ambience: 0.8, effects: 0.8, ui: 0.6, music: 0.5 }; this.music = new Music(); this.scene = { month: 2, dry: 0, drought: false, wind: 0.4, arid: 0.5, dust: 0, storm: 0, heat: 0 }; this.tod = 16; this.focus = false; this.loops = {}; this.far = 0.2; this.walking = false; }
   start() {
     this.music.start();
     if (this.ctx) { this.ctx.resume(); this.on = true; this.master.gain.setTargetAtTime(this.vol.master * 0.7, this.ctx.currentTime, 0.4); return; }
@@ -21,7 +27,8 @@ export class Sound {
     this.brown = this.makeNoise(4, true); this.white = this.makeNoise(2, false);
     // Wind in the gums: a low body of moving air plus a leafy hiss that rises with each gust.
     const wn = this.src(this.brown), wf = c.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 380; wf.Q.value = 0.55;
-    this.windGain = c.createGain(); this.windGain.gain.value = 0.16; wn.connect(wf).connect(this.windGain).connect(this.amb); wn.start();
+    this.windGain = c.createGain(); this.windGain.gain.value = 0.16; this.windPan = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
+    wn.connect(wf).connect(this.windGain).connect(this.windPan).connect(this.amb); wn.start();
     const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.06; lg.gain.value = 160; lfo.connect(lg).connect(wf.frequency); lfo.start();
     const ln = this.src(this.white), lf = c.createBiquadFilter(); lf.type = 'bandpass'; lf.frequency.value = 5200; lf.Q.value = 0.4;
     this.leafGain = c.createGain(); this.leafGain.gain.value = 0.0; ln.connect(lf).connect(this.leafGain).connect(this.amb); ln.start();
@@ -38,6 +45,24 @@ export class Sound {
     // Distant machinery: a low diesel note, faded in while a job is under way.
     const d1 = c.createOscillator(), d2 = c.createOscillator(), df = c.createBiquadFilter(); d1.type = 'sawtooth'; d2.type = 'sawtooth'; d1.frequency.value = 46; d2.frequency.value = 46.7; df.type = 'lowpass'; df.frequency.value = 180;
     this.dieselGain = c.createGain(); this.dieselGain.gain.value = 0; d1.connect(df); d2.connect(df); df.connect(this.dieselGain).connect(this.fx); d1.start(); d2.start();
+    // Open air: a long, soft reverb that distant sounds are sent into.
+    const ir = c.createBuffer(2, Math.floor(c.sampleRate * 2.6), c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let l = 0; for (let i = 0; i < d.length; i++) { const e = i / d.length; l = l * 0.6 + (R() * 2 - 1) * 0.4; d[i] = l * Math.pow(1 - e, 2.4) * (i < c.sampleRate * 0.03 ? i / (c.sampleRate * 0.03) : 1); } }
+    this.air = c.createConvolver(); this.air.buffer = ir; this.airOut = c.createGain(); this.airOut.gain.value = 0.55; this.air.connect(this.airOut).connect(this.amb);
+    // Wind singing in the fence wire and the windmill stays: only in a real blow.
+    const wh = this.src(this.white), whf = c.createBiquadFilter(); whf.type = 'bandpass'; whf.frequency.value = 1150; whf.Q.value = 22;
+    const whl = c.createOscillator(), whlg = c.createGain(); whl.frequency.value = 0.09; whlg.gain.value = 240; whl.connect(whlg).connect(whf.frequency); whl.start();
+    this.whistleGain = c.createGain(); this.whistleGain.gain.value = 0; wh.connect(whf).connect(this.whistleGain).connect(this.amb); wh.start();
+    // A dust storm: a low roar of moving air and fine sand hissing on the iron.
+    const dr = this.src(this.brown), drf = c.createBiquadFilter(); drf.type = 'lowpass'; drf.frequency.value = 320;
+    this.roarGain = c.createGain(); this.roarGain.gain.value = 0; dr.connect(drf).connect(this.roarGain).connect(this.amb); dr.start();
+    const sh = this.src(this.white), shf = c.createBiquadFilter(); shf.type = 'bandpass'; shf.frequency.value = 2900; shf.Q.value = 0.7;
+    this.hissGain = c.createGain(); this.hissGain.gain.value = 0; sh.connect(shf).connect(this.hissGain).connect(this.amb); sh.start();
+    // Cicadas in the heat: a dense, pulsing band high up that swells and falls away.
+    const ci = this.src(this.white), cif = c.createBiquadFilter(); cif.type = 'bandpass'; cif.frequency.value = 5600; cif.Q.value = 7;
+    const cam = c.createOscillator(), camg = c.createGain(), cpulse = c.createGain(); cam.type = 'square'; cam.frequency.value = 52; camg.gain.value = 0.5; cpulse.gain.value = 0.5;
+    cam.connect(camg).connect(cpulse.gain); cam.start();
+    this.cicadaGain = c.createGain(); this.cicadaGain.gain.value = 0; ci.connect(cif).connect(cpulse).connect(this.cicadaGain); this.place(this.cicadaGain, 0.35, 0.3); ci.start();
     this.timer = setInterval(() => this.tick(), 1000);
     this.loadRecordings();
   }
@@ -56,7 +81,7 @@ export class Sound {
     }
   }
   synthOff(gainName) { /* recordings are routed through the same gain; the synth source stays but is masked by a lower mix */ if (gainName === 'windGain') this.leafGain.gain.value = 0; }
-  playBuf(k, bus, gain = 0.6, pan = 0) { const b = this.loops[k]; if (!(b instanceof AudioBuffer)) return false; const s = this.src(b, false), g = this.ctx.createGain(); g.gain.value = gain; let n = s.connect(g); if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; n = n.connect(p); } n.connect(bus); s.start(); return true; }
+  playBuf(k, bus, gain = 0.6, pan = 0, dist = 0.4) { const b = this.loops[k]; if (!(b instanceof AudioBuffer)) return false; const s = this.src(b, false), g = this.ctx.createGain(); g.gain.value = gain; s.connect(g); if (bus === this.amb) this.place(g, dist, pan); else { let n = g; if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; n = n.connect(p); } n.connect(bus); } s.start(); return true; }
 
   applyVol() { if (!this.ctx) return; const t = this.ctx.currentTime, v = this.vol; this.amb.gain.setTargetAtTime(v.ambience * (this.focus ? 1.15 : 1), t, 0.3); this.fx.gain.setTargetAtTime(v.effects, t, 0.3); this.uiBus.gain.setTargetAtTime(v.ui * (this.focus ? 0.2 : 1), t, 0.3); if (this.on) this.master.gain.setTargetAtTime(v.master * 0.7, t, 0.3); }
   applyMusic() { this.music.setVolumes(this.vol.master, this.vol.music); }
@@ -67,29 +92,86 @@ export class Sound {
   stop() { this.music.stop(); if (!this.ctx) return; this.on = false; this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.3); }
   toggle() { this.on ? this.stop() : this.start(); return this.on; }
   setRain(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.rainGain.gain.setTargetAtTime(0.2 * k, t, 0.4); this.rumbleGain.gain.setTargetAtTime(0.12 * k, t, 0.6); this.rainK = k; }
-  setWind(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.windGain.gain.setTargetAtTime(0.1 + 0.15 * k, t, 0.8); }
+  setWind(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.windGain.gain.setTargetAtTime((0.1 + 0.15 * k + 0.12 * (this.scene.dust || 0)) * (1 + Math.max(0, this.far) * 1.2), t, 0.8); }
   machinery(on) { if (!this.ctx) return; this.dieselGain.gain.setTargetAtTime(on ? 0.05 : 0, this.ctx.currentTime, on ? 0.8 : 0.5); }
 
   // Once a second: decide what the land is doing.
   tick() {
     if (!this.on || !this.ctx) return;
     const c = this.ctx, t = c.currentTime, h = this.tod, night = h < 5.5 || h > 19.8, dawn = h > 5 && h < 8.5, warm = [10, 11, 0, 1, 2].includes(this.scene.month);
-    // Gusts move the leaves.
-    const gust = Math.max(0, Math.sin(t * 0.21) * Math.sin(t * 0.077 + 1)) * (0.4 + this.scene.wind);
-    this.leafGain.gain.setTargetAtTime(this.loops['wind-gums'] ? 0 : 0.012 + 0.03 * gust, t, 0.9);
-    this.cricketGain.gain.setTargetAtTime(night ? (warm ? 0.012 : 0.004) : 0, t, 2);
+    const S = this.scene, w = S.wind || 0.4, dust = S.dust || 0, storm = S.storm || 0, heat = S.heat || 0, arid = S.arid ?? 0.5;
+    const day = Math.max(0, Math.min(1, (h - 6) / 2)) * Math.max(0, Math.min(1, (19.5 - h) / 2)), high = Math.max(0, this.far);
+    // Gusts: two slow waves, sharper and stronger in a blow, moving across the stereo field.
+    const gust = Math.max(0, Math.sin(t * 0.21) * Math.sin(t * 0.077 + 1) + (dust + storm * 0.5) * 0.35 * Math.max(0, Math.sin(t * 0.53 + 2))) * (0.4 + w);
+    this.windGain.gain.setTargetAtTime((0.1 + 0.15 * w + 0.12 * dust) * (1 + high * 1.2) * (0.75 + 0.45 * gust), t, 0.9);
+    if (this.windPan.pan) this.windPan.pan.setTargetAtTime(Math.sin(t * 0.045) * 0.45 * w, t, 2);
+    this.leafGain.gain.setTargetAtTime(this.loops['wind-gums'] ? 0 : (0.012 + 0.03 * gust) * (1 - high * 0.8), t, 0.9);
+    this.whistleGain.gain.setTargetAtTime(w > 0.6 ? Math.min(0.02, (w - 0.6) * 0.06 * gust) * (1 - high * 0.5) : 0, t, 0.6);
+    this.roarGain.gain.setTargetAtTime(dust * (0.08 + 0.07 * gust), t, 1.2);
+    this.hissGain.gain.setTargetAtTime(dust * (0.008 + 0.022 * gust) * (1 - high * 0.5), t, 0.5);
+    // Cicadas come and go in waves through a hot day.
+    const chorus = 0.5 + 0.5 * Math.sin(t * 0.11) * Math.sin(t * 0.037 + 2);
+    this.cicadaGain.gain.setTargetAtTime(heat > 0.25 && dust < 0.3 && !this.rainK ? heat * day * 0.032 * chorus : 0, t, 1.6);
+    this.cricketGain.gain.setTargetAtTime(night && dust < 0.3 ? (warm ? 0.012 : 0.004) * (1 - high * 0.7) : 0, t, 2);
     if (this.crg) this.crg.gain.value = 0.5;
-    if (this.rainK > 0.3 && R() < 0.12 * this.rainK) this.thunder(0.35);
+    if (this.rainK > 0.3 && R() < 0.12 * this.rainK) this.thunderAt(0.15 + R() * 0.6);
     if (this.rainK > 0.15) this.ticks(this.rainK);
-    if (night) { if (R() < 0.02) this.owl(); return; }
-    if (R() < (dawn ? 0.3 : this.scene.drought ? 0.08 : 0.15)) this.magpie();
-    if (dawn && R() < 0.03) this.kookaburra();
-    if (R() < 0.025) this.cockatoo();
-    if (R() < (this.scene.drought ? 0.05 : 0.03)) this.sheep();
-    if (R() < 0.02 + 0.03 * this.scene.wind) this.windmill();
+    // Storm light: thunder rolling round the horizon even before the rain.
+    if (storm > 0.3 && !this.rainK && R() < 0.035 * storm) this.thunderAt(0.75 + R() * 0.25);
+    // A dust storm keeps the birds down.
+    const quiet = 1 - Math.min(0.85, dust * 1.1);
+    if (night) {
+      if (R() < 0.02) this.owl();
+      // Frogs after rain, in wet country: pobblebonks down on the creek.
+      if (arid < 0.5 && (this.scene.dry < 0.3 || this.rainK) && R() < 0.35 * (0.5 - arid) * 2 + (this.rainK ? 0.3 : 0)) this.frog();
+      return;
+    }
+    if (R() < (dawn ? 0.3 : S.drought ? 0.08 : 0.15) * quiet) this.magpie();
+    if (dawn && R() < 0.03 * quiet) this.kookaburra();
+    if (R() < 0.025 * quiet) this.cockatoo();
+    // Crows in dry country: the long, falling call of the outback.
+    if (arid > 0.5 && R() < (0.015 + 0.05 * (arid - 0.5)) * quiet) this.crow();
+    if (R() < (S.drought ? 0.05 : 0.03)) this.sheep();
+    if (R() < 0.02 + 0.03 * w) this.windmill();
+  }
+  crow() {
+    if (this.playBuf('crow', this.amb, 0.4, R() * 1.4 - 0.7, 0.55)) return;
+    const c = this.ctx, t0 = c.currentTime + 0.05, n = 2 + Math.floor(R() * 3), base = 520 + R() * 80, pv = R() * 1.4 - 0.7;
+    const o = c.createOscillator(), g = c.createGain(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), mix = c.createGain(); o.type = 'sawtooth'; g.gain.value = 0;
+    f1.type = 'bandpass'; f1.frequency.value = 900; f1.Q.value = 3; f2.type = 'bandpass'; f2.frequency.value = 1500; f2.Q.value = 4;
+    let t = t0;
+    for (let i = 0; i < n; i++) { const d = i === n - 1 ? 0.75 : 0.32, fr = base * (1 - i * 0.04); o.frequency.setValueAtTime(fr, t); o.frequency.linearRampToValueAtTime(fr * (i === n - 1 ? 0.7 : 0.86), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.03, t + 0.04); g.gain.linearRampToValueAtTime(0.018, t + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + d); t += d + 0.22; }
+    o.connect(f1).connect(mix); o.connect(f2).connect(mix); mix.connect(g); this.place(g, 0.4 + R() * 0.5, pv); o.start(t0); o.stop(t + 0.1);
+  }
+  // A pobblebonk: a single wooden "bonk", from somewhere along the creek.
+  frog() {
+    const c = this.ctx, t = c.currentTime + R() * 0.6, o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+    const f = 360 + R() * 140; o.frequency.setValueAtTime(f * 1.25, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
+    this.env(g, t, 0.03, 0.004, 0.13); o.connect(g); this.place(g, 0.35 + R() * 0.55, R() * 1.6 - 0.8); o.start(t); o.stop(t + 0.2);
+  }
+  // Lightning from the world: thunder follows after the sound has crossed the distance (0 overhead, 1 far off).
+  lightning(dist) { if (!this.on || !this.ctx) return; this.thunderAt(dist); }
+  thunderAt(dist) {
+    if (!this.on || !this.ctx) return;
+    const d = Math.max(0, Math.min(1, dist)), delay = 300 + d * 7000;
+    setTimeout(() => this.thunder(1.15 - d * 0.75, d), delay);
   }
   env(g, t, peak, a, d) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
   pan(node, v) { if (!this.ctx.createStereoPanner) return node; const p = this.ctx.createStereoPanner(); p.pan.value = v; node.connect(p); return p; }
+  // Put a sound out on the land at a distance (0 close, 1 far off). Distance and wind make it quieter and duller,
+  // and send more of it into the open-air reverb.
+  place(node, dist = 0.4, pan = 0, bus = this.amb) {
+    const c = this.ctx, far = Math.max(0, Math.min(1, dist + this.far)), w = this.scene.wind || 0.4;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600 + 13000 * Math.exp(-far * 2.4);
+    const g = c.createGain(); g.gain.value = (1 / (1 + far * 2.6)) * (1 - Math.min(0.7, w * 0.5 * far + (this.scene.dust || 0) * 0.4 * far));
+    let out = node.connect(lp).connect(g);
+    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); out = out.connect(p); }
+    out.connect(bus);
+    if (this.air) { const send = c.createGain(); send.gain.value = 0.08 + far * 0.6; out.connect(send).connect(this.air); }
+    return out;
+  }
+  // The camera's height over the farm (and whether we're on foot): high up, the land's calls are further off.
+  setListener(alt, walking) { this.walking = walking; this.far = walking ? -0.15 : Math.max(0, Math.min(0.45, (alt - 70) / 1300)); }
   // Magpie carolling: liquid, gargled notes that leap and glide, with a soft harmonic.
   magpie() {
     if (this.playBuf('magpies', this.amb, 0.5, R() * 1.4 - 0.7)) return;
@@ -98,18 +180,18 @@ export class Sound {
     o.type = 'sine'; o2.type = 'triangle'; g.gain.value = 0; g2.gain.value = 0.3;
     let t = t0; const base = 700 + R() * 500;
     for (let i = 0; i < n; i++) { const fr = base * [1, 1.5, 1.25, 2, 1.68, 1.12, 2.5][Math.floor(R() * 7)], d = 0.08 + R() * 0.16; o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(fr * (0.82 + R() * 0.4), t + d); o2.frequency.setValueAtTime(fr * 2.01, t); o2.frequency.exponentialRampToValueAtTime(fr * 2 * (0.82 + R() * 0.4), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.03, t + 0.02); g.gain.linearRampToValueAtTime(0.018, t + d * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + d); t += d + 0.02 + R() * 0.07; }
-    o.connect(g); o2.connect(g2).connect(g); this.pan(g.connect(f), pv).connect(this.amb); o.start(t0); o2.start(t0); o.stop(t + 0.1); o2.stop(t + 0.1);
+    o.connect(g); o2.connect(g2).connect(g); this.place(g.connect(f), 0.25 + R() * 0.6, pv); o.start(t0); o2.start(t0); o.stop(t + 0.1); o2.stop(t + 0.1);
   }
   kookaburra() {
     if (this.playBuf('kookaburra', this.amb, 0.4, R() - 0.5)) return;
     const c = this.ctx, t0 = c.currentTime + 0.05, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 2; g.gain.value = 0;
     let t = t0; for (let i = 0; i < 14; i++) { const fr = 700 + 500 * Math.sin(i / 14 * Math.PI) + R() * 120; o.frequency.setValueAtTime(fr, t); o.frequency.linearRampToValueAtTime(fr * 1.35, t + 0.05); this.env(g, t, 0.025, 0.01, 0.09); t += 0.11 + R() * 0.04; }
-    o.connect(f).connect(g); this.pan(g, R() * 1.4 - 0.7).connect(this.amb); o.start(t0); o.stop(t + 0.2);
+    o.connect(f).connect(g); this.place(g, 0.35 + R() * 0.55, R() * 1.4 - 0.7); o.start(t0); o.stop(t + 0.2);
   }
   cockatoo() {
     if (this.playBuf('cockatoos', this.amb, 0.35, R() * 1.6 - 0.8)) return;
     const c = this.ctx, t = c.currentTime + 0.05, s = this.src(this.white, false), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.frequency.setValueAtTime(2200, t); f.frequency.linearRampToValueAtTime(3200, t + 0.35); f.Q.value = 5;
-    this.env(g, t, 0.05, 0.03, 0.4); s.connect(f).connect(g); this.pan(g, R() * 1.6 - 0.8).connect(this.amb); s.start(t); s.stop(t + 0.6);
+    this.env(g, t, 0.05, 0.03, 0.4); s.connect(f).connect(g); this.place(g, 0.3 + R() * 0.6, R() * 1.6 - 0.8); s.start(t); s.stop(t + 0.6);
   }
   // A distant Merino: a bleat through two formants with a slight wobble.
   sheep() {
@@ -118,15 +200,15 @@ export class Sound {
     o.type = 'sawtooth'; o.frequency.setValueAtTime(260 + R() * 80, t); o.frequency.linearRampToValueAtTime(220 + R() * 40, t + d); vib.frequency.value = 7 + R() * 3; vg.gain.value = 12; vib.connect(vg).connect(o.frequency);
     f1.type = 'bandpass'; f1.frequency.value = 700; f1.Q.value = 4; f2.type = 'bandpass'; f2.frequency.value = 1200; f2.Q.value = 5; mix.gain.value = 1;
     this.env(g, t, 0.016, 0.06, d); o.connect(f1).connect(mix); o.connect(f2).connect(mix); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; mix.connect(lp).connect(g);
-    this.pan(g, R() * 1.2 - 0.6).connect(this.amb); o.start(t); vib.start(t); o.stop(t + d + 0.2); vib.stop(t + d + 0.2);
+    this.place(g, 0.3 + R() * 0.6, R() * 1.2 - 0.6); o.start(t); vib.start(t); o.stop(t + d + 0.2); vib.stop(t + d + 0.2);
   }
   windmill() {
     if (this.playBuf('windmill', this.amb, 0.25, -0.3)) return;
     const c = this.ctx, t = c.currentTime + 0.05, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = 'square'; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 8;
-    o.frequency.setValueAtTime(380, t); o.frequency.linearRampToValueAtTime(520 + R() * 120, t + 0.35); this.env(g, t, 0.006, 0.08, 0.35); o.connect(f).connect(g); this.pan(g, -0.3).connect(this.amb); o.start(t); o.stop(t + 0.6);
+    o.frequency.setValueAtTime(380, t); o.frequency.linearRampToValueAtTime(520 + R() * 120, t + 0.35); this.env(g, t, 0.006, 0.08, 0.35); o.connect(f).connect(g); this.place(g, 0.45, -0.3); o.start(t); o.stop(t + 0.6);
   }
   owl() {
-    const c = this.ctx, t = c.currentTime + 0.05; for (let i = 0; i < 2; i++) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(420, t + i * 0.6); o.frequency.linearRampToValueAtTime(380, t + i * 0.6 + 0.35); this.env(g, t + i * 0.6, 0.02, 0.05, 0.35); o.connect(g); this.pan(g, 0.5).connect(this.amb); o.start(t + i * 0.6); o.stop(t + i * 0.6 + 0.5); }
+    const c = this.ctx, t = c.currentTime + 0.05; for (let i = 0; i < 2; i++) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(420, t + i * 0.6); o.frequency.linearRampToValueAtTime(380, t + i * 0.6 + 0.35); this.env(g, t + i * 0.6, 0.02, 0.05, 0.35); o.connect(g); this.place(g, 0.5, 0.5); o.start(t + i * 0.6); o.stop(t + i * 0.6 + 0.5); }
   }
   ticks(k) {
     const c = this.ctx, n = Math.floor(4 + 18 * k);
@@ -138,10 +220,16 @@ export class Sound {
     const c = this.ctx, t = c.currentTime + 0.02;
     for (const [f, a] of [[210, 0.03], [553, 0.02], [1170, 0.012], [1840, 0.008]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * (0.98 + R() * 0.04); this.env(g, t, a, 0.003, 1.4); o.connect(g).connect(this.fx); o.start(t); o.stop(t + 1.6); }
   }
-  thunder(k = 1) {
+  // Thunder: a close strike cracks before it rolls; a far one is only a long, low grumble.
+  thunder(k = 1, dist = 0.4) {
     if (!this.on || !this.ctx) return; if (this.playBuf('thunder', this.fx, 0.6 * k, R() - 0.5)) return;
-    const c = this.ctx, t = c.currentTime, b = c.createBuffer(1, c.sampleRate * 3.5, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (R() * 2 - 1)) / 1.02; const e = i / d.length; d[i] = l * 6 * Math.pow(1 - e, 1.6) * (0.6 + 0.4 * Math.sin(e * 23)); }
-    const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240; const g = c.createGain(); g.gain.value = 0.55 * k; s.connect(f).connect(g).connect(this.fx); s.start(t);
+    const c = this.ctx, t = c.currentTime, len = 3 + dist * 3, b = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0); let l = 0;
+    const crack = Math.max(0, 0.5 - dist) * 2, rolls = 14 + R() * 18;
+    for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (R() * 2 - 1)) / 1.02; const e = i / d.length; d[i] = l * 6 * Math.pow(1 - e, 1.4 + dist) * (0.55 + 0.45 * Math.sin(e * rolls)) * Math.min(1, e * (4 + 30 * crack)) + (crack && e < 0.04 ? (R() * 2 - 1) * crack * 0.6 * (1 - e / 0.04) : 0); }
+    const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160 + 900 * Math.pow(1 - dist, 2); const g = c.createGain(); g.gain.value = 0.55 * k;
+    let out = s.connect(f).connect(g); if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = R() * 1.2 - 0.6; out = out.connect(p); } out.connect(this.fx);
+    if (this.air) { const send = c.createGain(); send.gain.value = 0.2 + dist * 0.5; out.connect(send).connect(this.air); }
+    s.start(t);
   }
   // Interface: paper and pencil rather than beeps.
   paper(k = 1) { if (!this.on || !this.ctx) return; const c = this.ctx, t = c.currentTime, s = this.src(this.white, false), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.frequency.value = 2600 + R() * 1200; f.Q.value = 0.7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * k, t + 0.04); g.gain.linearRampToValueAtTime(0.02 * k, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); s.connect(f).connect(g).connect(this.uiBus); s.start(t, R()); s.stop(t + 0.35); }

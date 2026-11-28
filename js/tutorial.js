@@ -20,53 +20,86 @@ export const STEPS = [
   { id: 'look', t: 0, text: () => 'Have a look around first. Drag to spin the farm, scroll or pinch to zoom, and right-drag to slide across. Click any paddock to manage it.' },
   { id: 'hud', t: 0, target: sel('#gauges'), text: () => "That's your scoreboard. Cash is what's in the bank, and it'll dip below zero into the overdraft before harvest. Net worth counts your land at what it would sell for. The cash rate and the Aussie dollar move your costs and your prices." },
   { id: 'todo', t: 0, target: sel('#todo'), text: () => "This is your list for the month. Anything marked Due needs doing before the month's out. Underneath is what's coming up, so nothing sneaks up on you." },
-  { id: 'redgum', t: 0, target: sel('#pl-redgum'), wait: 'pad:redgum', show: c => c.ui.selectPaddock('redgum'), enter: c => c.w.focus('redgum', 320), text: () => 'See Red Gum with the sorghum in it? Click on it.' },
+  { id: 'redgum', goal: 'Click Red Gum', t: 0, target: sel('#pl-redgum'), wait: 'pad:redgum', show: c => c.ui.selectPaddock('redgum'), enter: c => c.w.focus('redgum', 320), text: () => 'See Red Gum with the sorghum in it? Click on it.' },
   { id: 'crop', t: 0, target: inDrawer('.meter'), text: () => "Every paddock gets a card like this. The sorghum comes off next month. What it earns depends on yield, which comes down to rain and nitrogen, and on the price, which isn't up to you at all." },
-  { id: 'markets', t: 0, target: dock('markets'), wait: 'tab:markets', show: c => c.ui.openTab('markets'), text: () => 'Open Markets, down the bottom.' },
+  { id: 'markets', t: 0, goal: 'Open Markets', target: dock('markets'), wait: 'tab:markets', show: c => c.ui.openTab('markets'), text: () => 'Open Markets, down the bottom.' },
   { id: 'price', t: 0, target: inDrawer('.note'), text: () => "You're a price taker. Wheat's priced in US dollars on the world market, then converted and freighted back to your gate. This box shows the sum. The only thing you control is when you sell." },
   { id: 'store', t: 0, target: inDrawer('.list'), enter: c => c.scrollTo('.list'), text: () => 'At harvest everyone sells at once, so prices dip. Store your grain and you can wait for a better price, but it costs about $1.50 a tonne a month. You choose store or sell for each crop here.' },
-  { id: 'finish0', t: 0, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => "That'll do for March. Press Finish the month and watch it play out. You'll get a report on what happened and any decisions that come up." },
+  { id: 'finish0', goal: 'Finish March', t: 0, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => "That'll do for March. Press Finish the month and watch it play out. You'll get a report on what happened and any decisions that come up." },
   // April
-  { id: 'sow', t: 1, target: sel('#pl-creek'), wait: 'pad:creek', show: c => c.ui.selectPaddock('creek'), enter: c => c.w.focus('creek', 320), text: () => 'April. Time to sow the winter crops. Start with Creek Flat: click it on the map.' },
+  { id: 'sow', t: 1, goal: 'Click Creek Flat', target: sel('#pl-creek'), wait: 'pad:creek', show: c => c.ui.selectPaddock('creek'), enter: c => c.w.focus('creek', 320), text: () => 'April. Time to sow the winter crops. Start with Creek Flat: click it on the map.' },
   { id: 'crops', t: 1, target: inDrawer('.seg'), text: () => "Each button shows the gross margin per hectare: what's left after seed, fertiliser and harvesting. Creek Flat is low and frosty. Canola looks best on paper, but frost hits it hardest." },
   { id: 'n', t: 1, target: inDrawer('#nChart'), wait: 'input:n', btn: 'Skip this', text: () => "This curve is the one that matters: diminishing returns. Drag the nitrogen slider. The first kilos lift the crop a lot and the later ones barely pay for themselves. The note underneath weighs the last 10 kilos' extra grain against what they cost." },
   { id: 'ins', t: 1, target: inDrawer('#insSeg'), enter: c => c.scrollTo('#insSeg'), text: () => "Then cover. Hail is cheap and narrow. Multi-peril pays if your yield falls below 70% of normal, whatever the cause. Buy it now if you want it: premiums jump if the Bureau declares an El Nino in May." },
-  { id: 'sowbtn', t: 1, target: inDrawer('[data-act="sow"]'), wait: 'sow', enter: c => c.scrollTo('[data-act="sow"]'), text: () => "When you're happy, press the Sow button. It happens when you finish the month." },
-  { id: 'rest', t: 1, target: sel('#todo'), wait: g => g.active().filter(p => !p.crop && !p.order && p.use !== 'pasture').length === 0, btn: "I'll do them later", text: () => 'Now plan Windmill and Back Paddock the same way. Rotation matters: a cereal after canola gets about 12% more, and cereal after cereal loses yield to disease.' },
+  { id: 'sowbtn', goal: 'Press Sow for Creek Flat', t: 1, target: inDrawer('[data-act="sow"]'), wait: 'sow', enter: c => c.scrollTo('[data-act="sow"]'), text: () => "When you're happy, press the Sow button. It happens when you finish the month." },
+  { id: 'rest', goal: 'Plan Windmill and Back Paddock', t: 1, target: sel('#todo'), wait: g => g.active().filter(p => !p.crop && !p.order && p.use !== 'pasture').length === 0, btn: "I'll do them later", text: () => 'Now plan Windmill and Back Paddock the same way. Rotation matters: a cereal after canola gets about 12% more, and cereal after cereal loses yield to disease.' },
   { id: 'cash', t: 1, target: sel('#gauges'), text: () => "Sowing that lot costs four or five hundred thousand, and harvest doesn't pay until spring. You'll be in the overdraft for months. That's normal out here, but watch you don't hit the limit." },
-  { id: 'finish1', t: 1, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish April when you are ready.' },
+  { id: 'finish1', goal: 'Finish April', t: 1, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish April when you are ready.' },
   // May
-  { id: 'insur', t: 2, target: dock('insurance'), wait: 'tab:insurance', show: c => c.ui.openTab('insurance'), text: () => "May. Leanne, the insurance broker, has rainfall cover on sale until the end of the month. Open Insurance and have a look at what you're covered for." },
+  { id: 'insur', goal: 'Open Insurance', t: 2, target: dock('insurance'), wait: 'tab:insurance', show: c => c.ui.openTab('insurance'), text: () => "May. Leanne, the insurance broker, has rainfall cover on sale until the end of the month. Open Insurance and have a look at what you're covered for." },
   { id: 'ins2', t: 2, target: inDrawer('.pol .rows'), enter: c => c.scrollTo('.pol .rows'), text: () => "Each policy shows the loss you'd expect in a year without it, beside the premium. The premium's always higher. That gap is the insurer's costs and profit: it's the price of certainty. Insure what would sink you, and carry what wouldn't." },
   { id: 'excess', t: 2, target: inDrawer('.pol .seg'), enter: c => c.scrollTo('.pol .seg'), text: () => 'A bigger excess means a cheaper premium, because you carry the small stuff yourself. Insure the buildings for less than they are worth and every claim gets cut in proportion.' },
   { id: 'register', t: 2, target: inDrawer('.risk'), enter: c => c.scrollTo('.risk'), text: () => "Further down is the risk register: every bad thing that can happen out here, with the real odds. When one hits, Leanne will ask whether you want to claim." },
-  { id: 'finish2', t: 2, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish May when you are done.' },
+  { id: 'finish2', goal: 'Finish May', t: 2, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish May when you are done.' },
   // June
   { id: 'fy', t: 3, target: sel('#todo'), text: () => "June's the end of the financial year. On 30 June the books close and the year's profit gets taxed. In a good year, a Farm Management Deposit lets you put money aside before tax. Your insurance renews on 1 July, so look it over." },
-  { id: 'finish3', t: 3, target: sel('#advance'), wait: 'advance', text: () => 'Finish June and the books will close.' },
+  { id: 'finish3', goal: 'Finish June', t: 3, target: sel('#advance'), wait: 'advance', text: () => 'Finish June and the books will close.' },
   // July
-  { id: 'ledger', t: 4, target: dock('ledger'), wait: 'tab:ledger', show: c => c.ui.openTab('ledger'), text: () => 'The first year of books is done. Open the Ledger.' },
+  { id: 'ledger', goal: 'Open the Ledger', t: 4, target: dock('ledger'), wait: 'tab:ledger', show: c => c.ui.openTab('ledger'), text: () => 'The first year of books is done. Open the Ledger.' },
   { id: 'statements', t: 4, target: inDrawer('.tabs'), text: () => "Three statements. The income statement is profit, counted when it's earned rather than when the cash arrives. The balance sheet is what you own and what you owe. The cash flow is where the money actually went. They rarely agree, and the gaps are the lesson." },
-  { id: 'journal', t: 4, target: inDrawer('[data-act="lt"][data-v="jr"]'), wait: 'lt:jr', btn: 'Skip this', text: () => 'Click Journal to see every transaction as a debit and a credit. They always balance.' },
-  { id: 'finish4', t: 4, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish July when you are ready. Lambing is next.' },
+  { id: 'journal', goal: 'Click Journal', t: 4, target: inDrawer('[data-act="lt"][data-v="jr"]'), wait: 'lt:jr', btn: 'Skip this', text: () => 'Click Journal to see every transaction as a debit and a credit. They always balance.' },
+  { id: 'finish4', goal: 'Finish July', t: 4, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish July when you are ready. Lambing is next.' },
   // August
-  { id: 'sheep', t: 5, target: dock('flock'), wait: 'tab:flock', show: c => c.ui.openTab('flock'), text: () => 'Lambing month. Open Sheep.' },
+  { id: 'sheep', goal: 'Open Sheep', t: 5, target: dock('flock'), wait: 'tab:flock', show: c => c.ui.openTab('flock'), text: () => 'Lambing month. Open Sheep.' },
   { id: 'flock', t: 5, target: inDrawer('.meter'), text: () => 'Watch the feed bar. When pasture cannot carry the flock you hand-feed, and that gets dear in a drought. The lambs are counted on the balance sheet as they grow, well before you sell a single one.' },
-  { id: 'people', t: 5, target: dock('people'), wait: 'tab:people', show: c => c.ui.openTab('people'), text: () => 'Busy months need hands. Open People.' },
+  { id: 'people', goal: 'Open People', t: 5, target: dock('people'), wait: 'tab:people', show: c => c.ui.openTab('people'), text: () => 'Busy months need hands. Open People.' },
   { id: 'labour', t: 5, target: inDrawer('.meter'), text: () => "If the work needed is more than the people you've got, sowing runs late and someone gets hurt. Casuals cost more by the hour, but you only pay them when you need them." },
-  { id: 'finish5', t: 5, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish August when you are ready.' },
+  { id: 'finish5', goal: 'Finish August', t: 5, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish August when you are ready.' },
   // September
-  { id: 'fwd', t: 6, target: dock('markets'), wait: 'tab:markets', show: c => c.ui.openTab('markets'), text: () => 'Harvest is close, and nobody knows what prices will do. Open Markets.' },
+  { id: 'fwd', goal: 'Open Markets', t: 6, target: dock('markets'), wait: 'tab:markets', show: c => c.ui.openTab('markets'), text: () => 'Harvest is close, and nobody knows what prices will do. Open Markets.' },
   { id: 'fwd2', t: 6, target: inDrawer('#fwdCalc'), enter: c => c.scrollTo('#fwdCalc'), text: () => "A forward contract locks in a harvest price now for tonnes you'll deliver later. Lock in some, never all. If the crop comes in short you still have to deliver, and you'll pay to buy grain to make it up. Half to two-thirds of what you expect is plenty." },
-  { id: 'finish6', t: 6, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish September when you are ready.' },
+  { id: 'finish6', goal: 'Finish September', t: 6, target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish September when you are ready.' },
   // October
-  { id: 'harvest', t: 7, target: sel('#advance'), wait: 'advance', text: () => "Harvest month. Watch the header go, then read the report: yields, protein grades, and what the market paid. Anything you've forward-sold gets delivered first." },
+  { id: 'harvest', goal: 'Finish October and watch the harvest', t: 7, target: sel('#advance'), wait: 'advance', text: () => "Harvest month. Watch the header go, then read the report: yields, protein grades, and what the market paid. Anything you've forward-sold gets delivered first." },
   // November
-  { id: 'biz', t: 8, target: dock('business'), wait: 'tab:business', show: c => c.ui.openTab('business'), text: () => 'With harvest money in the bank, have a look at Business.' },
+  { id: 'biz', goal: 'Open Business', t: 8, target: dock('business'), wait: 'tab:business', show: c => c.ui.openTab('business'), text: () => 'With harvest money in the bank, have a look at Business.' },
   { id: 'npv', t: 8, target: inDrawer('.list'), text: () => 'Each investment shows its net present value at your borrowing rate. Positive means it should earn more than the money costs, if the assumptions hold. Payback is simpler, but it ignores everything after the money comes back.' },
   { id: 'home', t: 8, target: dock('homestead'), text: () => "Homestead has the fun stuff. Achievements unlock upgrades for the place. They're purely for looks, and they come out of profit." },
   { id: 'alm', t: 8, target: dock('almanac'), text: () => "And the Almanac keeps every idea you've bumped into, with what it means out here." },
   { id: 'bye', t: 8, keep: true, btn: 'Thanks, Marg', text: () => "That's your first year. You'll be right. I'll lean over the fence if something new comes up. Good luck with it." },
+];
+
+// Story mode's gentler first year: Gran gives one job at a time, and every step carries a short `goal`
+// that the goal strip at the top of the screen shows (js/guide.js). Nothing here touches the books; the
+// player still makes every decision, and the finance lessons are left to the Almanac and to later tips.
+const unsownNames = g => g.active().filter(p => !p.crop && !p.order && p.use !== 'pasture').map(p => g.meta(p.id).name);
+export const GENTLE = [
+  // March
+  { id: 'g-hello', t: 0, goal: 'Listen to Gran', btn: 'All right', text: () => "Right, love. I'll give you one job at a time, and whatever it is, it's written up the top so you don't have to carry it in your head. Stuck? Press What now? and I'll tell you." },
+  { id: 'g-look', t: 0, goal: 'Have a look around the place', wait: (g, c) => c.lookedAround(), btn: 'Next', text: () => "Have a look around first. Drag to turn, scroll or pinch to come in closer. Take your time. It's the same place, it's just had a hard year." },
+  { id: 'g-redgum', t: 0, goal: 'Click Red Gum, the paddock with the sorghum', target: sel('#pl-redgum'), wait: 'pad:redgum', show: c => c.ui.selectPaddock('redgum'), enter: c => c.w.focus('redgum', 320), text: () => 'See Red Gum, with the sorghum standing in it? Click on it.' },
+  { id: 'g-card', t: 0, goal: 'Read the paddock card', target: inDrawer('.meter'), text: () => "Every paddock has a card like this one. That sorghum comes off next month and Tom will run the header, so there's nothing you need to do with it yet." },
+  { id: 'g-finish0', t: 0, goal: 'Finish March', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => "That's plenty for one month. Press Finish the month, bottom right, or the space bar, and watch it play out. Anything that needs you will come up as it happens." },
+  // April
+  { id: 'g-sow', t: 1, goal: 'Click Creek Flat to plan its crop', target: sel('#pl-creek'), wait: 'pad:creek', show: c => c.ui.selectPaddock('creek'), enter: c => c.w.focus('creek', 320), text: () => 'April, and sowing time. Start with Creek Flat, the low paddock along the water. Click it.' },
+  { id: 'g-sowbtn', t: 1, goal: 'Press Sow for Creek Flat', target: inDrawer('[data-act="sow"]'), wait: 'sow', enter: c => c.scrollTo('[data-act="sow"]'), text: () => "I've already picked out the crop that pays best down there. You can fiddle with it another year. For now, press Sow." },
+  { id: 'g-rest', t: 1, goal: g => { const n = unsownNames(g); return n.length ? `Sow the rest: ${n.join(', ')}` : 'Sow the rest of the bare paddocks'; }, target: sel('#todo'), wait: g => unsownNames(g).length === 0, btn: 'Leave them for now', text: () => "Good. Do the same for the other bare paddocks: click one, press Sow. They're on the list up the top, so you won't lose track." },
+  { id: 'g-finish1', t: 1, goal: 'Finish April', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish April when you are ready. The seed goes in as the month plays out.' },
+  // May
+  { id: 'g-may', t: 2, goal: 'Finish May', target: sel('#advance'), wait: 'advance', text: () => "Not much needs you this month. When something does, it turns up on the list, top left, marked Due. Finish May whenever you're ready." },
+  // June
+  { id: 'g-ins', t: 3, goal: 'Open Insurance and look over your cover', target: dock('insurance'), wait: 'tab:insurance', show: c => c.ui.openTab('insurance'), text: () => "End of June. The books close and the insurance renews on the first. Open Insurance and just look at what you're covered for. You don't have to change a thing." },
+  { id: 'g-finish3', t: 3, goal: 'Finish June', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'That will do. Finish June and the books close themselves.' },
+  // July
+  { id: 'g-district', t: 4, goal: 'Open District to see how everyone is going', target: dock('district'), wait: 'tab:district', show: c => c.ui.openTab('district'), text: () => "People out here remember what you do. Open District any time to see how everyone's going, and drop in on someone for a yarn." },
+  { id: 'g-finish4', t: 4, goal: 'Finish July', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Lambing next. Finish July when you are ready.' },
+  // August
+  { id: 'g-sheep', t: 5, goal: 'Open Sheep and check the feed', target: dock('flock'), wait: 'tab:flock', show: c => c.ui.openTab('flock'), text: () => 'Lambing. Open Sheep and look at the feed bar. If the paddocks run short, the stock have to be hand-fed, and that costs.' },
+  { id: 'g-finish5', t: 5, goal: 'Finish August', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => "That's all for August. Finish it when you're ready." },
+  // October
+  { id: 'g-harvest', t: 7, goal: 'Finish October and watch the harvest', target: sel('#advance'), wait: 'advance', text: () => "Harvest month. Finish October, watch the header go, then read the report. That's where the year's money comes from." },
+  // November
+  { id: 'g-bye', t: 8, keep: true, goal: 'Carry on', btn: 'Thanks, Gran', text: () => "That's you broken in. From here, the job up the top and the list underneath will keep you right, and What now? is always there. I'll still lean in when something new comes up." },
 ];
 
 // A shorter tour for anyone who turns the tutorial back on after the first year.
@@ -96,16 +129,25 @@ export class Coach {
   constructor(ui, world) {
     this.ui = ui; this.w = world; this.el = $('#coach'); this.spot = $('#spot'); this.tip = null; this.hidden = true;
     this.el.querySelector('.c-face').innerHTML = portraitHtml('marg', { size: 120 }); Art.hydrate(this.el);
-    this.el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c; if (a === 'next') this.next(); if (a === 'show') { const s = this.cur(); s && s.show && s.show(this); } if (a === 'skip') this.skip(); if (a === 'tip') this.dismissTip(); });
+    this.el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c; if (a === 'next') this.next(); if (a === 'show') { const s = this.cur(); s && s.show && s.show(this); } if (a === 'skip') this.skip(); if (a === 'tip') this.dismissTip(); if (a === 'tipShow') { const t = this.tip; this.dismissTip(); t && t.show && t.show(this); } });
+    // 'Have a look around': a couple of seconds of the player turning or zooming the farm.
+    this.lookFrom = 0; this.lookedTotal = 0;
+    this.w.controls?.addEventListener?.('start', () => { this.lookFrom = performance.now(); });
+    this.w.controls?.addEventListener?.('end', () => { if (this.lookFrom) this.lookedTotal += Math.max(600, performance.now() - this.lookFrom); this.lookFrom = 0; });
     const loop = () => { requestAnimationFrame(loop); this.place(); };
     loop();
     setInterval(() => this.sync(), 300);
   }
   get g() { return this.ui.g; }
   get T() { const S = this.g.S; if (!S.tut) S.tut = { on: S.t === 0, i: 0, tips: {}, tour: false }; return S.tut; }
-  list() { return this.T.tour ? TOUR : STEPS; }
+  list() {
+    const T = this.T;
+    // Story saves from before the gentle tour start it from the top; months already past are skipped.
+    if (T.gentle === undefined) { T.gentle = !!this.g.S.saga; if (T.gentle && T.on && !T.tour) T.i = 0; }
+    return T.tour ? TOUR : T.gentle ? GENTLE : STEPS;
+  }
   cur() { const T = this.T; return T.on ? this.list()[T.i] : null; }
-  start(tourIfLate = true) { const T = this.T; T.on = true; T.i = 0; T.tour = tourIfLate && this.g.S.t > 8; this.entered = null; this.sync(true); }
+  start(tourIfLate = true) { const T = this.T; T.on = true; T.i = 0; T.gentle = !!this.g.S.saga; T.tour = tourIfLate && this.g.S.t > 8; this.entered = null; this.sync(true); }
   skip() { const T = this.T; T.on = false; this.entered = null; this.hide(); this.ui.hooks.changed(); }
   // Called by the interface whenever the player does something.
   notify(type, a) {
@@ -123,7 +165,7 @@ export class Coach {
       while (s && !T.tour && !s.keep && s.t < g.S.t) { T.i++; s = this.cur(); }
       if (!s) { T.on = false; T.tour = false; }
       else if (T.tour || s.t === g.S.t || (s.keep && s.t <= g.S.t)) {
-        if (typeof s.wait === 'function' && s.wait(g)) return this.next();
+        if (typeof s.wait === 'function' && s.wait(g, this)) return this.next();
         if (this.entered !== s.id) { this.entered = s.id; s.enter && s.enter(this); this.render(s, false); }
         else if (force || this.hidden) this.render(s, false);
         return;
@@ -134,16 +176,23 @@ export class Coach {
     for (const t of TIPS) { if (!T.tips[t.id] && t.when(g)) { this.tip = t; T.tips[t.id] = g.S.t; return this.render(t, true); } }
     this.hide();
   }
+  lookedAround() { const t = this.lookedTotal + (this.lookFrom ? performance.now() - this.lookFrom : 0); if (this._lookStep !== this.entered) { this._lookStep = this.entered; this._lookBase = t; } return t - this._lookBase > 1800; }
+  // The goal for the step under way, if the tutorial is running and the step has one.
+  goal() { const s = this.cur(); if (!s || this.T.tour || (!s.keep && s.t !== this.g.S.t)) return null; const v = typeof s.goal === 'function' ? s.goal(this.g) : s.goal; return v ? { text: v, step: s } : null; }
+  // Bring the current step back up (after the player closed it with What now?), or say something one-off.
+  remind() { const s = this.cur(); if (s && this.goal()) { this.entered = s.id; this.render(s, false); return true; } return false; }
+  say(t) { this.tip = { id: 'say', ...t }; this.render(this.tip, true); }
   dismissTip() { this.tip = null; this.hide(); this.ui.hooks.changed(); setTimeout(() => this.sync(), 50); }
   scrollTo(q) { setTimeout(() => { const el = document.querySelector('#dBody ' + q); el && el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 120); }
   render(s, isTip) {
     const g = this.g, list = this.list(), i = this.T.i;
     const waiting = !isTip && s.wait && s.wait !== 'next';
-    const chapter = isTip ? (globalThis.__kdStory ? 'A word from Gran' : 'A word from next door') : this.T.tour ? 'Quick tour' : `Your first year: ${['March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'][s.t] || ''}`;
+    const chapter = isTip ? s.chapter || (globalThis.__kdStory ? 'A word from Gran' : 'A word from next door') : this.T.tour ? 'Quick tour' : `Your first year: ${['March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'][s.t] || ''}`;
+    this.el.querySelector('.c-who b').textContent = globalThis.__kdStory ? 'Gran' : 'Marg Kelly';
     this.el.querySelector('.c-who span').textContent = chapter;
     this.el.querySelector('.c-text').textContent = s.text(g);
     let b = '';
-    if (isTip) b = '<button class="btn small primary" data-c="tip">Got it</button>';
+    if (isTip) b = (s.show ? '<button class="btn small primary" data-c="tipShow">Show me</button><button class="btn small" data-c="tip">Got it</button>' : '<button class="btn small primary" data-c="tip">Got it</button>');
     else {
       if (waiting) { if (s.show) b += '<button class="btn small primary" data-c="show">Show me</button>'; if (s.btn) b += `<button class="btn small" data-c="next">${s.btn}</button>`; }
       else b += `<button class="btn small primary" data-c="next">${s.btn || 'Next'}</button>`;

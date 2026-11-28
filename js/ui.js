@@ -72,7 +72,8 @@ export class UI {
     const g = this.g, S = g.S, M = S.macro;
     $('#farmName').textContent = S.farmName;
     const lastRain = S.climate.rain[S.climate.rain.length - 1] ?? 0, prevMean = RAIN_MEAN[(g.moy() + 11) % 12], wet = lastRain / Math.max(1, prevMean);
-    const sky = S.mods.drought > S.t ? ['sun', 'Drought declared'] : wet > 1.5 ? ['rain', 'Wet month'] : wet < 0.4 ? ['sun', 'Dry month'] : ['cloud', `${lastRain} mm last month`];
+    const wx = globalThis.__kdWeather;
+    const sky = wx && wx.kind === 'dust' ? ['cloud', 'Dust on the wind'] : wx && wx.kind === 'storm' ? ['rain', 'Storms about'] : S.mods.drought > S.t ? ['sun', 'Drought declared'] : wet > 1.5 ? ['rain', 'Wet month'] : wet < 0.4 ? ['sun', 'Dry month'] : ['cloud', `${lastRain} mm last month`];
     const SKY = { sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>', cloud: '<path d="M6.5 18a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.2A3.4 3.4 0 0 1 17 18z"/>', rain: '<path d="M6.5 15a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.2A3.4 3.4 0 0 1 17 15z"/><path d="M8 18.5l-.8 2M12 18.5l-.8 2M16 18.5l-.8 2"/>' };
     $('#date').innerHTML = `<b>${MONTHS_LONG[g.moy()]} ${g.year()}</b><span>${SEASON[g.moy()]}, ${plural(g.monthsLeft, 'month')} to go</span><span class="sky"><svg viewBox="0 0 24 24">${SKY[sky[0]]}</svg>${sky[1]}</span>`;
     const r6 = S.climate.rain.slice(-6), m6 = r6.map((_, i) => RAIN_MEAN[(g.moy() - r6.length + i + 12) % 12]);

@@ -6,7 +6,8 @@ Kurrajong Downs is a browser game about running a sheep and cropping farm in the
 
 ## Play it
 
-- **Online:** https://claude.ai/artifact/Dxbjzu3zmASRqgnc26morW
+- **Online:** https://woeman.github.io/kurrajong-downs/ (rebuilt automatically from `main` by `.github/workflows/pages.yml`)
+- **Also online:** https://claude.ai/artifact/Dxbjzu3zmASRqgnc26morW (a copy, updated by hand)
 - **From this repository, no install:** download [`dist/Kurrajong Downs.html`](dist/Kurrajong%20Downs.html) and double-click it. It is the whole game in one file and opens in any modern browser (Chrome, Edge, Firefox or Safari). It needs an internet connection the first time for fonts.
 
 Your game saves itself in the browser you play in.

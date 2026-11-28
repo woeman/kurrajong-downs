@@ -11,6 +11,7 @@ import { terrainMesh, paddockMaterial, neighbourMaterial, waterMaterial, groundC
 import { BuildingMethods, mBox, gableRoof, hipRoof } from './gfx/buildings.js';
 import { FaunaMethods } from './gfx/fauna.js';
 import { AtmosMethods } from './gfx/atmos.js';
+import { WeatherMethods } from './gfx/weather.js';
 import { OutbackMethods } from './gfx/outback.js';
 import { SiteMethods } from './gfx/sites.js';
 import { WalkMethods } from './gfx/walk.js';
@@ -115,7 +116,7 @@ export class World {
     step('lights', () => this.buildLights()); step('sky', () => this.buildSky()); step('terrain', () => this.buildTerrain()); step('water', () => this.buildWater()); step('roads', () => this.buildRoads());
     step('neighbours', () => this.buildNeighbours()); step('paddocks', () => this.buildPaddocks()); step('trees', () => this.buildTrees()); step('yard', () => this.buildYard()); step('fences', () => this.buildFences());
     step('animals', () => { this.buildSheep(); this.buildRoos(); this.buildVehicles(); this.buildWeather(); this.buildBirds(); }); step('cosmetics', () => this.buildCosmetics());
-    step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); }); step('outback', () => this.buildOutback()); step('sites', () => this.buildSites()); step('atmos', () => this.buildAtmos());
+    step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); }); step('outback', () => this.buildOutback()); step('sites', () => this.buildSites()); step('atmos', () => { this.buildAtmos(); this.buildWeatherMoods(); });
     this.setTime(this.tod);
     this.bindPointer(canvas);
     this.resize();
@@ -558,7 +559,9 @@ export class World {
     this.windowMat.emissiveIntensity = night * 2.6; this.yardLight.intensity = night * 220;
     if (this.bulbMat) this.bulbMat.emissiveIntensity = 0.25 + night * 3.5;
     this.renderer.toneMappingExposure = 1.0 + gold * 0.06 - wet * 0.1 + night * 0.3 + ad * 0.03;
-    const key = Math.round(h * 6) + '|' + Math.round(cover * 10) + '|' + Math.round(wet * 10) + '|' + Math.round(haze * 10) + '|' + Math.round(this.arid * 8);
+    if (this.wxA) this.applyWxLight(day);
+    this._hemiBase = this.hemi.intensity;
+    const key = Math.round(h * 6) + '|' + Math.round(cover * 10) + '|' + Math.round(wet * 10) + '|' + Math.round(haze * 10) + '|' + Math.round(this.arid * 8) + '|' + Math.round((this.wxA?.dust || 0) * 8) + '|' + Math.round((this.wxA?.storm || 0) * 8);
     if (key !== this._envKey) { this._envKey = key; this.envDirty = true; }
   }
   setSeason(season, green, dryness, cloud, month = 3) {
@@ -599,6 +602,7 @@ export class World {
     for (const id of R.jobs.sow) jobs.push({ kind: 'sow', id });
     const rainy = R.weather.rain / Math.max(1, R.weather.mean);
     this._job = -1;
+    this.monthStorm = !!(R.weather.storm || R.weather.hail);
     this.anim = { t: 0, tod0: this.tod, dur: this.reduced ? 0.01 : Math.max(5.5, 3 + jobs.length * 2.2), jobs, rain: Math.min(1, Math.max(0, (rainy - 0.7) * 0.9)), done, R, game, frost: R.weather.frost, synced: false };
     for (const j of jobs) { const pd = this.pads[j.id]; if (j.kind === 'harvest') { const lh = game.pad(j.id).lastHarvest; if (lh) { this.setPlants(pd, lh.type); this.setGrowth(pd, lh.type === 'sorghum' ? 1.25 : 1); const [a, b] = cropColours(lh.type, 1); pd.uni.uStem.value.copy(a); pd.uni.uHead.value.copy(b); } } }
     for (const j of jobs) if (j.kind === 'sow') { const pd = this.pads[j.id]; const p = game.pad(j.id); if (p.crop) { this.setPlants(pd, p.crop.type); this.setGrowth(pd, 0.16); const [a, b] = cropColours(p.crop.type, 0); pd.uni.uStem.value.copy(a); pd.uni.uHead.value.copy(b); pd.uni.uReveal.value = 0; } }
@@ -653,14 +657,14 @@ export class World {
       }
       WU.uFrost.value = A.frost ? Math.max(0, 1 - Math.abs(k - 0.36) / 0.1) * 0.8 : 0;
       if (k >= 1) {
-        this.anim = null; this.rain = 0; this.rainMesh.visible = false; this.workHeader.visible = false; this.workTractor.visible = false; this.seeder.visible = false; this.dust.visible = false; WU.uFrost.value = 0;
+        this.anim = null; this.rain = 0; this.monthStorm = false; this.rainMesh.visible = false; this.workHeader.visible = false; this.workTractor.visible = false; this.seeder.visible = false; this.dust.visible = false; WU.uFrost.value = 0;
         this.setTime(this.restTod ?? 16.2); A.done && A.done();
       }
     }
     if (this.rainMesh.visible) this.updateRain(dt);
     if (this.dust.visible || this.dustP.some(p => p.life > 0)) this.updateDust(dt);
     this.updateSheep(dt, T); this.updateRoos(dt, T);
-    this.updateBirds(dt); this.animCos(T); this.updateAtmos(dt, T);
+    this.updateBirds(dt); this.animCos(T); this.updateWeatherMoods(dt); this.updateAtmos(dt, T);
     if (this.selected) this.selected.outline.material.opacity = 0.55 + 0.35 * Math.sin(T * 3);
     // Re-light the environment from the sky when the light has changed (at most a few times a second).
     if (this.envDirty && T - this.envT > (this.low ? 1.2 : 0.3)) { this.envDirty = false; this.envT = T; this.updateEnv(); }
@@ -722,4 +726,4 @@ export class World {
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
   }
 }
-Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, OutbackMethods, SiteMethods, WalkMethods);
+Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, WeatherMethods, OutbackMethods, SiteMethods, WalkMethods);
