@@ -1,0 +1,71 @@
+# Changelog
+
+## Artwork loading fix (28 November 2026)
+
+- **Fixed:** artwork could never appear. The asset list shipped empty in strict mode, and the single-file build hard-wired an empty list, so every correctly named file was filtered out before it was tried. An empty or missing list now means "look for the files", and listed files are simply tried first.
+- **New:** artwork can be embedded in the single-file game. `tools/build-standalone.mjs` (after `npm install`) builds `dist/Kurrajong Downs.html` with everything in `assets/` inside it; `tools/embed-art.mjs` adds art to an existing single file with no install. The file works from disk, a USB stick or a hosted page. Built with `--loose`, it also picks up files from an `assets/` folder beside it.
+- **New:** `tools/scan-assets.mjs` warns about files the game will not recognise and suggests the right name (`Marg Kelly.PNG` → `characters/marg.webp`), and reports how many of the eleven portraits are present.
+- Expressions fall back to the neutral portrait, then to the monogram (now tested in the exported file).
+- Marg's tutorial portrait is 120 × 160 on desktop (96 × 128 on short screens, unchanged on phones).
+- ART_ASSET_SPEC.md: delivery steps for embedding, a size budget, and a complete manifest in priority order.
+- In the browser console, `__kdArt.sources()` shows where art is coming from and `await __kdArt.resolve('character:marg')` checks a single picture.
+
+## Artistic and immersive overhaul
+
+The economy, agriculture, accounting, insurance, macroeconomics, events, concepts and characters are unchanged. The simulation produces identical books to the previous build for every tested seed (see TESTING.md), and existing saves load and carry on.
+
+### Look and feel
+- New visual identity, "Australian pastoral realism", built on the seven-colour palette: red earth, dry wheat, eucalypt green, galvanised iron, storm blue, charcoal and aged parchment.
+- Two material families. Instruments (HUD, dock, labels) are charcoal plates with fine hairlines laid over the farm. Documents (every record, report and decision) are paper.
+- Editorial typography: Libre Caslon Display for titles, Source Serif 4 for reading, Archivo for interface labels, Courier Prime for policy wording. Tabular figures throughout.
+- Small radii, no rounded "mobile" cards, no emoji. A new single-weight line icon set.
+- Paddock labels are survey pegs; the selected paddock outline is parchment instead of pink.
+
+### Records with their own identity
+- Paddocks: survey paper with a faint grid. Sheep: stock register. Markets: commodity bulletin on newsprint. Finance: bank account papers. Insurance: manila policy dossier, with typed risk entries and stamped cover status. Ledger: ruled ledger paper with a red margin. People: personnel cards with portraits. News and Almanac: as below.
+- New **Weather** record: last month and six-month rainfall against average, the house dam, a 24-month rainfall chart, the Bureau outlook as probability bars, and stored soil moisture by paddock.
+- New **News** record: *The Yarran Valley Advocate*, with a commodity price strip, a lead story and dated columns from the district.
+- Charts redrawn for paper: earth-red series, charcoal markers, pencil-weight rules.
+- The dam level is now a gauge in the HUD; the date line shows the sky (dry month, wet month, drought declared).
+
+### Encounters
+- Major events are staged as scenes: the camera flies to where it is happening, letterbox bars come in, the person speaking appears large with name, role and organisation, and the decision is a dossier: what happened, who is involved, why it matters, the financial facts, the choices and their consequences, and the concepts in play. The original event text, odds and outcomes are unchanged.
+- Institutions (Bureau, RFS, Local Land Services, Coreway and others) speak through letterheads, not faces.
+- Routine market and policy news arrives as a page of *The Rural Wire*; Bureau outlooks as a bulletin with probability bars.
+- Insurance claims are Leanne Ho's claim file: cover verdict stamp, assessed loss, excess, payout and premium impact.
+- Outcomes are shown in the same dossier before the scene closes, and the camera returns to where you were.
+- Settings: Cinematic events Full or Restrained. Keys 1 to 4 choose an option.
+- Moments: the drought being declared and the rain that breaks it are given a full-screen pause, with thunder and rain on the iron.
+
+### Relationships and the farm's story
+- Each person in the district remembers how you treated them (for example paying Tom's physio, disputing Gus's drift claim, buying Kelly's Block). Standing changes how they greet you and is shown in People; it never touches prices, odds or outcomes.
+- The farm keeps a diary: droughts, big wets, first harvest, new buildings, land deals, setbacks and major decisions, shown in Homestead and summarised in the final appraisal.
+
+### Title and menus
+- New title screen: KURRAJONG DOWNS, An Australian Agricultural Simulation, "The land gives. The land takes." Menu: Continue Your Farm (with the saved farm and date), Start a New Enterprise (name the farm), The Farmer's Almanac (all concepts and who's who), Settings. Ready for a panoramic title painting; until then the live farm orbits at dusk.
+- Settings: graphics quality, cinematic events, reduce motion (system, on, off), interface size, higher contrast, sound on or off, and separate master, ambience, effects and interface volumes.
+- The in-game menu adds Observe, Settings and Return to the title screen.
+
+### The farm in 3D
+- Restrained photographic grade: lower saturation, a soft film shoulder, lighter vignette, finer grain, much gentler bloom.
+- Dustier skies and haze.
+- Each season rests at its own hour: hard summer afternoons, gold autumn evenings, misty winter mornings, fresh spring mornings. The month timelapse runs a full day from there.
+- Atmosphere tied to the simulation: drought dust haze, summer dust devils on bare country, bleached feed in drought, low mist along the creek on winter mornings, heat shimmer at a summer midday, tired soil showing as scalds and sheep pads, burnt hills after a fire that green again over the following months.
+- Staged effects: a smoke column and ember line on the ridge during the bushfire, floodwater spreading across Creek Flat during the flood.
+- Camera flights that arc rather than skim, and the sun's shadows follow the camera.
+
+### Observation mode
+- Press C (or Observe) to hide the interface. Eleven composed shots (the run, homestead, sheds and silos, paddocks, the flock, the creek line, the dam, weather, sunrise, sunset, night), an auto tour, a free camera with slow drift, and Esc or C to return instantly to where you were.
+
+### Sound
+- Three buses (ambience, effects, interface) under a master, each with its own volume.
+- New synthesised layers: wind with gusts in the leaves, magpie carolling, kookaburras at dawn, distant cockatoos, Merinos, the windmill, night insects in the warm months, rain with metallic ticks on iron, thunder, distant diesel during sowing and harvest, an AM radio blip for bulletins, paper and a stamp for the interface, and a low swell under major scenes. No music.
+- Recorded loops replace their synthesised layer automatically when installed (see ART_ASSET_SPEC.md).
+
+### Artwork pipeline
+- `js/assets.js`: a registry of 122 named artwork and sound slots with fallback chains (expression → base portrait → monogram; event → environment → season → live farm), WebP with PNG and JPEG alternatives, half-size phone variants, loading only on demand and showing nothing until loaded.
+- `assets/` folder structure, `assets/installed.json`, `tools/scan-assets.mjs` and `tools/gen-art-spec.mjs`. (Embedding and the loading fix: see the section above.)
+- Month reports and the final appraisal show a photograph of the farm as it is that month until seasonal paintings are installed.
+
+### Retired
+- The pink selection colour, the gold-on-green dashboard look, the stencil title, rounded app-style cards, the drawn cartoon portrait of Marg (she now uses the shared portrait frame).
