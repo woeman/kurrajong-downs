@@ -1,0 +1,67 @@
+// Music: scored cues used sparingly, in two families that follow the land.
+//   wet: green, settled seasons (title theme, Paddock Seasons)
+//   dry: outback and drought (Long Paddock, Empty Country)
+//   sting: First Rain, once, when a drought breaks
+// The family follows the season's dryness. A cue plays through, then the land has the floor again for a
+// while (longer silences in dry country). If the land swings the other way mid-cue, the cue fades out and
+// the other family comes in. Cues stream through a media element, so nothing large is decoded into memory.
+// Missing files are fine: with no music installed this stays silent.
+import * as Art from './assets.js';
+
+const FAMILY = { wet: ['seasons', 'title'], dry: ['long-paddock', 'empty-country'] };
+const R = Math.random, between = (a, b) => a + R() * (b - a);
+
+export class Music {
+  constructor() {
+    this.vol = 0.5; this.master = 0.8; this.duck = 1; this.on = false;
+    this.el = null; this.id = null; this.level = 0; this.target = 0;
+    this.family = 'wet'; this.dry = 0; this.drought = false;
+    this.next = 0; this.last = {}; this.first = true; this.fader = null;
+  }
+  setVolumes(master, music) { this.master = master; this.vol = music; if (music <= 0.001) this.fadeOut(1.5); this.apply(); }
+  setFocus(f) { this.duck = f ? 0.55 : 1; this.apply(); }
+  start() {
+    if (this.on) return; this.on = true;
+    // A short breath before the first cue, so the farm is heard before the score.
+    this.next = Date.now() + (this.first ? 12000 : 25000);
+    this.timer = setInterval(() => this.tick(), 1000);
+  }
+  stop() { this.on = false; clearInterval(this.timer); this.fadeOut(0.8); }
+  setScene({ dry = 0, drought = false } = {}) {
+    this.dry = dry; this.drought = drought;
+    // A little hysteresis so a borderline month does not flip the score back and forth.
+    const want = drought || dry > (this.family === 'dry' ? 0.22 : 0.34) ? 'dry' : 'wet';
+    if (want === this.family) return;
+    this.family = want;
+    if (this.id && this.id !== 'first-rain' && !FAMILY[want].includes(this.id)) this.fadeOut(7, 15000);
+  }
+  // The drought breaks: whatever was playing gives way to the release cue.
+  rainBreak() {
+    if (!this.on || this.vol <= 0.001) return;
+    this.next = Date.now() + 60000; this.fadeOut(3, 60000); setTimeout(() => this.play('first-rain'), 3200);
+  }
+  tick() {
+    if (!this.on || this.vol <= 0.001 || this.el || Date.now() < this.next) return;
+    const pool = FAMILY[this.family];
+    const id = this.first && this.family === 'wet' ? 'title' : pool.filter(k => k !== this.last[this.family])[Math.floor(R() * (pool.length - 1 || 1))] || pool[0];
+    this.first = false; this.last[this.family] = id; this.play(id);
+  }
+  async play(id) {
+    const urls = await Art.streamUrls(`music:${id}`);
+    if (!urls.length || !this.on) { this.rest(); return; }
+    if (this.el) this.kill();
+    const el = new Audio(); el.preload = 'auto'; el.volume = 0;
+    let i = 0; const tryNext = () => { if (i >= urls.length) { if (this.el === el) { this.kill(); this.rest(); } return; } el.src = urls[i++]; el.play().catch(() => {}); };
+    el.onerror = tryNext; el.onended = () => { if (this.el === el) { this.kill(); this.rest(); } };
+    this.el = el; this.id = id; this.level = 0; tryNext(); this.fadeTo(1, id === 'first-rain' ? 1.5 : 6);
+  }
+  // Silence between cues: the land is most of the score. Dry country gets longer silences.
+  rest() { const [a, b] = this.family === 'dry' ? [120, 300] : [70, 200]; this.next = Date.now() + between(a, b) * 1000; }
+  apply() { if (this.el) this.el.volume = Math.max(0, Math.min(1, this.level * this.vol * this.master * this.duck)); }
+  fadeTo(target, sec, done) {
+    clearInterval(this.fader); const from = this.level, t0 = Date.now(), ms = Math.max(50, sec * 1000);
+    this.fader = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / ms); this.level = from + (target - from) * k; this.apply(); if (k >= 1) { clearInterval(this.fader); this.fader = null; done && done(); } }, 60);
+  }
+  fadeOut(sec, gap) { if (!this.el) return; const el = this.el; this.fadeTo(0, sec, () => { if (this.el !== el) return; this.kill(); if (gap) this.next = Date.now() + gap; else this.rest(); }); }
+  kill() { const el = this.el; if (!el) return; el.onended = el.onerror = null; try { el.pause(); el.removeAttribute('src'); el.load(); } catch { /* already gone */ } this.el = null; this.id = null; }
+}

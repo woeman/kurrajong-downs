@@ -4,7 +4,7 @@ This is the list of artwork and sound the game is ready to receive. Every item b
 
 This file is generated from the manifest in `js/assets.js` by `node tools/gen-art-spec.mjs`. Edit the manifest, not this file.
 
-122 items: 22 essential, 44 strong, 56 nice to have.
+127 items: 22 essential, 49 strong, 56 nice to have.
 
 ## How to deliver
 
@@ -220,6 +220,18 @@ Recorded or licensed loops replace the synthesised stand-ins layer by layer. Loo
 | `audio:thunder` | `audio/thunder.ogg` | OGG Vorbis (MP3 accepted), 44.1 kHz | P2 strong | Ambient sound layers (synthesised stand-ins until supplied) | Distant thunder rolls, 3 to 5 one-shots |
 | `audio:windmill` | `audio/windmill.ogg` | OGG Vorbis (MP3 accepted), 44.1 kHz | P2 strong | Ambient sound layers (synthesised stand-ins until supplied) | Windmill creak and pump rod, loop |
 
+## Music
+
+Scored cues, instrumental only, in two families that follow the land: **wet** (green, settled years) and **dry** (outback, drought). `js/music.js` picks a cue from the family that matches the season's dryness, leaves long silences between cues, and cross-fades when the land swings the other way. The **sting** plays once when a drought breaks. MP3 is preferred because every browser plays it. Master to about −23 LUFS integrated; the Music slider sits under the ambience. Credit each cue in `assets/audio/CREDITS.txt`.
+
+| Key | File (assets/…) | Format | Priority | Shows in | Brief |
+|---|---|---|---|---|---|
+| `music:empty-country` | `audio/music/empty-country.mp3` | MP3 (OGG accepted), 44.1 kHz | P2 strong | Music (dry family) | Empty Country: desolate outback drone, slide guitar, low didgeridoo texture. |
+| `music:first-rain` | `audio/music/first-rain.mp3` | MP3 (OGG accepted), 44.1 kHz | P2 strong | Music (sting family) | First Rain: one-shot release when a drought breaks. |
+| `music:long-paddock` | `audio/music/long-paddock.mp3` | MP3 (OGG accepted), 44.1 kHz | P2 strong | Music (dry family) | Long Paddock: dobro slide and baritone guitar, the edge between farm and outback. |
+| `music:seasons` | `audio/music/seasons.mp3` | MP3 (OGG accepted), 44.1 kHz | P2 strong | Music (wet family) | Paddock Seasons: gentle pastoral loop for green, settled years. |
+| `music:title` | `audio/music/title.mp3` | MP3 (OGG accepted), 44.1 kHz | P2 strong | Music (wet family) | Title theme: fingerpicked guitar, cello, sparse piano. Opens the first season. |
+
 ## Icons
 
 The interface uses a hand-drawn line icon set built into the code (stroke 1.4 px on a 24 px grid). Replacement icons are optional. If supplied, deliver SVG with a single stroke colour of `currentColor`, 24 × 24, to `assets/icons/` named after the record: paddocks, flock, weather, markets, finance, insurance, ledger, people, business, homestead, news, almanac.
@@ -300,59 +312,64 @@ Every file the game will look for, one line each, for checking off a delivery. T
 | 64 | `audio/sheep-distant.ogg` | audio |  | P2 strong | Merino flock, distant, loop |
 | 65 | `audio/thunder.ogg` | audio |  | P2 strong | Distant thunder rolls, 3 to 5 one-shots |
 | 66 | `audio/windmill.ogg` | audio |  | P2 strong | Windmill creak and pump rod, loop |
-| 67 | `branding/almanac-cover.webp` | 1600 × 2200 | 8:11 | P3 nice to have | Cover of The Farmer's Almanac: cloth-bound book, embossed wheat sheaf. |
-| 68 | `branding/ending-receivership.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Clearing sale: machinery in rows, a crowd, an auctioneer. |
-| 69 | `branding/ending-sold.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Corporate signboard at the farm gate after a sale. |
-| 70 | `characters/expressions/craig-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Craig, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 71 | `characters/expressions/craig-serious.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Craig, serious expression. Same framing, wardrobe and light as the base portrait. |
-| 72 | `characters/expressions/diane-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| 73 | `characters/expressions/diane-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 74 | `characters/expressions/diane-stern.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, stern expression. Same framing, wardrobe and light as the base portrait. |
-| 75 | `characters/expressions/fiona-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Fiona, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 76 | `characters/expressions/fiona-serious.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Fiona, serious expression. Same framing, wardrobe and light as the base portrait. |
-| 77 | `characters/expressions/gus-angry.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, angry expression. Same framing, wardrobe and light as the base portrait. |
-| 78 | `characters/expressions/gus-friendly.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, friendly expression. Same framing, wardrobe and light as the base portrait. |
-| 79 | `characters/expressions/leanne-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| 80 | `characters/expressions/leanne-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 81 | `characters/expressions/marg-smiling.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, smiling expression. Same framing, wardrobe and light as the base portrait. |
-| 82 | `characters/expressions/marg-thoughtful.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, thoughtful expression. Same framing, wardrobe and light as the base portrait. |
-| 83 | `characters/expressions/mel-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| 84 | `characters/expressions/mel-excited.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, excited expression. Same framing, wardrobe and light as the base portrait. |
-| 85 | `characters/expressions/ray-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 86 | `characters/expressions/ray-weary.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, weary expression. Same framing, wardrobe and light as the base portrait. |
-| 87 | `characters/expressions/sunil-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, concerned expression. Same framing, wardrobe and light as the base portrait. |
-| 88 | `characters/expressions/sunil-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 89 | `characters/expressions/tom-hurt.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, hurt expression. Same framing, wardrobe and light as the base portrait. |
-| 90 | `characters/expressions/tom-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, pleased expression. Same framing, wardrobe and light as the base portrait. |
-| 91 | `characters/expressions/tom-tired.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, tired expression. Same framing, wardrobe and light as the base portrait. |
-| 92 | `characters/expressions/tom-worried.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, worried expression. Same framing, wardrobe and light as the base portrait. |
-| 93 | `environments/boundary-fence.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Boundary fence between two farms, strainer post, gate. |
-| 94 | `environments/ridge.webp` | 2400 × 1350 | 16:9 | P3 nice to have | The timbered ridge above the farm, seen across paddocks. |
-| 95 | `environments/wool-store.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wool store: bales stacked high, a broker sampling. |
-| 96 | `events/bankreview.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Same bank office, a review meeting in progress: papers spread, ledger and calculator. |
-| 97 | `events/carbon.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Soil core samples laid out on a ute tray in a pasture paddock. |
-| 98 | `events/corridor.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Grain terminal and ships at anchor, overcast. |
-| 99 | `events/fixrate.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Bank office detail: rate sheet, pen, coffee cup. |
-| 100 | `events/fxslump.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Exchange rate board, AUD falling. |
-| 101 | `events/incentive.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Farm shop back office: Mel with a sales sheet. |
-| 102 | `events/investor.webp` | 2400 × 1350 | 16:9 | P3 nice to have | City office looking down on Sydney Harbour, a farm brochure on the table. |
-| 103 | `events/lambdeal.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Lamb carcasses in a chiller, a contract on a clipboard. |
-| 104 | `events/oil.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Diesel bowser at the farm, a fuel docket. |
-| 105 | `events/outlook.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Bureau of Meteorology style rainfall outlook map printed on paper. Do not copy the real Bureau branding. |
-| 106 | `events/pricewar.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Supermarket shelf of 99c plain flour. |
-| 107 | `events/recession.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Quiet country main street, closed shopfront. |
-| 108 | `events/rival.webp` | 2400 × 1350 | 16:9 | P3 nice to have | A cheap roadside store with plain-bag flour stacked high. |
-| 109 | `events/strike.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Export terminal at a standstill, ship queue offshore. |
-| 110 | `events/takeover.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Corporate letter on a kitchen table, the farm visible through a screen door. |
-| 111 | `events/tariff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Barley stockpile under tarps at a receival site. |
-| 112 | `events/trader.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Grain trader at a laptop in a ute cab, silo bags behind. |
-| 113 | `events/writeoff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Accountant's office: tax return, depreciation schedule, budget papers. |
-| 114 | `seasons/autumn-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Autumn after big rain: puddles in the track, full dam, heavy cloud. |
-| 115 | `seasons/spring-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Spring after big rain: puddles in the track, full dam, heavy cloud. |
-| 116 | `seasons/summer-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Summer after big rain: puddles in the track, full dam, heavy cloud. |
-| 117 | `seasons/winter-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Winter after big rain: puddles in the track, full dam, heavy cloud. |
-| 118 | `textures/ledger.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Ledger paper with ruled columns, tileable. Low contrast so text stays readable. |
-| 119 | `textures/manila.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Manila folder card, tileable. Low contrast so text stays readable. |
-| 120 | `textures/newsprint.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Newsprint, tileable. Low contrast so text stays readable. |
-| 121 | `textures/paper.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Aged parchment, tileable. Low contrast so text stays readable. |
-| 122 | `textures/survey.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Survey map paper with faint grid, tileable. Low contrast so text stays readable. |
+| 67 | `audio/music/empty-country.mp3` | music |  | P2 strong | Empty Country: desolate outback drone, slide guitar, low didgeridoo texture. |
+| 68 | `audio/music/first-rain.mp3` | music |  | P2 strong | First Rain: one-shot release when a drought breaks. |
+| 69 | `audio/music/long-paddock.mp3` | music |  | P2 strong | Long Paddock: dobro slide and baritone guitar, the edge between farm and outback. |
+| 70 | `audio/music/seasons.mp3` | music |  | P2 strong | Paddock Seasons: gentle pastoral loop for green, settled years. |
+| 71 | `audio/music/title.mp3` | music |  | P2 strong | Title theme: fingerpicked guitar, cello, sparse piano. Opens the first season. |
+| 72 | `branding/almanac-cover.webp` | 1600 × 2200 | 8:11 | P3 nice to have | Cover of The Farmer's Almanac: cloth-bound book, embossed wheat sheaf. |
+| 73 | `branding/ending-receivership.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Clearing sale: machinery in rows, a crowd, an auctioneer. |
+| 74 | `branding/ending-sold.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Corporate signboard at the farm gate after a sale. |
+| 75 | `characters/expressions/craig-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Craig, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 76 | `characters/expressions/craig-serious.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Craig, serious expression. Same framing, wardrobe and light as the base portrait. |
+| 77 | `characters/expressions/diane-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, concerned expression. Same framing, wardrobe and light as the base portrait. |
+| 78 | `characters/expressions/diane-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 79 | `characters/expressions/diane-stern.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, stern expression. Same framing, wardrobe and light as the base portrait. |
+| 80 | `characters/expressions/fiona-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Fiona, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 81 | `characters/expressions/fiona-serious.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Fiona, serious expression. Same framing, wardrobe and light as the base portrait. |
+| 82 | `characters/expressions/gus-angry.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, angry expression. Same framing, wardrobe and light as the base portrait. |
+| 83 | `characters/expressions/gus-friendly.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, friendly expression. Same framing, wardrobe and light as the base portrait. |
+| 84 | `characters/expressions/leanne-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, concerned expression. Same framing, wardrobe and light as the base portrait. |
+| 85 | `characters/expressions/leanne-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 86 | `characters/expressions/marg-smiling.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, smiling expression. Same framing, wardrobe and light as the base portrait. |
+| 87 | `characters/expressions/marg-thoughtful.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, thoughtful expression. Same framing, wardrobe and light as the base portrait. |
+| 88 | `characters/expressions/mel-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, concerned expression. Same framing, wardrobe and light as the base portrait. |
+| 89 | `characters/expressions/mel-excited.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, excited expression. Same framing, wardrobe and light as the base portrait. |
+| 90 | `characters/expressions/ray-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 91 | `characters/expressions/ray-weary.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, weary expression. Same framing, wardrobe and light as the base portrait. |
+| 92 | `characters/expressions/sunil-concerned.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, concerned expression. Same framing, wardrobe and light as the base portrait. |
+| 93 | `characters/expressions/sunil-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 94 | `characters/expressions/tom-hurt.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, hurt expression. Same framing, wardrobe and light as the base portrait. |
+| 95 | `characters/expressions/tom-pleased.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, pleased expression. Same framing, wardrobe and light as the base portrait. |
+| 96 | `characters/expressions/tom-tired.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, tired expression. Same framing, wardrobe and light as the base portrait. |
+| 97 | `characters/expressions/tom-worried.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, worried expression. Same framing, wardrobe and light as the base portrait. |
+| 98 | `environments/boundary-fence.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Boundary fence between two farms, strainer post, gate. |
+| 99 | `environments/ridge.webp` | 2400 × 1350 | 16:9 | P3 nice to have | The timbered ridge above the farm, seen across paddocks. |
+| 100 | `environments/wool-store.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Wool store: bales stacked high, a broker sampling. |
+| 101 | `events/bankreview.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Same bank office, a review meeting in progress: papers spread, ledger and calculator. |
+| 102 | `events/carbon.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Soil core samples laid out on a ute tray in a pasture paddock. |
+| 103 | `events/corridor.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Grain terminal and ships at anchor, overcast. |
+| 104 | `events/fixrate.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Bank office detail: rate sheet, pen, coffee cup. |
+| 105 | `events/fxslump.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Exchange rate board, AUD falling. |
+| 106 | `events/incentive.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Farm shop back office: Mel with a sales sheet. |
+| 107 | `events/investor.webp` | 2400 × 1350 | 16:9 | P3 nice to have | City office looking down on Sydney Harbour, a farm brochure on the table. |
+| 108 | `events/lambdeal.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Lamb carcasses in a chiller, a contract on a clipboard. |
+| 109 | `events/oil.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Diesel bowser at the farm, a fuel docket. |
+| 110 | `events/outlook.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Bureau of Meteorology style rainfall outlook map printed on paper. Do not copy the real Bureau branding. |
+| 111 | `events/pricewar.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Supermarket shelf of 99c plain flour. |
+| 112 | `events/recession.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Quiet country main street, closed shopfront. |
+| 113 | `events/rival.webp` | 2400 × 1350 | 16:9 | P3 nice to have | A cheap roadside store with plain-bag flour stacked high. |
+| 114 | `events/strike.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Export terminal at a standstill, ship queue offshore. |
+| 115 | `events/takeover.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Corporate letter on a kitchen table, the farm visible through a screen door. |
+| 116 | `events/tariff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Barley stockpile under tarps at a receival site. |
+| 117 | `events/trader.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Grain trader at a laptop in a ute cab, silo bags behind. |
+| 118 | `events/writeoff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Accountant's office: tax return, depreciation schedule, budget papers. |
+| 119 | `seasons/autumn-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Autumn after big rain: puddles in the track, full dam, heavy cloud. |
+| 120 | `seasons/spring-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Spring after big rain: puddles in the track, full dam, heavy cloud. |
+| 121 | `seasons/summer-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Summer after big rain: puddles in the track, full dam, heavy cloud. |
+| 122 | `seasons/winter-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Winter after big rain: puddles in the track, full dam, heavy cloud. |
+| 123 | `textures/ledger.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Ledger paper with ruled columns, tileable. Low contrast so text stays readable. |
+| 124 | `textures/manila.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Manila folder card, tileable. Low contrast so text stays readable. |
+| 125 | `textures/newsprint.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Newsprint, tileable. Low contrast so text stays readable. |
+| 126 | `textures/paper.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Aged parchment, tileable. Low contrast so text stays readable. |
+| 127 | `textures/survey.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Survey map paper with faint grid, tileable. Low contrast so text stays readable. |
