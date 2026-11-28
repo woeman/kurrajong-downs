@@ -42,3 +42,21 @@ export function announce(S, m, arid) {
   if (typeof window !== 'undefined') window.__kdCountry = detail;
   return detail;
 }
+
+// The month's weather mood, for the look and sound of the place: a dust storm, storm light, heat haze, and how
+// hard the wind blows. Read from the rainfall record, the edge country's dryness and the month. Whether a dry
+// month brings a dust storm is a hash of the game's seed and month, not a random draw, so it is the same every
+// time the month is shown and never touches the game's random numbers.
+const hash01 = (a, b) => { let h = Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((b | 0) + 0x7f4a7c15, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
+export function weatherOf(S, m, arid) {
+  const rain = (S.climate && S.climate.rain) || [], pm = (m + 11) % 12;
+  const last = rain.length ? rain[rain.length - 1] : RAIN_MEAN[pm], ratio = last / Math.max(1, RAIN_MEAN[pm]);
+  const warm = [9, 10, 11, 0, 1, 2].includes(m), summer = [11, 0, 1].includes(m) ? 1 : [10, 2].includes(m) ? 0.65 : 0;
+  const drought = !!(S.mods && S.mods.drought > S.t);
+  const chance = smoothstep(0.52, 0.85, arid) * (ratio < 0.6 ? 1 : 0.15) * (warm ? 1 : 0.45) * 0.62 + (drought && ratio < 0.8 ? 0.12 : 0);
+  const dust = S.t > 0 && hash01(S.seed, S.t) < chance ? 0.55 + 0.45 * smoothstep(0.6, 0.95, arid) : 0;
+  const storm = !dust && warm && ratio > 1.5 ? clamp(0.45 + (ratio - 1.5) * 0.5) : 0;
+  const heat = clamp(summer * (0.2 + 0.95 * arid) * (storm ? 0.25 : 1) * (dust ? 0.4 : 1));
+  const wind = clamp(Math.max(dust ? 0.82 + 0.18 * dust : 0, storm ? 0.72 : 0, 0.28 + 0.4 * arid * (warm ? 1 : 0.6)));
+  return { dust, storm, heat, wind, kind: dust ? 'dust' : storm ? 'storm' : heat > 0.55 ? 'heat' : 'calm' };
+}

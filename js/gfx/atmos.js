@@ -67,8 +67,9 @@ export const AtmosMethods = {
     const ease = (k, to, rate) => k + (to - k) * Math.min(1, dt * rate);
     A.fire = ease(A.fire, sc === 'fire' ? 1 : st.burntFresh ? 0.18 : 0, 0.9);
     A.flood = ease(A.flood, sc === 'flood' ? 1 : 0, 0.7);
-    A.dust = ease(A.dust, (st.drought ? 0.9 : 0) + this.dryness * 0.5 + (sc === 'drought' ? 0.6 : 0), 0.6);
-    A.devil = ease(A.devil, (st.drought || this.dryness > 0.45) && st.summer && day > 0.5 ? 1 : 0, 0.5);
+    const ds = this.wxA ? this.wxA.dust : 0, heat = this.wxA ? this.wxA.heat : 0;
+    A.dust = ease(A.dust, (st.drought ? 0.9 : 0) + this.dryness * 0.5 + (sc === 'drought' ? 0.6 : 0) + ds * 1.6, 0.6);
+    A.devil = ease(A.devil, (st.drought || this.dryness > 0.45 || heat > 0.55) && (st.summer || heat > 0.4) && day > 0.5 && ds < 0.3 ? 1 : 0, 0.5);
     A.mist = ease(A.mist, st.winter && (h < 10.5 || h > 21) ? 1 : this.rain > 0.4 ? 0.45 : 0, 0.5);
     const scale = this.pointScale(), sun = 0.25 + 0.75 * day;
     for (const p of [this.smoke, this.ember, this.haze, this.devil, this.mist]) p.material.uniforms.uScale.value = scale;
@@ -95,8 +96,9 @@ export const AtmosMethods = {
     // Dust haze
     this.haze.visible = A.dust > 0.05;
     if (this.haze.visible) {
-      const pa = this.haze.geometry.attributes, w = 6 + 6 * this.U.wind.value;
-      this.hazeP.forEach((q, i) => { q.x += dt * w * q.v; if (q.x > 320) q.x -= 640; const y = heightAt(q.x, q.z) + q.y; pa.position.setXYZ(i, q.x, y, q.z); pa.aSize.setX(i, q.s); pa.aAlpha.setX(i, A.dust * (0.5 + 0.5 * Math.sin(T * 0.2 + q.t * 9))); pa.aTint.setX(i, q.t); });
+      const pa = this.haze.geometry.attributes, w = (6 + 6 * this.U.wind.value) * (1 + ds * 5), lift = 1 + ds * 2.5, grow = 1 + ds * 0.9;
+      this.haze.material.uniforms.uOp.value = 0.22 + ds * 0.38;
+      this.hazeP.forEach((q, i) => { q.x += dt * w * q.v; if (q.x > 320) q.x -= 640; const y = heightAt(q.x, q.z) + q.y * lift; pa.position.setXYZ(i, q.x, y, q.z); pa.aSize.setX(i, q.s * grow); pa.aAlpha.setX(i, Math.min(1.6, A.dust) * (0.5 + 0.5 * Math.sin(T * 0.2 + q.t * 9))); pa.aTint.setX(i, q.t); });
       pa.position.needsUpdate = pa.aSize.needsUpdate = pa.aAlpha.needsUpdate = pa.aTint.needsUpdate = true;
       this.haze.material.uniforms.uLight.value = 0.35 + 0.75 * sun;
     }
@@ -119,8 +121,9 @@ export const AtmosMethods = {
     // The grade: heat shimmer at summer midday, a lifted, cooler image in mist, warm haze in dust, orange cast under smoke.
     if (this.grade) {
       const G = this.grade.uniforms, noon = smooth(10, 13, h) * (1 - smooth(15.5, 18, h));
-      G.uHeat.value = ease(G.uHeat.value, st.summer && !this.rain ? (0.4 + this.dryness) * noon : 0, 0.5);
-      G.uMist.value = A.mist * 0.6; G.uDust.value = Math.min(1, A.dust * 0.7); G.uSmoke.value = A.fire * (sc === 'fire' ? 1 : 0.3); G.uTime.value = T;
+      const noon2 = smooth(9.5, 12.5, h) * (1 - smooth(16, 18.5, h));
+      G.uHeat.value = ease(G.uHeat.value, this.rain > 0.05 ? 0 : Math.max(st.summer ? (0.4 + this.dryness) * noon : 0, heat * 1.7 * noon2), 0.5);
+      G.uMist.value = A.mist * 0.6; G.uDust.value = Math.min(1, A.dust * 0.7 + ds * 0.5); G.uSmoke.value = A.fire * (sc === 'fire' ? 1 : 0.3); G.uTime.value = T;
     }
   },
 

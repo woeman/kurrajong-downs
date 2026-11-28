@@ -86,6 +86,20 @@ body.observing #grade { opacity: 0.35; }
 .date .sky svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.5; }
 #hudR { display: flex; gap: 8px; align-items: flex-start; }
 
+/* The goal strip: what to do now, and a way to ask. */
+#goal { margin-top: 12px; width: 410px; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 10px; border-color: rgba(197, 166, 107, 0.42); }
+#goal.new { animation: rise 0.35s var(--ease); }
+#goal .g-k { flex: none; font: 650 0.62rem var(--f-sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--wheat-ink); background: var(--c-wheat); border-radius: 2px; padding: 3px 7px 2px; }
+#goal .g-k.due { background: var(--c-earth); color: #f6ead4; }
+#goal .g-k.task, #goal .g-k.finish { background: transparent; color: var(--c-wheat); border: 1px solid rgba(197, 166, 107, 0.5); }
+#goal .g-t { flex: 1; min-width: 0; border: 0; background: none; padding: 2px 0; text-align: left; color: var(--i-ink); font: 600 0.98rem/1.3 var(--f-serif); cursor: pointer; }
+#goal .g-t:hover { text-decoration: underline; text-decoration-color: rgba(197, 166, 107, 0.6); text-underline-offset: 3px; }
+#goal .g-h { flex: none; border: 1px solid var(--i-line2); background: var(--i-raise); color: var(--i-ink); border-radius: var(--r); padding: 5px 10px 4px; font: 600 0.72rem var(--f-sans); letter-spacing: 0.06em; cursor: pointer; }
+#goal .g-h:hover { border-color: var(--c-wheat); }
+body.goal-finish #advance { box-shadow: var(--shadow), 0 0 0 0 rgba(197, 166, 107, 0.5); animation: breathe 3.2s ease-in-out infinite; }
+#advance.nudge { animation: nudge 0.9s var(--ease) 2 !important; }
+@keyframes breathe { 0%, 100% { box-shadow: var(--shadow), 0 0 0 0 rgba(197, 166, 107, 0); } 50% { box-shadow: var(--shadow), 0 0 0 6px rgba(197, 166, 107, 0.22); } }
+@keyframes nudge { 0%, 100% { transform: none; } 30% { transform: translateY(-5px); } 60% { transform: translateY(1px); } }
 #todo { margin-top: 12px; width: 410px; max-width: calc(100vw - 32px); padding: 2px 6px 6px; max-height: calc(100dvh - 340px); overflow-y: auto; scrollbar-width: thin; }
 .todo-h { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 9px 8px 7px; text-align: left; border-radius: var(--r); }
 .todo-h b { font: 600 0.74rem var(--f-sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--i-muted); }
@@ -512,7 +526,7 @@ table.fin tr.gt td { font: 600 1rem var(--f-serif); border-bottom: 3px double va
 /* ==========================================================================
    OBSERVATION MODE
    ========================================================================== */
-body.observing #hud, body.observing #dock, body.observing #advance, body.observing #ticker, body.observing #labels, body.observing #drawer, body.observing #observeBtn, body.observing #coach, body.observing #spot { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.6s; }
+body.observing #hud, body.observing #dock, body.observing #advance, body.observing #ticker, body.observing #labels, body.observing #drawer, body.observing #observeBtn, body.observing #coach, body.observing #goal, body.observing #spot { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.6s; }
 #hud, #dock, #advance, #ticker, #labels, #observeBtn { transition: opacity 0.5s; }
 #observe { position: fixed; z-index: 20; left: 50%; bottom: calc(22px + var(--safe-b)); transform: translateX(-50%); display: flex; align-items: center; gap: 0; padding: 4px; transition: opacity 0.8s; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; }
 #observe.idle { opacity: 0; } #observe.idle:hover, #observe:focus-within { opacity: 1; }
@@ -537,6 +551,7 @@ body.observing #hud, body.observing #dock, body.observing #advance, body.observi
   #hudR { width: 100%; } .gauges { flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
   .gauge { padding: 3px 9px; } .gauge .v { font-size: 1.05rem; } .gauge .l { font-size: 0.6rem; }
   #todo { width: auto; max-height: 40dvh; }
+  #goal { width: auto; margin-top: 8px; padding: 6px 7px 6px 8px; } #goal .g-t { font-size: 0.9rem; }
   #dock { left: 8px; right: 8px; bottom: calc(8px + var(--safe-b)); overflow-x: auto; scrollbar-width: none; }
   #dock button { min-width: 56px; padding: 6px 8px 5px; }
   #advance { right: 8px; bottom: calc(82px + var(--safe-b)); min-width: 0; padding: 8px 15px 7px; }
@@ -588,7 +603,7 @@ body.high-contrast { --i-bg: rgba(20, 22, 19, 0.97); --i-muted: #CFC5AD; --i-fai
 .portrait .drawn { position: absolute; inset: 0; }
 .portrait .drawn svg { width: 100%; height: 100%; display: block; }
 
-body.encountering #hud, body.encountering #dock, body.encountering #advance, body.encountering #ticker, body.encountering #labels, body.encountering #observeBtn, body.encountering #coach { opacity: 0; pointer-events: none; }
+body.encountering #hud, body.encountering #dock, body.encountering #advance, body.encountering #ticker, body.encountering #labels, body.encountering #observeBtn, body.encountering #coach, body.encountering #goal { opacity: 0; pointer-events: none; }
 /* Monogram plates scale with their frame. */
 .portrait { container-type: inline-size; }
 .portrait .mono b { font-size: 30cqw; }
@@ -633,7 +648,7 @@ body.story #dock button[data-id="district"] { display: inline-flex; }
 #encounter .talk .line b, #walkCard .line b { font: 700 0.72rem/1 var(--f-ui, sans-serif); letter-spacing: 0.08em; text-transform: uppercase; color: var(--p-ink3); margin-right: 6px; }
 .list .item.person ul.mem { margin: 4px 0 0; padding-left: 16px; font-size: 0.88rem; color: var(--p-ink2); }
 /* Walks: the farm interface steps aside and a caption card shows what is seen and said. */
-body.walking #hud, body.walking #dock, body.walking #advance, body.walking #ticker, body.walking #labels, body.walking #drawer, body.walking #observeBtn, body.walking #coach, body.walking #spot { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.6s; }
+body.walking #hud, body.walking #dock, body.walking #advance, body.walking #ticker, body.walking #labels, body.walking #drawer, body.walking #observeBtn, body.walking #coach, body.walking #goal, body.walking #spot { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.6s; }
 body.walking #scene { cursor: grab; }
 #walkCard { position: fixed; left: 50%; bottom: calc(22px + var(--safe-b, 0px)); transform: translate(-50%, 16px); width: min(560px, calc(100vw - 32px)); padding: 16px 20px 14px; z-index: 40; opacity: 0; pointer-events: none; transition: opacity 0.5s, transform 0.5s; background: var(--p-bg); color: var(--p-ink); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
 #walkCard.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }

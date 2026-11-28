@@ -3,9 +3,10 @@ import { World } from './world.js';
 import { Game } from './sim.js';
 import { UI } from './ui.js';
 import { SEASON, RAIN_MEAN } from './data.js';
-import { aridityOf, announce } from './country.js';
+import { aridityOf, announce, weatherOf } from './country.js';
 import { Sound } from './audio.js';
 import { Coach } from './tutorial.js';
+import { Guide } from './guide.js';
 import { Observer } from './observe.js';
 import { settings, apply as applySettings, settingsHtml } from './settings.js';
 import { sheet, almanacHtml, newEnterpriseHtml } from './title.js';
@@ -45,17 +46,19 @@ let titleOpen = true, saveTimer = null;
 const save = () => { if (!titleOpen) store.set(KEY, JSON.stringify(game.S)); };
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
 
-function applySeason(g) {
+function applySeason(g, now = false) {
   const m = g.moy(), base = [0.22, 0.18, 0.25, 0.35, 0.48, 0.62, 0.72, 0.82, 0.88, 0.74, 0.5, 0.3][m];
   const r = g.S.climate.rain, r3 = r.slice(-3).reduce((a, b) => a + b, 0), m3 = [1, 2, 3].reduce((s, i) => s + RAIN_MEAN[(m - i + 12) % 12], 0);
   const ratio = r3 / m3, last = (r[r.length - 1] ?? RAIN_MEAN[m]) / RAIN_MEAN[(m + 11) % 12];
   const green = Math.max(0.05, Math.min(1, base * (0.55 + 0.45 * Math.min(1.6, ratio))));
   const dryness = Math.max(0, Math.min(0.8, 1 - ratio)) * ([11, 0, 1, 2].includes(m) ? 1 : 0.6);
   const arid = aridityOf(g.S, m);
+  const wx = window.__kdWeather = weatherOf(g.S, m, arid);
   world.setAridity(arid);
+  world.setWeather(wx, now);
   world.setSeason(SEASON[m], green, dryness, Math.min(1, last / 1.6), m);
   world.sync(g);
-  sound.setScene({ month: m, dry: dryness, arid, drought: g.S.mods.drought > g.S.t, wind: last > 1.6 ? 0.9 : 0.4 + dryness * 0.4 });
+  sound.setScene({ month: m, dry: dryness, arid, drought: g.S.mods.drought > g.S.t, wind: Math.max(wx.wind, last > 1.6 ? 0.9 : 0.4 + dryness * 0.4), dust: wx.dust, storm: wx.storm, heat: wx.heat });
   announce(g.S, m, arid);
 }
 
@@ -105,6 +108,7 @@ const hooks = {
 const ui = new UI(game, world, hooks);
 ui.sound = sound;
 const coach = new Coach(ui, world); ui.coach = coach;
+const guide = new Guide(ui, coach); ui.guide = guide;
 const observer = new Observer(world, {
   canEnter: () => !titleOpen && !ui.busy && $('#modal').classList.contains('hidden') && !ui.encOpenNow(),
   onEnter: () => { ui.closeDrawer(); coach.hide?.(); sound.setFocus(true); },
@@ -112,7 +116,8 @@ const observer = new Observer(world, {
 });
 ui.observer = observer;
 world.onPick = id => { if (!titleOpen && !ui.busy && !observer.on && id) ui.selectPaddock(id); };
-world.onFrame = () => { ui.placeLabels(); sound.setTod(world.tod); };
+world.onFrame = () => { ui.placeLabels(); sound.setTod(world.tod); sound.setListener?.(world.camera.position.y - (world.controls.target.y || 0), !!world.walkState); };
+world.onFlash = d => sound.lightning?.(d);
 
 function setGameUI(show) {
   for (const id of ['#hud', '#dock', '#advance', '#ticker', '#observeBtn']) $(id).classList.toggle('hidden', !show);
@@ -123,7 +128,7 @@ function savedSummary() {
 }
 function showTitle() {
   titleOpen = true; ui.closeDrawer(); setGameUI(false); observer.exit(); castClassic(); ui.encClose?.(true);
-  game = Game.create(20270301, 'Kurrajong Downs'); ui.setGame(game); applySeason(game);
+  game = Game.create(20270301, 'Kurrajong Downs'); ui.setGame(game); applySeason(game, true);
   const sum = savedSummary();
   $('#contBtn').classList.toggle('hidden', !sum); $('#contSub').textContent = sum || '';
   $('#tName').textContent = 'Kurrajong Downs'; world.setSign('Kurrajong Downs');
@@ -141,7 +146,7 @@ function start(g, fresh) {
   ensureStory(g.S);
   game = g; titleOpen = false; world.orbit = false; world.setTime(16.2);
   $('#title').classList.add('hidden'); setGameUI(true);
-  ui.setGame(game); applySeason(game);
+  ui.setGame(game); applySeason(game, true);
   world.focusAnim = null; world.controls.target.set(0, 0, 10);
   world.camera.position.set(235, 140, 330);
   world.setSites?.(g.S.saga ? { trail: g.S.saga.trail === 'grant' ? 'blocked' : g.S.saga.trail, crossing: g.S.saga.crossing } : { trail: 'repaired', crossing: 'repaired' });
