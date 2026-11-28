@@ -8,7 +8,8 @@
 - **New setting:** a Music volume slider (default 50%). Zero turns music off. The Sound on/off switch silences music too.
 - Music streams through a media element, so the cues are never decoded whole into memory, and loose files also play when the page is opened from disk. MP3 for every browser; OGG is accepted too.
 - The simulation is untouched (`node tests/sim-regression.mjs --story` passes).
-- The single-file build embeds music like other sound (about 17 MB more); build with `--no-audio` to leave it out.
+- The single-file build embeds the music (96 kbps MP3, about 10 MB), so `dist/Kurrajong Downs.html` is now 13.8 MB, under the 16 MB limit for a hosted page. Build with `--no-audio` to leave sound out.
+- `window.__kdSound` in the browser console gives access to the sound and music for checking.
 
 ## Artwork loading fix (28 November 2026)
 

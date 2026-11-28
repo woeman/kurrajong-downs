@@ -34,6 +34,7 @@ Art.applyTextures();
 
 let game = Game.create(20270301, 'Kurrajong Downs');
 const sound = new Sound(); const SKEY = 'kurrajong-sound';
+window.__kdSound = sound; // for checking sound and music from the browser console
 const wantSound = () => store.get(SKEY) !== 'off';
 sound.setVolumes(settings.all());
 settings.on(() => sound.setVolumes(settings.all()));
