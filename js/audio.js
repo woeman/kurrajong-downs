@@ -1,13 +1,15 @@
 // The soundscape: layered, quiet and mostly outdoors. Three buses (ambience, effects, interface) under
 // a master, each with its own volume. Every layer is synthesised, so the game has sound out of the box;
 // a recording in assets/audio (see ART_ASSET_SPEC.md) replaces the matching layer when it is installed.
-// No music: the land is the score.
+// Music is sparse and lives in music.js: scored cues that follow the land, with long silences between.
 import * as Art from './assets.js';
+import { Music } from './music.js';
 
 const R = Math.random;
 export class Sound {
-  constructor() { this.on = false; this.ctx = null; this.vol = { master: 0.8, ambience: 0.8, effects: 0.8, ui: 0.6 }; this.scene = { month: 2, dry: 0, drought: false, wind: 0.4 }; this.tod = 16; this.focus = false; this.loops = {}; }
+  constructor() { this.on = false; this.ctx = null; this.vol = { master: 0.8, ambience: 0.8, effects: 0.8, ui: 0.6, music: 0.5 }; this.music = new Music(); this.scene = { month: 2, dry: 0, drought: false, wind: 0.4 }; this.tod = 16; this.focus = false; this.loops = {}; }
   start() {
+    this.music.start();
     if (this.ctx) { this.ctx.resume(); this.on = true; this.master.gain.setTargetAtTime(this.vol.master * 0.7, this.ctx.currentTime, 0.4); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC(); this.on = true;
@@ -57,11 +59,12 @@ export class Sound {
   playBuf(k, bus, gain = 0.6, pan = 0) { const b = this.loops[k]; if (!(b instanceof AudioBuffer)) return false; const s = this.src(b, false), g = this.ctx.createGain(); g.gain.value = gain; let n = s.connect(g); if (this.ctx.createStereoPanner) { const p = this.ctx.createStereoPanner(); p.pan.value = pan; n = n.connect(p); } n.connect(bus); s.start(); return true; }
 
   applyVol() { if (!this.ctx) return; const t = this.ctx.currentTime, v = this.vol; this.amb.gain.setTargetAtTime(v.ambience * (this.focus ? 1.15 : 1), t, 0.3); this.fx.gain.setTargetAtTime(v.effects, t, 0.3); this.uiBus.gain.setTargetAtTime(v.ui * (this.focus ? 0.2 : 1), t, 0.3); if (this.on) this.master.gain.setTargetAtTime(v.master * 0.7, t, 0.3); }
-  setVolumes(o) { for (const k of ['master', 'ambience', 'effects', 'ui']) if (o[k] !== undefined) this.vol[k] = o[k]; this.applyVol(); }
-  setFocus(f) { this.focus = f; this.applyVol(); }
-  setScene(s) { Object.assign(this.scene, s); this.setWind(this.scene.wind); }
+  applyMusic() { this.music.setVolumes(this.vol.master, this.vol.music); }
+  setVolumes(o) { for (const k of ['master', 'ambience', 'effects', 'ui', 'music']) if (o[k] !== undefined) this.vol[k] = o[k]; this.applyVol(); this.applyMusic(); }
+  setFocus(f) { this.focus = f; this.applyVol(); this.music.setFocus(f); }
+  setScene(s) { Object.assign(this.scene, s); this.setWind(this.scene.wind); this.music.setScene(this.scene); }
   setTod(tod) { this.tod = ((tod % 24) + 24) % 24; }
-  stop() { if (!this.ctx) return; this.on = false; this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.3); }
+  stop() { this.music.stop(); if (!this.ctx) return; this.on = false; this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.3); }
   toggle() { this.on ? this.stop() : this.start(); return this.on; }
   setRain(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.rainGain.gain.setTargetAtTime(0.2 * k, t, 0.4); this.rumbleGain.gain.setTargetAtTime(0.12 * k, t, 0.6); this.rainK = k; }
   setWind(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.windGain.gain.setTargetAtTime(0.1 + 0.15 * k, t, 0.8); }
@@ -156,7 +159,7 @@ export class Sound {
     else if (kind === 'minor') this.paper(1);
     else if (kind === 'paper') this.paper(1.2);
     else if (kind === 'radio') this.radio();
-    else if (kind === 'rainbreak') { this.thunder(1); setTimeout(() => { this.setRain(0.9); setTimeout(() => this.setRain(0.4), 6000); }, 900); }
+    else if (kind === 'rainbreak') { this.music.rainBreak(); this.thunder(1); setTimeout(() => { this.setRain(0.9); setTimeout(() => this.setRain(0.4), 6000); }, 900); }
   }
   monthStart(R) { if (R.weather.storm || R.weather.hail) setTimeout(() => this.thunder(0.8), 1800); }
   titleAmbience(on) { /* audio needs a user gesture; ambience starts with the first farm */ }

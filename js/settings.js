@@ -1,6 +1,6 @@
 // Player settings: stored per browser, applied to the page, the sound and the scene.
 const KEY = 'kurrajong-settings';
-const DEF = { master: 0.8, ambience: 0.8, effects: 0.8, ui: 0.6, motion: 'system', cinematic: 'full', scale: 1, contrast: false };
+const DEF = { master: 0.8, music: 0.5, ambience: 0.8, effects: 0.8, ui: 0.6, motion: 'system', cinematic: 'full', scale: 1, contrast: false };
 let cur = { ...DEF };
 try { Object.assign(cur, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* defaults */ }
 try { const c = localStorage.getItem('kurrajong-cinematic'); if (c) cur.cinematic = c; } catch { /* defaults */ }
@@ -31,6 +31,6 @@ export function settingsHtml({ quality, soundOn }) {
     <div class="set-row"><div class="k"><b>Higher contrast</b><span>Darker panels and stronger secondary text.</span></div>${seg('contrast', [[false, 'Off'], [true, 'On']])}</div>
     <h3>Sound</h3>
     <div class="set-row"><div class="k"><b>Sound</b><span>Wind in the gums, birds, rain on the iron.</span></div><div class="seg"><button data-set="sound" data-v="on" aria-pressed="${soundOn}">On</button><button data-set="sound" data-v="off" aria-pressed="${!soundOn}">Off</button></div></div>
-    ${vol('master', 'Master volume', 'Everything at once')}${vol('ambience', 'Ambience', 'Wind, birds, sheep, rain, nights')}${vol('effects', 'Effects', 'Machinery, gates, thunder')}${vol('ui', 'Interface', 'Paper, clicks and stamps')}
+    ${vol('master', 'Master volume', 'Everything at once')}${vol('music', 'Music', 'Sparse scored cues. Set to zero for no music')}${vol('ambience', 'Ambience', 'Wind, birds, sheep, rain, nights')}${vol('effects', 'Effects', 'Machinery, gates, thunder')}${vol('ui', 'Interface', 'Paper, clicks and stamps')}
     <div class="btns" style="margin-top:18px"><button class="btn primary" data-set="close">Done</button></div>`;
 }

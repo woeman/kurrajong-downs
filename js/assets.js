@@ -127,6 +127,15 @@ const AUD = {
   'diesel-idle': 'Diesel engine idle, loop', 'night-crickets': 'Summer night insects and frogs, loop', windmill: 'Windmill creak and pump rod, loop', 'radio-static': 'AM radio tuning and static, short', 'cockatoos': 'Sulphur-crested cockatoos, distant, one-shots', 'kookaburra': 'Kookaburra at dawn, one-shot',
 };
 for (const [id, use] of Object.entries(AUD)) add(`audio:${id}`, `audio/${id}`, { pr: id === 'wind-gums' || id === 'rain-iron' || id === 'magpies' ? 1 : 2, use, where: 'Ambient sound layers (synthesised stand-ins until supplied)', audio: true });
+// Music: scored cues in two families that follow the land (see js/music.js). Streamed, never decoded whole.
+const MUS = {
+  title: ['Title theme: fingerpicked guitar, cello, sparse piano. Opens the first season.', 'wet'],
+  seasons: ['Paddock Seasons: gentle pastoral loop for green, settled years.', 'wet'],
+  'long-paddock': ['Long Paddock: dobro slide and baritone guitar, the edge between farm and outback.', 'dry'],
+  'empty-country': ['Empty Country: desolate outback drone, slide guitar, low didgeridoo texture.', 'dry'],
+  'first-rain': ['First Rain: one-shot release when a drought breaks.', 'sting'],
+};
+for (const [id, [use, family]] of Object.entries(MUS)) add(`music:${id}`, `audio/music/${id}`, { pr: 2, use, where: `Music (${family} family)`, audio: true, stream: true, family });
 export const MANIFEST = M;
 
 // ---------- Resolution ----------
@@ -181,6 +190,14 @@ async function resolveOne(key) {
 }
 // Resolve the first key in the chain that has a real file.
 export async function resolve(keys) { for (const k of [].concat(keys).filter(Boolean)) { const u = await resolveOne(k); if (u) return { key: k, url: u }; } return null; }
+// Music streams through a media element, so it needs a playable address rather than decoded bytes.
+// Unlike sound layers, loose music files also work when the page is opened straight from disk.
+export async function streamUrls(key) {
+  const e = M[key]; if (!e) return []; await ready;
+  const out = [];
+  for (const ext of ['mp3', 'ogg']) { const f = `${e.file}.${ext}`; if (f in EMBED) out.push(EMBED[f]); else if (installed.has(f) || probe) out.push(BASE + f); }
+  return out;
+}
 export function known(key) { return hit.get(key) || null; }
 
 // Build the fallback chain for common needs.
