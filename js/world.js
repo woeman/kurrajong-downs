@@ -11,8 +11,13 @@ import { terrainMesh, paddockMaterial, neighbourMaterial, waterMaterial, groundC
 import { BuildingMethods, mBox, gableRoof, hipRoof } from './gfx/buildings.js';
 import { FaunaMethods } from './gfx/fauna.js';
 import { AtmosMethods } from './gfx/atmos.js';
-import { PAD_GEO, CREEK, ROAD, creekWater, heightAt, lerp, smooth, distPoly, bilin, inAnyPad, nearRoad, inYard, inBuilding } from './gfx/layout.js';
+import { OutbackMethods } from './gfx/outback.js';
+import { SiteMethods } from './gfx/sites.js';
+import { WalkMethods } from './gfx/walk.js';
+import { PAD_GEO, CREEK, ROAD, outbackAt, creekWater, heightAt, lerp, smooth, distPoly, bilin, inAnyPad, nearRoad, inYard, inBuilding } from './gfx/layout.js';
 export { PAD_GEO, heightAt };
+// A stable 0..1 hash of a position, for thinning scenery without touching any random stream.
+const hash01 = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 const COS = Object.fromEntries(COSMETICS.filter(c => c.options).map(c => [c.id, c.options.map(o => [o[0], o[2], o[3]])]));
 
 // ---------- Crop geometries (base at y = 0, about 1 unit tall) ----------
@@ -101,7 +106,7 @@ export class World {
     ctl.zoomSpeed = 0.8; ctl.rotateSpeed = 0.55;
     this.U = { time: WU.uTime, wind: WU.uWind };
     this.clock = new THREE.Clock();
-    this.tod = 16.2; this.rain = 0; this.dryness = 0; this.green = 0.4; this.cloud = 0.2; this.season = 'Autumn';
+    this.tod = 16.2; this.rain = 0; this.dryness = 0; this.arid = 0.5; this.aridTarget = null; this.green = 0.4; this.cloud = 0.2; this.season = 'Autumn';
     this.jobs = []; this.pads = {}; this.sheep = []; this.focusAnim = null; this.onPick = null; this.onHover = null;
     this.mats = {};
     if (!low) { const pp = makeComposer(R, this.scene, this.camera); this.composer = pp.composer; this.bloom = pp.bloom; this.grade = pp.grade; }
@@ -110,7 +115,7 @@ export class World {
     step('lights', () => this.buildLights()); step('sky', () => this.buildSky()); step('terrain', () => this.buildTerrain()); step('water', () => this.buildWater()); step('roads', () => this.buildRoads());
     step('neighbours', () => this.buildNeighbours()); step('paddocks', () => this.buildPaddocks()); step('trees', () => this.buildTrees()); step('yard', () => this.buildYard()); step('fences', () => this.buildFences());
     step('animals', () => { this.buildSheep(); this.buildRoos(); this.buildVehicles(); this.buildWeather(); this.buildBirds(); }); step('cosmetics', () => this.buildCosmetics());
-    step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); }); step('atmos', () => this.buildAtmos());
+    step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); }); step('outback', () => this.buildOutback()); step('sites', () => this.buildSites()); step('atmos', () => this.buildAtmos());
     this.setTime(this.tod);
     this.bindPointer(canvas);
     this.resize();
@@ -221,6 +226,8 @@ export class World {
       // Keep clear of the farm itself and the creek's corridor.
       const pts = [...c, bilin(c, 0.5, 0.5), bilin(c, 0.5, 0), bilin(c, 0.5, 1), bilin(c, 0, 0.5), bilin(c, 1, 0.5)];
       if (pts.some(([x, z]) => (Math.abs(x) < 236 && z > -236 && z < 266) || distPoly(x, z, CREEK) < 26)) continue;
+      // Out in the edge country the paddock patchwork gives way to open saltbush plain.
+      const obn = outbackAt(cx, cz); if (obn > 0.55 || (obn > 0.15 && hash01(cx, cz) < obn * 1.4)) continue;
       const g = new THREE.PlaneGeometry(1, 1, 12, 12), p = g.attributes.position, uv = g.attributes.uv;
       for (let i = 0; i < p.count; i++) { const [x, z] = bilin(c, uv.getX(i), 1 - uv.getY(i)); p.setXYZ(i, x, heightAt(x, z) + 0.6, z); }
       g.computeVertexNormals();
@@ -248,7 +255,9 @@ export class World {
       summer: ['#c9ad6c', '#b89a62', '#9c7658', '#d1b77a', '#a8955f'], autumn: ['#b8a06a', '#9f7c5a', '#c2a374', '#a99a62', '#c2a66c'],
     };
     const key = [5, 6, 7].includes(month) ? 'winter' : [8, 9, 10].includes(month) ? 'spring' : [11, 0, 1].includes(month) ? 'summer' : 'autumn';
-    for (const n of this.neigh) { const c = pal[key][(n.kind + Math.floor(n.v * 3)) % 5]; n.m.material.color.set(c).multiplyScalar(0.9 + n.v * 0.16); }
+    const red = new THREE.Color('#a8744f'), dry = Math.max(0, this.arid - 0.3) * 0.7;
+    for (const n of this.neigh) { const c = pal[key][(n.kind + Math.floor(n.v * 3)) % 5]; n.m.material.color.set(c).lerp(red, dry * (0.6 + n.v * 0.4)).multiplyScalar(0.9 + n.v * 0.16); }
+    this._tintArgs = [month, green];
   }
   makeTexture(kind) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 1024; const x = cv.getContext('2d');
@@ -457,6 +466,8 @@ export class World {
       const wood = new THREE.InstancedMesh(g.wood, this.treeMat.wood, b.length); mats.forEach((mm, i) => wood.setMatrixAt(i, mm)); wood.castShadow = shadow; wood.receiveShadow = true; wood.computeBoundingSphere(); parent.add(wood);
       if (g.leaves) { const lv = new THREE.InstancedMesh(g.leaves, this.treeMat.leaves, b.length); mats.forEach((mm, i) => lv.setMatrixAt(i, mm)); lv.customDepthMaterial = this.treeMat.depth; lv.castShadow = shadow; lv.receiveShadow = true; lv.computeBoundingSphere(); parent.add(lv); }
     });
+    // Past the northern boundary the timber thins to scattered mulga (built with the rest of the edge country).
+    const kept = spots.filter(([x, z]) => { const ob = outbackAt(x, z); return !(ob > 0.25 && hash01(x * 1.7, z * 1.3) < ob * 0.9); }); spots.length = 0; spots.push(...kept);
     const isFar = ([x, z]) => Math.hypot(x, z - 10) > 400;
     placeAll(spots.filter(s => !isFar(s)), this.scene); placeAll(spots.filter(isFar), this.scene, far, false);
     this.treeCount = spots.length;
@@ -513,9 +524,10 @@ export class World {
     const dir = new THREE.Vector3(Math.cos(ang) * 0.95, el, -0.45).normalize();
     this.sun.position.copy(dir).multiplyScalar(700).add(this.controls.target); this.sun.target.position.copy(this.controls.target); this._sunAt = this.controls.target.clone();
     const day = smooth(-0.08, 0.25, el), gold = 1 - smooth(0.08, 0.5, el), dusk = smooth(-0.12, 0.02, el) * (1 - smooth(0.02, 0.18, el));
-    const wet = this.rain, haze = this.dryness, cover = Math.min(1, this.cloud * 0.75 + wet * 0.6); WU.uWet.value = wet;
+    const wet = this.rain, haze = this.dryness, ad = Math.max(0, this.arid - 0.5) * 2, aw = Math.max(0, 0.5 - this.arid) * 2;
+    const cover = Math.min(1, (this.cloud * 0.75 + wet * 0.6) * (1 - ad * 0.45) + aw * 0.12); WU.uWet.value = wet;
     const sunCol = new THREE.Color('#ffd7a3').lerp(new THREE.Color('#ff9348'), gold * 0.85).lerp(new THREE.Color('#fff3df'), smooth(0.4, 0.9, el));
-    this.sun.color.copy(sunCol); this.sun.intensity = day * (3.4 - gold * 0.8) * (1 - wet * 0.72) * (1 - cover * 0.22);
+    this.sun.color.copy(sunCol); this.sun.intensity = day * (3.4 - gold * 0.8) * (1 - wet * 0.72) * (1 - cover * 0.22) * (1 + ad * 0.12 - aw * 0.1);
     this.moon.intensity = (1 - day) * 0.38;
     this.moon.position.set(-260, 320, 180).add(this.controls.target); this.moon.target = this.sun.target;
     const skyTop = new THREE.Color('#3f5f84').lerp(new THREE.Color('#4a71a0'), smooth(0.1, 0.7, el));
@@ -526,14 +538,18 @@ export class World {
     const grey = new THREE.Color('#8d949a').multiplyScalar(0.35 + day * 0.65);
     skyTop.lerp(grey, wet * 0.85); skyHor.lerp(grey.clone().multiplyScalar(1.1), wet * 0.8);
     skyHor.lerp(new THREE.Color('#d2a676').multiplyScalar(0.4 + day * 0.6), haze * 0.45);
+    // The edge country: a hard blue sky over a bleached horizon in a dry run, a soft humid grey-green in a wet one.
+    skyTop.lerp(new THREE.Color('#2f5f9e').multiplyScalar(0.3 + day * 0.7), ad * 0.35 * day); skyHor.lerp(new THREE.Color('#eadcc4').multiplyScalar(0.35 + day * 0.65), ad * 0.4 * (1 - dusk));
+    skyTop.lerp(new THREE.Color('#7d8f9c').multiplyScalar(0.3 + day * 0.7), aw * 0.3); skyHor.lerp(new THREE.Color('#b9c6c3').multiplyScalar(0.35 + day * 0.65), aw * 0.3);
     const U = this.skyU;
     U.top.value.copy(skyTop); U.hor.value.copy(skyHor); U.sunDir.value.copy(dir); U.sunCol.value.copy(sunCol).multiplyScalar(day * (1 - wet)); U.glow.value = 0.6 + gold;
     U.cover.value = 0.18 + cover * 0.75; U.night.value = 1 - day;
     U.cloudLit.value.set('#fff6e8').lerp(new THREE.Color('#ffb27a'), gold * 0.7).lerp(new THREE.Color('#9aa0a8'), wet * 0.7).multiplyScalar(0.12 + day * 0.95);
     U.cloudDark.value.set('#9a9ca8').lerp(new THREE.Color('#7a6070'), gold * 0.5).lerp(new THREE.Color('#5a5f66'), wet * 0.8).multiplyScalar(0.1 + day * 0.8);
-    this.scene.fog.color.copy(skyHor).lerp(skyTop, 0.22 * day).lerp(new THREE.Color('#c4c6c4').multiplyScalar(0.2 + day * 0.8), 0.2); this.scene.fog.near = 600 - haze * 260 - wet * 300; this.scene.fog.far = 2300 - haze * 800 - wet * 1100;
-    this.hemi.color.copy(skyTop).lerp(new THREE.Color('#b9bcb8'), 0.6); this.hemi.groundColor.set('#7a6447').multiplyScalar(0.4 + day * 0.6);
-    this.hemi.intensity = 0.2 + day * 0.45;
+    this.scene.fog.color.copy(skyHor).lerp(skyTop, 0.22 * day).lerp(new THREE.Color('#c4c6c4').multiplyScalar(0.2 + day * 0.8), 0.2); this.scene.fog.near = 600 - haze * 260 - wet * 300 - aw * 60; this.scene.fog.far = 2300 - haze * 800 - wet * 1100 + ad * 300 - aw * 220;
+    this.scene.fog.color.lerp(new THREE.Color('#d9b48e').multiplyScalar(0.2 + day * 0.8), ad * 0.22).lerp(new THREE.Color('#b8c4bd').multiplyScalar(0.2 + day * 0.8), aw * 0.2);
+    this.hemi.color.copy(skyTop).lerp(new THREE.Color('#b9bcb8'), 0.6); this.hemi.groundColor.set('#7a6447').lerp(new THREE.Color('#8f5a3a'), ad * 0.6).multiplyScalar(0.4 + day * 0.6);
+    this.hemi.intensity = 0.2 + day * (0.45 + aw * 0.06);
     this.scene.environmentIntensity = 0.2 + day * 0.35;
     this.starU.op.value = (1 - smooth(-0.2, 0.05, el)) * (1 - wet) * (1 - cover * 0.6);
     const night = 1 - smooth(-0.1, 0.06, el);
@@ -541,19 +557,39 @@ export class World {
     this.waterMat.uniforms.uDay.value = this.waterMatRound.uniforms.uDay.value = 0.1 + 0.9 * day;
     this.windowMat.emissiveIntensity = night * 2.6; this.yardLight.intensity = night * 220;
     if (this.bulbMat) this.bulbMat.emissiveIntensity = 0.25 + night * 3.5;
-    this.renderer.toneMappingExposure = 1.0 + gold * 0.06 - wet * 0.1 + night * 0.3;
-    const key = Math.round(h * 6) + '|' + Math.round(cover * 10) + '|' + Math.round(wet * 10) + '|' + Math.round(haze * 10);
+    this.renderer.toneMappingExposure = 1.0 + gold * 0.06 - wet * 0.1 + night * 0.3 + ad * 0.03;
+    const key = Math.round(h * 6) + '|' + Math.round(cover * 10) + '|' + Math.round(wet * 10) + '|' + Math.round(haze * 10) + '|' + Math.round(this.arid * 8);
     if (key !== this._envKey) { this._envKey = key; this.envDirty = true; }
   }
   setSeason(season, green, dryness, cloud, month = 3) {
     // Each season rests at its own hour: hard summer afternoons, gold autumn evenings, misty winter mornings, fresh spring mornings.
     this.restTod = { Summer: 14.9, Autumn: 16.3, Winter: 8.7, Spring: 10.4 }[season] ?? 16.2;
     if (!this.anim && !this.observe && !this.holdTime) this.tod = this.restTod;
-    this.season = season; if (this.neigh) this.tintNeighbours(month, green); this.green = green; this.dryness = dryness; this.cloud = cloud;
-    WU.uGreen.value = green; WU.uCloud.value = Math.min(1, 0.25 + cloud * 0.6);
-    WU.uDry.value.set('#c8b583').lerp(new THREE.Color('#d0b27a'), dryness); WU.uLush.value.set('#7f9a50').lerp(new THREE.Color('#90995a'), dryness * 0.5);
+    this.season = season; if (this.neigh) this.tintNeighbours(month, green); this.green = green; this.rawGreen = green; this.dryness = dryness; this.cloud = cloud; WU.uCloud.value = Math.min(1, 0.25 + cloud * 0.6);
+    this.applyGrass();
     WU.uFlower.value = [8, 9, 10].includes(month) ? Math.min(1, green * 1.4) : 0;
     this.setTime(this.tod);
+  }
+
+  // Pasture colours follow the season's rain and the edge country's mood.
+  applyGrass() {
+    const ad = Math.max(0, this.arid - 0.5) * 2, aw = Math.max(0, 0.5 - this.arid) * 2;
+    WU.uDry.value.set('#c8b583').lerp(new THREE.Color('#d0b27a'), this.dryness).lerp(new THREE.Color('#c99d74'), ad * 0.55);
+    WU.uGreen.value = Math.min(1, (this.rawGreen ?? this.green) * (1 - ad * 0.35) + aw * 0.32);
+    WU.uLush.value.set('#7f9a50').lerp(new THREE.Color('#90995a'), this.dryness * 0.5).lerp(new THREE.Color('#86905e'), ad * 0.5).lerp(new THREE.Color('#6f9a4e'), aw * 0.35);
+  }
+  // The edge country's mood, 0 (wet farmland) to 1 (dry outback). It eases across a few seconds, so a month
+  // end shows the country turning. The first value is applied at once.
+  setAridity(a, now = false) {
+    const first = this.aridTarget === null; this.aridTarget = Math.max(0, Math.min(1, a));
+    if (first || now || this.reduced) { this.arid = this.aridTarget; this.applyArid(); }
+  }
+  applyArid() {
+    WU.uArid.value = this.arid; this._aridApplied = this.arid;
+    if (this.grade) this.grade.uniforms.uArid.value = this.arid;
+    this.applyGrass(); if (this.neigh && this._tintArgs) this.tintNeighbours(...this._tintArgs);
+    if (this.outbackMats) for (const f of this.outbackMats) f(this.arid);
+    if (!this.anim) this.setTime(this.tod);
   }
 
   // ---------- Month timelapse ----------
@@ -573,19 +609,23 @@ export class World {
     const raw = this.clock.getDelta(), dt = Math.min(0.05, raw); const T = this.U.time.value += dt;
     const ctl = this.controls;
     this.updateFly(dt);
-    if (this.focusAnim && !this.flyAnim) { const f = this.focusAnim; f.t = Math.min(1, f.t + dt * 1.4); const e = 1 - Math.pow(1 - f.t, 3); ctl.target.lerpVectors(f.from, f.to, e); const dist = lerp(f.d0, f.d1, e); const dirv = this.camera.position.clone().sub(ctl.target).normalize(); this.camera.position.copy(ctl.target).add(dirv.multiplyScalar(dist)); if (f.t >= 1) this.focusAnim = null; }
-    if (this.orbit) { const a = dt * 0.035; const p = this.camera.position.clone().sub(ctl.target); p.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); this.camera.position.copy(ctl.target).add(p); }
+    if (this.focusAnim && !this.flyAnim && !this.walkState) { const f = this.focusAnim; f.t = Math.min(1, f.t + dt * 1.4); const e = 1 - Math.pow(1 - f.t, 3); ctl.target.lerpVectors(f.from, f.to, e); const dist = lerp(f.d0, f.d1, e); const dirv = this.camera.position.clone().sub(ctl.target).normalize(); this.camera.position.copy(ctl.target).add(dirv.multiplyScalar(dist)); if (f.t >= 1) this.focusAnim = null; }
+    if (this.orbit && !this.walkState) { const a = dt * 0.035; const p = this.camera.position.clone().sub(ctl.target); p.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); this.camera.position.copy(ctl.target).add(p); }
+    if (this.walkState) this.updateWalk(dt);
+    else {
     if (!this.observe && !this.flyAnim) { ctl.target.x = Math.max(-260, Math.min(260, ctl.target.x)); ctl.target.z = Math.max(-240, Math.min(280, ctl.target.z)); ctl.target.y = this._lockY ?? 0; }
     ctl.maxPolarAngle = this.observe ? 1.62 : 1.4; ctl.minDistance = this.observe ? 12 : 40;
     ctl.update();
+    }
     if (this._sunAt && this._sunAt.distanceTo(ctl.target) > 40 && !this.anim) this.setTime(this.tod);
     // Keep the camera above the ground when it's low.
-    const gy = heightAt(this.camera.position.x, this.camera.position.z) + 2.5; if (this.camera.position.y < gy) this.camera.position.y = gy;
+    const gy = heightAt(this.camera.position.x, this.camera.position.z) + 2.5; if (!this.walkState && this.camera.position.y < gy) this.camera.position.y = gy;
     this.sky.position.copy(this.camera.position); this.stars.position.copy(this.camera.position);
     this.U.wind.value = 0.7 + 0.5 * Math.sin(T * 0.3) + this.rain * 0.8;
     if (this.fan) this.fan.rotation.z -= dt * (2.2 + this.U.wind.value * 2.4);
     if (this.hoist) this.hoist.rotation.y += dt * 0.25 * this.U.wind.value;
     this.skyU.time.value = T;
+    if (this.aridTarget !== null && Math.abs(this.aridTarget - this.arid) > 0.0005) { this.arid += (this.aridTarget - this.arid) * Math.min(1, dt * 0.5); if (Math.abs(this.arid - this._aridApplied) > 0.006 || Math.abs(this.aridTarget - this.arid) <= 0.0005) this.applyArid(); }
     // Timelapse.
     const A = this.anim;
     if (A) {
@@ -682,4 +722,4 @@ export class World {
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
   }
 }
-Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods);
+Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, OutbackMethods, SiteMethods, WalkMethods);

@@ -32,8 +32,8 @@ export function makeComposer(renderer, scene, camera) {
   // A restrained photographic grade: slightly lowered saturation, a soft film shoulder, warm highlights and
   // cool shadows, fine grain. Atmosphere terms are driven by the world: heat shimmer at a summer midday,
   // a lifted and cooler image in mist, a warm dust veil in drought, an orange cast under bushfire smoke.
-  const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uAmt: { value: 1 }, uSeed: { value: 0 }, uTime: { value: 0 }, uHeat: { value: 0 }, uMist: { value: 0 }, uDust: { value: 0 }, uSmoke: { value: 0 } }, vertexShader: CopyShader.vertexShader,
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uAmt, uSeed, uTime, uHeat, uMist, uDust, uSmoke; varying vec2 vUv;
+  const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uAmt: { value: 1 }, uSeed: { value: 0 }, uTime: { value: 0 }, uHeat: { value: 0 }, uMist: { value: 0 }, uDust: { value: 0 }, uSmoke: { value: 0 }, uArid: { value: 0.5 } }, vertexShader: CopyShader.vertexShader,
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uAmt, uSeed, uTime, uHeat, uMist, uDust, uSmoke, uArid; varying vec2 vUv;
       void main(){
         vec2 uv = vUv;
         // Heat shimmer: a faint vertical wobble in a band about the horizon line.
@@ -46,6 +46,10 @@ export function makeComposer(renderer, scene, camera) {
         g = mix(g, vec3(0.82, 0.84, 0.84) * (0.6 + 0.4 * l) + g * 0.25, uMist * 0.22 * (1.0 - uv.y * 0.6));
         g = mix(g, g * vec3(1.05, 0.96, 0.84) + vec3(0.05, 0.035, 0.015), uDust * 0.45);
         g = mix(g, g * vec3(1.08, 0.9, 0.74) + vec3(0.03, 0.01, 0.0), uSmoke * 0.45);
+        // The edge country: warmer, harder light in a dry run; cooler, softer and a touch greener in a wet one.
+        float ad = max(0.0, uArid - 0.5) * 2.0, aw = max(0.0, 0.5 - uArid) * 2.0;
+        g = mix(g, g * vec3(1.04, 0.99, 0.92), ad * 0.5); g = mix(g, g * g * (3.0 - 2.0 * g), ad * 0.08);
+        g = mix(g, g * vec3(0.97, 1.01, 1.03), aw * 0.5); g = mix(g, vec3(dot(g, vec3(0.333))) * 0.15 + g * 0.85, aw * 0.25);
         vec2 q = vUv - 0.5; g *= 1.0 - dot(q, q) * 0.16;
         float gr = fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5453); g += (gr - 0.5) * 0.018;
         gl_FragColor = vec4(mix(c, clamp(g, 0.0, 1.0), uAmt), 1.0); }` });

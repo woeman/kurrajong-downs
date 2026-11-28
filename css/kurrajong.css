@@ -616,3 +616,29 @@ body.encountering #hud, body.encountering #dock, body.encountering #advance, bod
 /* Once a real portrait has loaded it replaces the monogram (the monogram is absolutely placed, so it would paint over the image) */
 .has-art > .mono, .has-art > .drawn, .has-art > .plate { display: none; }
 .portrait > img, .art > img { position: relative; z-index: 1; }
+
+/* Dry/wet painting pairs: the wet twin sits exactly over the dry painting and fades in as the edge country greens (--kd-wet, set from js/country.js). */
+img.kd-twin { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: var(--kd-wet, 0); transition: opacity 3.5s ease; animation: none; }
+#title .t-art img.kd-twin { animation: kenburns 60s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { img.kd-twin { transition: none; } }
+#encounter .backdrop .art img.kd-twin { animation: kenburns 30s ease-out forwards; }
+
+/* ---------- Story mode ---------- */
+#dock button[data-id="district"] { display: none; }
+body.story #dock button[data-id="district"] { display: inline-flex; }
+#title #storyBtn small { max-width: 26em; }
+/* Conversations: who said what, and the narration between. */
+#encounter .talk p { margin: 0 0 10px; }
+#encounter .talk .narr, #walkCard .narr { font-style: italic; color: var(--p-ink2); }
+#encounter .talk .line b, #walkCard .line b { font: 700 0.72rem/1 var(--f-ui, sans-serif); letter-spacing: 0.08em; text-transform: uppercase; color: var(--p-ink3); margin-right: 6px; }
+.list .item.person ul.mem { margin: 4px 0 0; padding-left: 16px; font-size: 0.88rem; color: var(--p-ink2); }
+/* Walks: the farm interface steps aside and a caption card shows what is seen and said. */
+body.walking #hud, body.walking #dock, body.walking #advance, body.walking #ticker, body.walking #labels, body.walking #drawer, body.walking #observeBtn, body.walking #coach, body.walking #spot { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.6s; }
+body.walking #scene { cursor: grab; }
+#walkCard { position: fixed; left: 50%; bottom: calc(22px + var(--safe-b, 0px)); transform: translate(-50%, 16px); width: min(560px, calc(100vw - 32px)); padding: 16px 20px 14px; z-index: 40; opacity: 0; pointer-events: none; transition: opacity 0.5s, transform 0.5s; background: var(--p-bg); color: var(--p-ink); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+#walkCard.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+#walkCard .from { font: 600 0.7rem/1 var(--f-ui, sans-serif); letter-spacing: 0.1em; text-transform: uppercase; color: var(--p-ink3); margin-bottom: 8px; }
+#walkCard p { margin: 0 0 8px; line-height: 1.45; }
+#walkCard .btns { display: flex; justify-content: flex-end; margin-top: 6px; }
+#walkHint { position: fixed; top: calc(16px + var(--safe-t, 0px)); left: 50%; transform: translateX(-50%); z-index: 39; padding: 6px 12px; border-radius: 99px; background: rgba(20,16,12,0.55); color: #efe6d2; font: 500 0.8rem/1 var(--f-ui, sans-serif); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #walkCard { transition: none; } }

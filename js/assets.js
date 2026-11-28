@@ -14,7 +14,7 @@ export const CHARACTERS = {
   tom: { name: 'Tom', role: 'Farmhand', exprs: ['neutral', 'tired', 'hurt', 'pleased', 'worried'] },
   diane: { name: 'Diane Kowalski', role: 'Rural Bank manager', exprs: ['neutral', 'concerned', 'stern', 'pleased'] },
   sunil: { name: 'Sunil', role: 'Accountant', exprs: ['neutral', 'pleased', 'concerned'] },
-  gus: { name: 'Gus Pappas', role: 'Neighbouring farmer', exprs: ['neutral', 'angry', 'friendly'] },
+  gus: { name: 'Gus Pappas', role: 'Neighbouring farmer', exprs: ['neutral', 'angry', 'friendly', 'worried'] },
   fiona: { name: 'Fiona', role: 'Wool broker', exprs: ['neutral', 'serious', 'pleased'] },
   craig: { name: 'Craig', role: 'Stock and station agent', exprs: ['neutral', 'pleased', 'serious'] },
   ray: { name: 'Ray', role: 'Harvest contractor', exprs: ['neutral', 'weary', 'pleased'] },
@@ -22,6 +22,11 @@ export const CHARACTERS = {
   leanne: { name: 'Leanne Ho', role: 'Insurance broker', exprs: ['neutral', 'concerned', 'pleased'] },
   marg: { name: 'Marg Kelly', role: 'Neighbour', exprs: ['neutral', 'smiling', 'thoughtful'] },
   priya: { name: 'Priya', role: 'Agronomist', exprs: ['neutral'] },
+  // Story mode's neighbours and townsfolk (docs/CAST.md).
+  hannah: { name: 'Hannah Delaney', role: 'Young farmer down the creek (story mode)', exprs: ['neutral', 'worried', 'pleased'] },
+  rhonda: { name: 'Rhonda Hall', role: 'School bus driver and hall secretary (story mode)', exprs: ['neutral', 'laughing', 'stern'] },
+  col: { name: 'Col Fraser', role: 'Bushfire brigade captain (story mode)', exprs: ['neutral', 'grim', 'approving'] },
+  shaz: { name: 'Shaz Doherty', role: 'Publican of the Royal Hotel (story mode)', exprs: ['neutral', 'wry', 'concerned'] },
 };
 export const SEASONS = ['summer', 'autumn', 'winter', 'spring'];
 
@@ -87,13 +92,21 @@ const ENV = {
   ridge: ['The timbered ridge above the farm, seen across paddocks.', 3],
   'creek-flat': ['Creek Flat: river red gums along a creek line, cropping country.', 2],
   'dam-paddock': ['The house dam with windmill and trough.', 2],
-  'boundary-fence': ['Boundary fence between two farms, strainer post, gate.', 3],
+  'boundary-fence': ['A boundary gate on a red dirt track between two properties: a neighbour\'s ute pulled up, new fence beside burnt posts, saltbush on one side, pasture on the other.', 2],
+  'fire-trail': ['A burnt fire trail between two properties running into saltbush and mulga: a washed-out culvert, a fallen blackened tree across the track, green shoots on burnt trunks.', 1],
+  'creek-crossing': ['The creek crossing on the district road: a concrete causeway undercut by floodwater, red gums, debris caught in the fence, a warning post leaning.', 1],
+  'abandoned-homestead': ['A neighbour\'s homestead left empty: silvered weatherboards, a sagging verandah, a stopped windmill, a gate wired shut, one green pepper tree. Lonely, not sinister.', 1],
+  hall: ['The district hall on the edge of town: weatherboard, a honour board through the open door, a tank stand, a few utes. Late afternoon.', 2],
 };
 for (const [id, [use, pr]] of Object.entries(ENV)) add(`env:${id}`, `environments/${id}`, { w: 2400, h: 1350, ratio: '16:9', pr, use, where: 'Encounter backdrop when there is no event image; month reports' });
 const SEA = {
   summer: 'Summer: bleached stubble, heat haze, gums in hard light.', autumn: 'Autumn: freshly worked red-brown paddocks, low gold sun, dust behind a seeder.',
   winter: 'Winter: green crop, frost on the fence line, mist in the creek gully.', spring: 'Spring: canola in flower, green wheat, lambs, blue sky.',
 };
+// Dry/wet pairs: the same view painted in a dry run and a wet one. The game shows the dry painting and fades
+// its wet twin over it as the edge country turns green (see js/country.js). A missing twin just means no fade.
+const PAIRED = { 'branding:title': 1, 'branding:title-mobile': 3, 'env:verandah': 2, 'env:boundary-fence': 3, 'env:fire-trail': 2, 'env:creek-crossing': 2, 'env:abandoned-homestead': 3, 'env:dam-paddock': 3, 'env:creek-flat': 3, 'env:ridge': 3 };
+export const wetTwin = key => (M[key + ':wet'] && !key.endsWith(':wet') ? key + ':wet' : null);
 for (const s of SEASONS) {
   add(`season:${s}`, `seasons/${s}`, { w: 2400, h: 900, ratio: '8:3', pr: 1, use: SEA[s], where: 'Month report header band, annual report, title rotation' });
   add(`season:${s}:drought`, `seasons/${s}-drought`, { w: 2400, h: 900, ratio: '8:3', pr: 2, use: `${s[0].toUpperCase() + s.slice(1)} in drought: same view, bare ground, dust, a low dam.`, where: 'Month report header in drought' });
@@ -105,6 +118,7 @@ add('branding:almanac', 'branding/almanac-cover', { w: 1600, h: 2200, ratio: '8:
 add('branding:ending', 'branding/ending', { w: 2400, h: 1350, ratio: '16:9', pr: 2, use: 'The farm at sunset from the ridge, years later.', where: 'Final appraisal' });
 add('branding:ending-sold', 'branding/ending-sold', { w: 2400, h: 1350, ratio: '16:9', pr: 3, use: 'Corporate signboard at the farm gate after a sale.', where: 'Final appraisal when sold' });
 add('branding:ending-receivership', 'branding/ending-receivership', { w: 2400, h: 1350, ratio: '16:9', pr: 3, use: 'Clearing sale: machinery in rows, a crowd, an auctioneer.', where: 'Final appraisal in receivership' });
+for (const [key, p] of Object.entries(PAIRED)) { const e = M[key]; add(key + ':wet', e.file + '-wet', { w: e.w, h: e.h, ratio: e.ratio, pr: p, use: `Wet twin of ${e.file.split('/').pop()}: exactly the same viewpoint, composition and buildings, after good rain. Green flush, soft humid light, full dam.`, where: `Fades over ${key} in wet years` }); }
 const TEX = { paper: 'Aged parchment, tileable', ledger: 'Ledger paper with ruled columns, tileable', newsprint: 'Newsprint, tileable', manila: 'Manila folder card, tileable', survey: 'Survey map paper with faint grid, tileable' };
 for (const [id, use] of Object.entries(TEX)) add(`texture:${id}`, `textures/${id}`, { w: 1024, h: 1024, ratio: '1:1', pr: 3, use: use + '. Low contrast so text stays readable.', where: 'Behind document panels', tile: true });
 const AUD = {
@@ -198,7 +212,11 @@ export function fill(el, keys, { alt = '', pos } = {}) {
   resolve(keys).then(r => {
     if (!r || !el.isConnected) return;
     const img = new Image(); img.alt = alt; img.decoding = 'async'; img.src = r.url; if (pos) img.style.objectPosition = pos;
-    img.onload = () => { if (!el.isConnected) return; el.querySelectorAll(':scope > img').forEach(x => x.remove()); el.appendChild(img); el.classList.add('has-art'); el.dataset.art = r.key; };
+    img.onload = () => {
+      if (!el.isConnected) return; el.querySelectorAll(':scope > img').forEach(x => x.remove()); el.appendChild(img); el.classList.add('has-art'); el.dataset.art = r.key;
+      const twin = wetTwin(r.key);
+      if (twin) resolve(twin).then(t => { if (!t || !el.isConnected) return; const w = new Image(); w.alt = ''; w.decoding = 'async'; w.className = 'kd-twin'; w.src = t.url; if (pos) w.style.objectPosition = pos; w.onload = () => { if (el.isConnected && img.isConnected) el.appendChild(w); }; });
+    };
   });
 }
 // Fill every [data-art-keys] element under root.

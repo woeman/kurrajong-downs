@@ -3,6 +3,7 @@ import { World } from './world.js';
 import { Game } from './sim.js';
 import { UI } from './ui.js';
 import { SEASON, RAIN_MEAN } from './data.js';
+import { aridityOf, announce } from './country.js';
 import { Sound } from './audio.js';
 import { Coach } from './tutorial.js';
 import { Observer } from './observe.js';
@@ -10,6 +11,8 @@ import { settings, apply as applySettings, settingsHtml } from './settings.js';
 import { sheet, almanacHtml, newEnterpriseHtml } from './title.js';
 import { ensure as ensureStory, snapshot, reviewMonth } from './narrative.js';
 import * as Art from './assets.js';
+import { newStory, runStory, castStory, castClassic, installStory } from './story.js';
+installStory(UI);
 
 const $ = s => document.querySelector(s);
 const KEY = 'kurrajong-save-v1', QKEY = 'kurrajong-quality';
@@ -48,9 +51,12 @@ function applySeason(g) {
   const ratio = r3 / m3, last = (r[r.length - 1] ?? RAIN_MEAN[m]) / RAIN_MEAN[(m + 11) % 12];
   const green = Math.max(0.05, Math.min(1, base * (0.55 + 0.45 * Math.min(1.6, ratio))));
   const dryness = Math.max(0, Math.min(0.8, 1 - ratio)) * ([11, 0, 1, 2].includes(m) ? 1 : 0.6);
+  const arid = aridityOf(g.S, m);
+  world.setAridity(arid);
   world.setSeason(SEASON[m], green, dryness, Math.min(1, last / 1.6), m);
   world.sync(g);
-  sound.setScene({ month: m, dry: dryness, drought: g.S.mods.drought > g.S.t, wind: last > 1.6 ? 0.9 : 0.4 + dryness * 0.4 });
+  sound.setScene({ month: m, dry: dryness, arid, drought: g.S.mods.drought > g.S.t, wind: last > 1.6 ? 0.9 : 0.4 + dryness * 0.4 });
+  announce(g.S, m, arid);
 }
 
 function openSettings(after) {
@@ -113,10 +119,10 @@ function setGameUI(show) {
   $('#labels').classList.toggle('hidden', !show);
 }
 function savedSummary() {
-  try { const S = JSON.parse(store.get(KEY)); if (!S || ![1, 2].includes(S.v)) return null; const t = S.t, m = (2 + t) % 12, y = 2027 + Math.floor((2 + t) / 12); return `${S.farmName}, ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m]} ${y}`; } catch { return null; }
+  try { const S = JSON.parse(store.get(KEY)); if (!S || ![1, 2].includes(S.v)) return null; const t = S.t, m = (2 + t) % 12, y = 2027 + Math.floor((2 + t) / 12); return `${S.saga ? 'Story: ' : ''}${S.farmName}, ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m]} ${y}`; } catch { return null; }
 }
 function showTitle() {
-  titleOpen = true; ui.closeDrawer(); setGameUI(false); observer.exit(); ui.encClose?.(true);
+  titleOpen = true; ui.closeDrawer(); setGameUI(false); observer.exit(); castClassic(); ui.encClose?.(true);
   game = Game.create(20270301, 'Kurrajong Downs'); ui.setGame(game); applySeason(game);
   const sum = savedSummary();
   $('#contBtn').classList.toggle('hidden', !sum); $('#contSub').textContent = sum || '';
@@ -131,14 +137,18 @@ function showTitle() {
 }
 function start(g, fresh) {
   if (wantSound()) sound.start();
+  if (g.S.saga) castStory(); else castClassic();
   ensureStory(g.S);
   game = g; titleOpen = false; world.orbit = false; world.setTime(16.2);
   $('#title').classList.add('hidden'); setGameUI(true);
   ui.setGame(game); applySeason(game);
   world.focusAnim = null; world.controls.target.set(0, 0, 10);
   world.camera.position.set(235, 140, 330);
+  world.setSites?.(g.S.saga ? { trail: g.S.saga.trail === 'grant' ? 'blocked' : g.S.saga.trail, crossing: g.S.saga.crossing } : { trail: 'repaired', crossing: 'repaired' });
   save();
-  if (fresh) coach.start(false); ui.flushConcepts(); coach.sync(true);
+  const begin = () => { if (fresh) coach.start(false); ui.flushConcepts(); coach.sync(true); };
+  if (g.S.saga && !g.S.saga.done.home) { ui.busy = true; setTimeout(() => runStory(game, ui, () => { ui.busy = false; ui.refresh(); save(); begin(); }), 900); }
+  else begin();
 }
 
 function skipOnce() { world.skip(); }
@@ -161,11 +171,11 @@ function advance(force) {
     sound.setRain(0); sound.machinery?.(false);
     $('#caption').classList.add('hidden'); $('#scene').removeEventListener('pointerdown', skipOnce);
     applySeason(game); ui.hideLabels = false; ui.refresh();
-    ui.moment(story.moment, () => ui.report(R, () => ui.runClaims(() => runEvents(R.events.slice(), () => {
+    ui.moment(story.moment, () => ui.report(R, () => ui.runClaims(() => runEvents(R.events.slice(), () => runStory(game, ui, () => {
       ui.busy = false; ui.refresh(); save();
       ui.flushConcepts(); coach.sync(true);
       if (game.S.over) ui.ending(game.appraisal(), () => {});
-    }))));
+    })))));
   });
 }
 
@@ -187,6 +197,7 @@ function continueFarm() {
   } catch (err) { console.warn('Save could not be loaded', err); store.del(KEY); $('#contBtn').classList.add('hidden'); ui.toast('That save could not be read, so it was cleared.', true); }
 }
 $('#newBtn').onclick = newEnterprise;
+$('#storyBtn').onclick = () => start(newStory('Kurrajong Downs'), true);
 $('#contBtn').onclick = continueFarm;
 $('#almBtn').onclick = openAlmanac;
 $('#setBtn').onclick = () => openSettings(() => { $('#qLabel').textContent = `Graphics: ${world.low ? 'low' : 'high'}`; });
