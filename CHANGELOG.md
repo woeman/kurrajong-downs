@@ -10,6 +10,11 @@
 - **Reduce motion now covers everything that moves the camera:** camera flights cut instead of flying (including observation mode and event shots), the glide to a paddock is instant, observation mode's slow drift stops, the camera no longer coasts after a drag, and first-person walks jump from stop to stop with no head bob. Lightning, the living title, portrait animation and transitions were already covered.
 - New `js/howto.js`, `js/a11y.js` and `js/captions.js`. Presentation and input only: `npm test` passes and the books are unchanged.
 
+## Verandah farewell ending painting (29 November 2026)
+
+- New `assets/endings/verandah-farewell.webp`: the homestead verandah at last light, two chairs, one mug on the rail, a packed ute at the gate. It is the backdrop for the "what becomes of the place" page of the story ending when you leave, or sell to the fund and go back to Sydney (that page showed the creek crossing or the boundary gate before). Staying keeps the dawn verandah, and selling to the neighbours keeps the boundary gate.
+- Ending paintings go in a new `assets/endings/` folder and are named with `env:` like any other backdrop. The other two ending paintings and the bank, saleyards, pub and harvest pictures will follow when they're painted. Art and wiring only; the books are unchanged.
+
 ## Plays well on phones and tablets (29 November 2026)
 
 - **Phones held upright:** the top bar is name and date, then the gauges and menu, then the goal strip, with the to-do list folded. Gran's panel sits under the bar and the records sheet fits under her while she's talking, so neither covers the other. The goal strip's label no longer squashes its text (on every screen size: it shared a class name with the to-do rows).
