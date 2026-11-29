@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T05:08:02.788Z",
+ "generated": "2026-11-29T06:11:21.266Z",
  "probe": true,
  "files": [
   "audio/music/empty-country.mp3",
@@ -29,6 +29,7 @@
   "characters/shaz.webp",
   "characters/sunil.webp",
   "characters/tom.webp",
+  "endings/verandah-farewell.webp",
   "environments/abandoned-homestead.webp",
   "environments/boundary-fence.webp",
   "environments/fire-trail.webp",
