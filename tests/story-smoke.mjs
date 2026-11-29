@@ -48,13 +48,14 @@ function converse(g, id) {
 }
 
 const notes = new Set(); let quiet = 0;
-const outcomes = { trail: {}, crossing: {}, bank: {}, hannah: {}, store: {}, pubOpen: {} };
+const outcomes = { ending: {}, trail: {}, crossing: {}, bank: {}, hannah: {}, store: {}, pubOpen: {} };
 for (let r = 0; r < runs; r++) {
   const g = story.newStory('Test');
   const s = g.S.saga;
   for (let m = 0; m < 23; m++) {
     if (g.S.t > 0 && s.lastMonth !== g.S.t) { s.lastMonth = g.S.t; districtMonth(g); }
     for (const b of BEATS) {
+      if (s.complete) break; // selling at next summer ends the story
       if (s.done[b.id] || g.S.t < b.t) continue; s.done[b.id] = 1;
       if (b.if && !b.if(g)) continue;
       if (b.optional && rand() < 0.3) continue;

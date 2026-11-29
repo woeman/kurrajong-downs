@@ -90,7 +90,7 @@ The script lives in `js/story-script.js` (people, conversations, walks, what hap
 **The people** (from [CAST.md](CAST.md)): Marg Kelly (your grandmother, the mayor), Tom Riley, Gus Pappas, Hannah Delaney, Rhonda Hall, Kyle Hall, Col Fraser and Shaz Doherty, with Diane and Mel in the second year. Kyle and Rhonda are flagged for cultural review in CAST.md. Their lines stay with their work, family and history in the district.
 
 **Year one**
-- **March:** coming home, a promise to Gran, and meeting Tom.
+- **March:** coming home, Gran's promise ("Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me."), and meeting Tom.
 - **April:** Gus's sheep come through the burnt fence.
 - **May:** Shaz and the Royal, and Gus's stock trailer.
 - **June:** the ridge fire trail with Col and Gus, including the walk along it. You can also drive out to Bluebush and ask Kyle about the western end before anyone plans it.
@@ -98,7 +98,7 @@ The script lives in `js/story-script.js` (people, conversations, walks, what hap
 - **August:** the district meeting.
 - **September:** Tuesday night at the brigade.
 - **October:** the hall working bee.
-- **December:** a fire, then the year's end on the verandah.
+- **December:** a fire, then next summer on the verandah: Gran brings out the agent's papers and the player stays, asks for one more year, or sells. Selling ends the story there.
 
 **Year two**
 - **March:** Gran asks you to take on the fire recovery committee.
@@ -145,8 +145,9 @@ All dialogue is a working draft for the commissioned script to replace. Portrait
 3. **Decided: Marg is the grandmother.** *Original question:* **Is Marg the grandmother?** She already has the voice, the 41 years and the coaching role. Making her the grandmother and mayor means the "Kelly's Block is for sale" event has to be rewritten, since it sells her land to you. *Suggestion:* yes.
 4. **Decided: several neighbours and townsfolk** the player can interact with, one of them the doubtful neighbour. *Original question:* **Who is the doubtful neighbour?** Rework Gus (vineyard to pastoralist, keep his temper and generosity) or write someone new. If the neighbour is Aboriginal, the direction's cultural representation note applies: a specific person, with Aboriginal input and review if they draw on a real community.
 5. **Decided: both** a fire trail and a creek crossing. *Original question:* **Fire trail or creek crossing** for the walk and the shared repair. The fire trail ties the opening (fire) to the ending (next summer).
-6. **Keep the commerce teaching?** The game currently also teaches business concepts through the Almanac (marginal analysis, covenants, insurance). The direction does not mention it. *Suggestion:* keep it as a quiet layer.
-7. **Music at all?** The current design has none on purpose. A sparse score would change the feel; it can be switched off in settings.
+6. **Decided 29 November 2026: Marg's promise** is "Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me." **The player's backstory** is CAST.md's suggested version, with Sydney as the city. See CAST.md.
+7. **Keep the commerce teaching?** The game currently also teaches business concepts through the Almanac (marginal analysis, covenants, insurance). The direction does not mention it. *Suggestion:* keep it as a quiet layer.
+8. **Music at all?** The current design has none on purpose. A sparse score would change the feel; it can be switched off in settings.
 
 ## What to ask ChatGPT for next
 

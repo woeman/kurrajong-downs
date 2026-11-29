@@ -13,7 +13,7 @@ The player’s choices on the farm affect neighbours and local services. The dis
 ## Story direction
 
 - The protagonist returns to run the family sheep farm after a major bushfire, initially intending to stabilise it.
-- Family ties and a promise to the grandmother give the player a personal reason to stay. The exact wording of the promise is still open; it should be about helping the community endure or pass responsibility forward, not simply obeying family tradition.
+- Family ties and a promise to the grandmother give the player a personal reason to stay. Decided 29 November 2026: the promise is "Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me." (see CAST.md).
 - The grandmother remains capable, sharp and respected. She is not a helpless obstacle. She has knowledge, relationships and authority, but the accumulated demands of the district exceed what one person can manage.
 - The protagonist gradually takes on community responsibility and earns the trust of neighbours through reliable actions, fair dealing and surviving difficult seasons alongside them.
 - Use bushfire, drought and flood as meaningful pressures and turning points. Avoid making disasters constant spectacle. The emotional centre is people rebuilding, adapting and deciding what is worth preserving.
@@ -83,7 +83,7 @@ A broader campaign could later span five years and include several neighbours, a
 
 ## Decisions still open
 
-This discussion established a working direction, not every detail. Still to decide: the protagonist’s exact family relationship and backstory; the precise promise; the grandmother’s formal role and transition of responsibility; the district’s geography and name; the neighbours and their livelihoods; the frequency and sequence of disasters; the insurance mechanics; and the technical scope of first-person scenes and generated-video use.
+This discussion established a working direction, not every detail. Decided since (see CAST.md): the protagonist is Marg's grandchild, ten years in Sydney, home after the fire; the promise is a one-year trial until next summer. Still to decide: the grandmother’s formal role and transition of responsibility; the district’s geography and name; the neighbours and their livelihoods; the frequency and sequence of disasters; the insurance mechanics; and the technical scope of first-person scenes and generated-video use.
 
 ## Handoff for implementation
 
