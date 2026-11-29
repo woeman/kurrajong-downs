@@ -44,6 +44,13 @@ export const WalkMethods = {
     cv.addEventListener('pointerdown', this._wl.d); addEventListener('pointermove', this._wl.m); addEventListener('pointerup', this._wl.u);
   },
   unbindWalkLook() { if (!this._wl) return; const cv = this.renderer.domElement; cv.removeEventListener('pointerdown', this._wl.d); removeEventListener('pointermove', this._wl.m); removeEventListener('pointerup', this._wl.u); this._wl = null; },
+  // Skip the walking between stops: jump to just short of the next stop (or the end), so the player is not
+  // made to wait. Does nothing while paused at a stop.
+  walkHurry() {
+    const W = this.walkState; if (!W || W.pause !== null) return;
+    const stop = W.stops[W.next], goal = stop ? stop.d : W.L;
+    W.d = Math.max(W.d, goal - 0.05);
+  },
   // Position along the path at distance d, and the heading there.
   walkAt(d) {
     const W = this.walkState; let i = W.seg.findIndex(([s, l]) => d <= s + l); if (i < 0) i = W.seg.length - 1;

@@ -70,7 +70,7 @@ export const C = {};
 
 // --- Year one ---
 C.home = {
-  cast: 'marg', expr: 'neutral', place: 'The verandah, Kurrajong Downs', title: 'Coming home',
+  cast: 'marg', expr: 'neutral', place: 'The verandah, Kurrajong Downs', title: 'Coming home', open: false,
   nodes: {
     start: { lines: g => [['', 'The verandah still smells of smoke when the wind comes from the north. Gran has two mugs of tea on the rail, and a folder under her arm that she pretends is not for you.'],
       ['', 'It is four years since you were last here, for the funeral, and you were back in Sydney by the Tuesday. Before that it was school holidays, the summers your parents could not agree on, and the ute tray down to the crossing with Pat.'],
@@ -100,7 +100,7 @@ C.home = {
   },
 };
 C.tom = {
-  cast: 'tom', expr: 'tired', place: 'The yards, Kurrajong Downs', title: 'Tom',
+  cast: 'tom', expr: 'tired', place: 'The yards, Kurrajong Downs', title: 'Tom', open: false,
   nodes: {
     start: { lines: () => [['', "Tom is drafting ewes in the yards with two dogs and no help. He finishes the mob before he looks up."],
       ['tom', "Mrs Kelly said you'd be down."],
@@ -132,7 +132,7 @@ C.strays = {
   },
 };
 C.trailer = {
-  cast: 'gus', expr: 'neutral', place: 'Kurrajong Downs', title: "Gus's trailer",
+  cast: 'gus', expr: 'neutral', place: 'Kurrajong Downs', title: "Gus's trailer", open: false,
   nodes: {
     start: { lines: g => [['', `You borrowed Gus's stock trailer to cart weaners to the Wirraway sale. ${trust(g.S, 'gus') >= 1 ? 'He lent it without being asked twice.' : 'He lent it with a look.'} It is due back Friday. There is another load you could do on Monday, and saving the carrier would save about $600.`],
       ['tom', "It's got sheep muck to the roof. Gus likes it hosed."]],
@@ -173,17 +173,17 @@ C.trail = {
   },
 };
 C.trailAfter = {
-  cast: 'gus', expr: 'worried', place: 'The fire trail, eastern end', title: 'What Gus thinks',
+  cast: 'gus', expr: 'worried', place: 'The fire trail, eastern end', title: 'What Gus thinks', open: false,
   nodes: {
     start: { lines: g => [['gus', "Twenty-eight grand to do it properly, Col reckons. Grader, a new culvert, and someone to cut that tree. Half of it's mine. Bloody half of it's mine."],
       trust(g.S, 'gus') >= 1 && !F(g.S).billedGus ? ['gus', "You want to split it? Good. Your half starts at the gate, and mine starts when I see yours done. I'll find it by the meeting."] : ['gus', "And I haven't got half. I haven't got a shearing shed. Your Gran'll have a committee for it, I expect."],
       ['gus', "The western end runs into Bluebush. The station's been at the shire about it for years. Don't plan their end without asking them, or you'll hear about it. From Rhonda, mostly."]],
       choices: [{ label: 'Tell him it will go to the district meeting in August', set: { sawTrail: 1 }, to: 'end' }] },
-    end: { lines: () => [['', 'Gus drives off without waving. At the gate he stops, winds down the window and shouts something about his father that you do not quite catch.']], end: true },
+    end: { lines: g => [['', (trust(g.S, 'gus') >= 1 ? 'Gus lifts two fingers off the wheel as he goes.' : 'Gus drives off without waving.') + ' At the gate he stops, winds down the window and shouts something about his father that you do not quite catch.']], end: true },
   },
 };
 C.bluebush = {
-  cast: 'kyle', expr: 'neutral', place: 'Bluebush Station', title: 'Out to Bluebush',
+  cast: 'kyle', expr: 'neutral', place: 'Bluebush Station', title: 'Out to Bluebush', open: false,
   nodes: {
     start: { lines: () => [['', "Forty-five minutes west, the bitumen gives out and the country opens: saltbush to the horizon, a line of red sandhills, mulga dark along the creek lines. The station office is a transportable beside the cattle yards. Kyle Hall is welding a gate."],
       ['kyle', "You're the Kelly grandkid. Rhonda said you might come out. She also said you might not."]],
@@ -206,7 +206,7 @@ C.bluebush = {
   },
 };
 C.crossing = {
-  cast: 'hannah', expr: 'worried', place: 'Carrow Road crossing', title: 'The Carrow Road crossing',
+  cast: 'hannah', expr: 'worried', place: 'Carrow Road crossing', title: 'The Carrow Road crossing', open: 'Hannah is waiting at the top of the crossing, with Rhonda and the bus.',
   nodes: {
     start: { lines: g => [['hannah', "The flash flood after the fire undercut the causeway. The bus won't cross it, and nor will the fuel truck. My two are on that bus an extra forty minutes each way."],
       ['hannah', "I'm not being dramatic. I'm telling you what forty minutes on a bus does to a five-year-old."],
@@ -216,10 +216,10 @@ C.crossing = {
   },
 };
 C.crossingAfter = {
-  cast: 'hannah', expr: 'neutral', place: 'Carrow Road crossing', title: "Hannah's numbers",
+  cast: 'hannah', expr: 'neutral', place: 'Carrow Road crossing', title: "Hannah's numbers", open: false,
   nodes: { start: { lines: () => [['hannah', "Thirty-three thousand to fix it properly. Six properties use Carrow Road."], ['hannah', "If six of us put in, it's fifty-five hundred each. If three of us do, it's eleven. It goes to the district meeting in August, and I'd like to walk in knowing who's with me."]],
     choices: [
-      { label: "Tell her you'll back a shared repair", set: { backedCrossing: 1 }, rel: [['hannah', 1]], mem: ['hannah', 'Said they would back a shared repair of the crossing, before the meeting.'], to: 'end' },
+      { label: "Tell her you'll back a shared repair", sub: 'A promise, not a payment. The money is settled at the August meeting', set: { backedCrossing: 1 }, rel: [['hannah', 1]], mem: ['hannah', 'Said they would back a shared repair of the crossing, before the meeting.'], to: 'end' },
       { label: "Tell her you'll decide at the meeting", to: 'end' },
     ] },
     end: { lines: () => [['hannah', 'Okay. Thanks for coming down. Most people just ring.']], end: true } },
@@ -233,7 +233,7 @@ C.crutching = {
         { label: 'Go with Tom on Saturday', sub: 'A day of hard work, and about $350 in fuel and a day of Tom’s wages', pay: [['Crutching at the Pappas place: fuel and a day of wages', 'xWages', 350]], set: { crutched_for_gus: 1 }, rel: [['gus', 2], ['tom', 1]], mem: [['gus', 'Turned up to crutch in his yards without being asked.'], ['tom', 'Came crutching at Pappas’s with him.']], to: 'went' },
         { label: "Tell Tom to go, and say you've got your own work", sub: 'Fair enough. Gus notices who comes', mem: ['tom', 'Sent him to crutch at Pappas’s and stayed home.'], to: 'stayed' },
       ] },
-    went: { lines: () => [['', "The yards are dust and generator noise and four hundred wethers. Gus shouts at everyone equally, which Nick tells you later is how you know you are being treated as family."], ['gus', "You came Saturday. Nick said you would, Kelly. I said you wouldn't. He's insufferable now."]], end: true },
+    went: { lines: () => [['', "The yards are dust and generator noise and four hundred wethers. Gus shouts at everyone equally, which Nick tells you later is how you know you are being treated as family."], ['gus', "You came Saturday. I had ten dollars with Nick that you would, Kelly. Don't tell him I said so."]], end: true },
     stayed: { lines: () => [['', 'Tom comes back at dark, filthy, and says nothing about it. On Monday he mentions that Gus asked whether you were sick.']], end: true },
   },
 };

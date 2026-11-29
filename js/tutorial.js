@@ -72,13 +72,19 @@ export const STEPS = [
 // Story mode's gentler first year: Gran gives one job at a time, and every step carries a short `goal`
 // that the goal strip at the top of the screen shows (js/guide.js). Nothing here touches the books; the
 // player still makes every decision, and the finance lessons are left to the Almanac and to later tips.
-const unsownNames = g => g.active().filter(p => !p.crop && !p.order && p.use !== 'pasture').map(p => g.meta(p.id).name);
+const unsownIds = g => g.active().filter(p => !p.crop && !p.order && p.use !== 'pasture').map(p => p.id);
+const unsownNames = g => unsownIds(g).map(id => g.meta(id).name);
+// A paddock still bare late in the sowing window (usually Red Gum, once the sorghum is off): sow it, rest it
+// to pasture, or leave it. Skips itself when nothing is bare.
+const sowLate = (id, t) => ({ id, t, goal: g => { const n = unsownNames(g); return `Sow ${n.join(' and ') || 'the bare paddock'}, or leave it`; }, target: sel('#todo'), wait: g => unsownNames(g).length === 0, btn: 'Leave it bare', enter: c => { const n = unsownIds(c.g); n.length && c.w.focus(n[0], 320); },
+  text: g => { const n = unsownNames(g), one = n.length === 1, it = one ? 'it' : 'them';
+    return `${n.join(' and ') || 'Red Gum'} ${one ? 'is' : 'are'} sitting bare${n.includes('Red Gum') ? ' now the sorghum is off' : ''}. ${t === 2 ? "It's the last month for canola, and wheat or barley can still go in next month." : "June's the last month to sow anything this winter."} Click ${one ? 'it' : 'one'} and Sow, same as before, or Sow to pasture, which is cheaper and feeds the sheep. Or leave ${it} bare till spring. Any of those is fine.`; } });
 export const GENTLE = [
   // March
   { id: 'g-hello', t: 0, goal: 'Listen to Gran', btn: 'All right', text: () => "Right, love. I'll give you one job at a time, and whatever it is, it's written up the top so you don't have to carry it in your head. Stuck? Press What now? and I'll tell you." },
   { id: 'g-look', t: 0, goal: 'Have a look around the place', wait: (g, c) => c.lookedAround(), btn: 'Next', text: () => "Have a look around first. Drag to turn, scroll or pinch to come in closer. Take your time. It's the same place, it's just had a hard year." },
   { id: 'g-redgum', t: 0, goal: 'Click Red Gum, the paddock with the sorghum', target: sel('#pl-redgum'), wait: 'pad:redgum', show: c => c.ui.selectPaddock('redgum'), enter: c => c.w.focus('redgum', 320), text: () => 'See Red Gum, with the sorghum standing in it? Click on it.' },
-  { id: 'g-card', t: 0, goal: 'Read the paddock card', target: inDrawer('.meter'), text: () => "Every paddock has a card like this one. That sorghum comes off next month and Tom will run the header, so there's nothing you need to do with it yet." },
+  { id: 'g-card', t: 0, goal: 'Read the paddock card', target: inDrawer('.meter'), text: () => "Every paddock has a card like this one. That sorghum comes off in a month or two and Tom will run the header, so there's nothing you need to do with it yet." },
   { id: 'g-finish0', t: 0, goal: 'Finish March', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => "That's plenty for one month. Press Finish the month, bottom right, or the space bar, and watch it play out. Anything that needs you will come up as it happens." },
   // April
   { id: 'g-sow', t: 1, goal: 'Click Creek Flat to plan its crop', target: sel('#pl-creek'), wait: 'pad:creek', show: c => c.ui.selectPaddock('creek'), enter: c => c.w.focus('creek', 320), text: () => 'April, and sowing time. Start with Creek Flat, the low paddock along the water. Click it.' },
@@ -86,16 +92,19 @@ export const GENTLE = [
   { id: 'g-rest', t: 1, goal: g => { const n = unsownNames(g); return n.length ? `Sow the rest: ${n.join(', ')}` : 'Sow the rest of the bare paddocks'; }, target: sel('#todo'), wait: g => unsownNames(g).length === 0, btn: 'Leave them for now', text: () => "Good. Do the same for the other bare paddocks: click one, press Sow. They're on the list up the top, so you won't lose track." },
   { id: 'g-finish1', t: 1, goal: 'Finish April', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Finish April when you are ready. The seed goes in as the month plays out.' },
   // May
-  { id: 'g-may', t: 2, goal: 'Finish May', target: sel('#advance'), wait: 'advance', text: () => "Not much needs you this month. When something does, it turns up on the list, top left, marked Due. Finish May whenever you're ready." },
+  { id: 'g-od', t: 2, goal: 'Hear Gran out about the money', target: sel('#hud .gauge'), wait: g => g.S.cash >= 0, btn: 'Righto', text: () => "Don't let that red number up the top frighten you. Seed and fertiliser get paid for when it goes in, and the money comes back at harvest. The bank's overdraft carries you in between. That's what it's for." },
+  sowLate('g-sow2', 2),
+  { id: 'g-may', t: 2, goal: 'Finish May', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => "Not much else needs you this month. When something does, it turns up on the list, top left, marked Due. Finish May whenever you're ready." },
   // June
+  sowLate('g-sow3', 3),
   { id: 'g-ins', t: 3, goal: 'Open Insurance and look over your cover', target: dock('insurance'), wait: 'tab:insurance', show: c => c.ui.openTab('insurance'), text: () => "End of June. The books close and the insurance renews on the first. Open Insurance and just look at what you're covered for. You don't have to change a thing." },
-  { id: 'g-finish3', t: 3, goal: 'Finish June', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'That will do. Finish June and the books close themselves.' },
+  { id: 'g-finish3', t: 3, goal: 'Finish June', target: sel('#advance'), wait: 'advance', text: () => "Have a read: what you're covered for, and what it costs you a year. When you're done, finish June and the books close themselves." },
   // July
   { id: 'g-district', t: 4, goal: 'Open District to see how everyone is going', target: dock('district'), wait: 'tab:district', show: c => c.ui.openTab('district'), text: () => "People out here remember what you do. Open District any time to see how everyone's going, and drop in on someone for a yarn." },
-  { id: 'g-finish4', t: 4, goal: 'Finish July', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => 'Lambing next. Finish July when you are ready.' },
+  { id: 'g-finish4', t: 4, goal: 'Finish July', target: sel('#advance'), wait: 'advance', text: () => "That's everyone, and what they remember about you. Call in on whoever you like. Lambing's next, so finish July when you're ready." },
   // August
   { id: 'g-sheep', t: 5, goal: 'Open Sheep and check the feed', target: dock('flock'), wait: 'tab:flock', show: c => c.ui.openTab('flock'), text: () => 'Lambing. Open Sheep and look at the feed bar. If the paddocks run short, the stock have to be hand-fed, and that costs.' },
-  { id: 'g-finish5', t: 5, goal: 'Finish August', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => "That's all for August. Finish it when you're ready." },
+  { id: 'g-finish5', t: 5, goal: 'Finish August', target: sel('#advance'), wait: 'advance', text: () => "Have a look, then that's all for August. Finish it when you're ready." },
   // October
   { id: 'g-harvest', t: 7, goal: 'Finish October and watch the harvest', target: sel('#advance'), wait: 'advance', text: () => "Harvest month. Finish October, watch the header go, then read the report. That's where the year's money comes from." },
   // November
@@ -128,7 +137,7 @@ export const TIPS = [
 export class Coach {
   constructor(ui, world) {
     this.ui = ui; this.w = world; this.el = $('#coach'); this.spot = $('#spot'); this.tip = null; this.hidden = true;
-    this.el.querySelector('.c-face').innerHTML = portraitHtml('marg', { size: 120 }); Art.hydrate(this.el);
+    this.face();
     this.el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c; if (a === 'next') this.next(); if (a === 'show') { const s = this.cur(); s && s.show && s.show(this); } if (a === 'skip') this.skip(); if (a === 'tip') this.dismissTip(); if (a === 'tipShow') { const t = this.tip; this.dismissTip(); t && t.show && t.show(this); } });
     // 'Have a look around': a couple of seconds of the player turning or zooming the farm.
     this.lookFrom = 0; this.lookedTotal = 0;
@@ -139,6 +148,8 @@ export class Coach {
     setInterval(() => this.sync(), 300);
   }
   get g() { return this.ui.g; }
+  // Marg's portrait. Story mode recasts her as Gran after the coach is built, so it is redrawn when that changes.
+  face() { const k = !!globalThis.__kdStory; if (this._face === k) return; this._face = k; this.el.querySelector('.c-face').innerHTML = portraitHtml('marg', { size: 120 }); Art.hydrate(this.el); }
   get T() { const S = this.g.S; if (!S.tut) S.tut = { on: S.t === 0, i: 0, tips: {}, tour: false }; return S.tut; }
   list() {
     const T = this.T;
@@ -188,6 +199,7 @@ export class Coach {
     const g = this.g, list = this.list(), i = this.T.i;
     const waiting = !isTip && s.wait && s.wait !== 'next';
     const chapter = isTip ? s.chapter || (globalThis.__kdStory ? 'A word from Gran' : 'A word from next door') : this.T.tour ? 'Quick tour' : `Your first year: ${['March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'][s.t] || ''}`;
+    this.face();
     this.el.querySelector('.c-who b').textContent = globalThis.__kdStory ? 'Gran' : 'Marg Kelly';
     this.el.querySelector('.c-who span').textContent = chapter;
     this.el.querySelector('.c-text').textContent = s.text(g);

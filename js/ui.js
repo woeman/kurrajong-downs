@@ -75,7 +75,7 @@ export class UI {
     const wx = globalThis.__kdWeather;
     const sky = wx && wx.kind === 'dust' ? ['cloud', 'Dust on the wind'] : wx && wx.kind === 'storm' ? ['rain', 'Storms about'] : S.mods.drought > S.t ? ['sun', 'Drought declared'] : wet > 1.5 ? ['rain', 'Wet month'] : wet < 0.4 ? ['sun', 'Dry month'] : ['cloud', `${lastRain} mm last month`];
     const SKY = { sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>', cloud: '<path d="M6.5 18a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.2A3.4 3.4 0 0 1 17 18z"/>', rain: '<path d="M6.5 15a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.2A3.4 3.4 0 0 1 17 15z"/><path d="M8 18.5l-.8 2M12 18.5l-.8 2M16 18.5l-.8 2"/>' };
-    $('#date').innerHTML = `<b>${MONTHS_LONG[g.moy()]} ${g.year()}</b><span>${SEASON[g.moy()]}, ${plural(g.monthsLeft, 'month')} to go</span><span class="sky"><svg viewBox="0 0 24 24">${SKY[sky[0]]}</svg>${sky[1]}</span>`;
+    $('#date').innerHTML = `<b>${MONTHS_LONG[g.moy()]} ${g.year()}</b><span>${SEASON[g.moy()]}, ${g.S.saga ? (g.S.t < 12 ? 'your first year home' : g.S.t < 24 ? 'your second year home' : 'home for good') : `${plural(g.monthsLeft, 'month')} to go`}</span><span class="sky"><svg viewBox="0 0 24 24">${SKY[sky[0]]}</svg>${sky[1]}</span>`;
     const r6 = S.climate.rain.slice(-6), m6 = r6.map((_, i) => RAIN_MEAN[(g.moy() - r6.length + i + 12) % 12]);
     const rainPct = r6.reduce((a, b) => a + b, 0) / Math.max(1, m6.reduce((a, b) => a + b, 0));
     const cash = S.cash;
@@ -638,7 +638,7 @@ export class UI {
   menu() {
     const g = this.g, on = g.S.tut && g.S.tut.on;
     const row = (v, b, sub) => `<button class="choice" data-act="menuAct" data-v="${v}"><b>${b}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
-    this.showModal(`<div class="from">${esc(g.S.farmName)}</div><h1>${g.label()}</h1><div class="body">${plural(g.monthsLeft, 'month')} to go. The game saves after every month in this browser.</div>
+    this.showModal(`<div class="from">${esc(g.S.farmName)}</div><h1>${g.label()}</h1><div class="body">${g.S.saga ? (g.S.t < 12 ? 'Your first year home.' : 'Your second year home.') : `${plural(g.monthsLeft, 'month')} to go.`} The game saves after every month in this browser.</div>
       <div class="choices">${row('resume', 'Back to the farm')}${row('observe', 'Observe the farm', 'Hide the interface and watch. Press C any time')}${row('help', 'How to play', 'The goal, the controls and how a month works')}${row('tutorial', on ? 'Turn off the tutorial' : 'Bring Marg back', on ? 'Marg stops walking you through things' : g.S.t > 8 ? 'A quick tour of the screen' : 'She picks up from this month')}${g.S.over ? row('end', 'See the final appraisal') : ''}${row('settings', 'Settings', 'Graphics, sound, motion, cinematic events, text size')}${row('title', 'Return to the title screen', 'Your farm is saved')}${row('new', 'Start a new game', 'Your current farm will be lost')}</div>`, { esc: () => this.hideModal() });
   }
   help(next) {

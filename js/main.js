@@ -146,7 +146,7 @@ function showTitle() {
   const tall = innerHeight > innerWidth * 1.15;
   Art.fill($('#tArt'), tall ? ['branding:title-mobile', 'branding:title'] : ['branding:title'], { alt: '' });
   sound.titleAmbience?.(wantSound());
-  setTimeout(() => (sum ? $('#contBtn') : $('#newBtn')).focus({ preventScroll: true }), 50);
+  setTimeout(() => (sum ? $('#contBtn') : $('#storyBtn')).focus({ preventScroll: true }), 50);
 }
 function start(g, fresh) {
   if (wantSound()) sound.start();
