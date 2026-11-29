@@ -649,7 +649,7 @@ C.ending = {
         ['', F(g.S).asked_kyle_properly && trust(g.S, 'kyle') >= 1 ? 'Kyle Hall and the Bluebush crew have come in from the west. Col makes a speech and thanks them by name, which nobody has done before, and Kyle looks at the floor.' : ''],
         ['', trust(g.S, 'gus') >= 2 ? (f.hiredNick ? 'Gus arrives late with his father’s shiraz and Nick, who is staying another year. Gus tells everyone the wine is terrible.' : 'Gus arrives late with his father’s shiraz and tells everyone it is terrible.') : 'Gus stands by the door with his hat on, the way he did at the meeting, and leaves before the speeches.'],
         ['', fireNow(g) ? 'The hall smells faintly of smoke. The hill burnt again this December, and people are kind about it, which is worse.' : colHeld(g) >= 2 ? 'Col tells anyone who will listen that the trail held twice. He tells some of them twice.' : 'The December fire went round the district this year. People talk about it the way they talk about the weather, which is to say all night.'],
-        ['marg', { through: "Look at that. Thirty-one people, and nobody's leaving. I've been mayor for seven years, and that has never once happened.", holding: 'Fewer than last year. More than I feared. I will take that.', thinning: "It's a smaller room than it used to be. It's still a room." }[districtFate(g)]],
+        ['marg', { through: endPath(g) === 'stay' ? "Look at that. Thirty-one people, and nobody's leaving. I've been mayor for seven years, and that has never once happened." : "Look at that. Thirty-one people, and only one of them leaving. I've been mayor for seven years, and that is the best Christmas I've had.", holding: 'Fewer than last year. More than I feared. I will take that.', thinning: "It's a smaller room than it used to be. It's still a room." }[districtFate(g)]],
       ]; },
       to: 'place' },
     place: { env: g => ({ stay: 'verandah', leaving: 'creek-crossing', neighbours: 'boundary-fence', fund: 'boundary-fence' })[endPath(g)], expr: g => (endPath(g) === 'stay' ? 'smiling' : 'tired'),
@@ -658,7 +658,7 @@ C.ending = {
         case 'stay': return [
           ['', `On the first morning of the new year you are on the verandah before Gran is. ${fireNow(g) ? 'The hill is black again, and already there is a green haze along the creek.' : 'The hill is green-grey with new growth over the black.'} Tom's dogs are bringing the weaners down the creek flat.`],
           ['', f.handover ? 'Your name is on the company papers now, with Tom’s beside it.' : f.notYet ? 'It took you two summers to say it out loud. Nobody in Yarran is surprised that you did.' : ''],
-          ['', f.committee ? 'In March Gran stands down as mayor, as she said she would. Rhonda puts your name forward for her seat on the shire before you can stop her, and minutes it.' : f.committeeHelp ? 'Gran does one more term as mayor. You do the driving.' : ''],
+          ['', f.committee ? 'In March Gran stands down as mayor. Rhonda puts your name forward for her seat on the shire before you can stop her, and minutes it.' : f.committeeHelp ? 'Gran does one more term as mayor. You do the driving.' : ''],
           ['', f.tomShare ? 'Tom stays. He does not say so. He just orders the rams for next year.' : tom <= -1 ? 'Tom takes the station job out west in February. He shakes your hand at the gate, and it is the most he has said in months.' : 'Tom stays on, for now. You notice that he has stopped looking at the job ads in the Land.'],
         ];
         case 'leaving': return [

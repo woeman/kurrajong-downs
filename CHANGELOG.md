@@ -2,7 +2,7 @@
 
 ## A full playthrough of both story years (29 November 2026)
 
-Played "Come Home" through both years in a browser, three ways so far (stay and take everything on; one more year, contract work, then sell; sell to the neighbours), calling in on everyone in the District record every month, plus 300 random runs of the script. Fixed what jarred:
+Played "Come Home" through both years in a browser, five ways (stay and take everything on; one more year, contract work, then sell; one more year then take the Sydney job; one more year then tell Hannah you are staying; sell to the neighbours), calling in on everyone in the District record every month, plus 300 random runs of the script. Fixed what jarred:
 
 - **Openers:** a scene that sets itself ("Tom asks to see you after work...") no longer gets the person's stock opener first ("Tom nods. For Tom, that is a speech."). Gran no longer "drops by" her own kitchen.
 - **The December fires:** when the wind turns a fire before it reaches a blocked or patched trail, nobody says the trail held: Col's face, his memory, the District record, Gran's note and the Christmas speech all tell it as luck. "Held again" only when it held before. The burn scene no longer says "with the trail open" when it is blocked.
@@ -10,6 +10,7 @@ Played "Come Home" through both years in a browser, three ways so far (stay and 
 - **The crossing vote:** the share and the head count follow how many hands actually go up (five or six), instead of always "five properties" with three names.
 - **Calling in:** Shaz has something to say after the Royal shuts (she said nothing at all). Tom only mentions Nick if Nick works with him; Gus's "Nick wants to go to Sydney" moves on after the Nick scene; Rhonda stops saying "the meeting's coming up" after the meeting; Hannah talks about Dubbo once she has decided to go; Gran's tea between the first summer and March follows what you decided.
 - **Endings:** the leaving ending's last card says Craig lists the place in March (the scene before says it sells in April). "Your name comes up at the Royal" becomes the store when the Royal is shut. The Royal is "shut for months", not always "since winter". Gran has been mayor seven years by the second Christmas. Her last-card line no longer announces the stepping-down the ending has just shown.
+- **Leaving at Christmas:** Gran no longer says "nobody's leaving" at the hall when you are. "Stands down as mayor, as she said she would" no longer refers to a line she says later.
 - **The Carrow block:** buying or leasing it in story mode no longer says "Kelly's Block" (result text, loan name, lease heading, milestone).
 - `tests/story-smoke.mjs` now also fails on a District visit with nothing to say, and on Hannah both buying and leaving. Classic mode's books are unchanged (`node tests/sim-regression.mjs` passes, with and without `--story`).
 
