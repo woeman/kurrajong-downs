@@ -1,5 +1,13 @@
 # Changelog
 
+## Repainted title pair, seasons and verandah (29 November 2026)
+
+Will's repainted versions of art-direction images 1 to 7 replace the earlier ones (art only, plus the living title's regions):
+
+- **Title panorama and its after-rain twin:** a new composition. The homestead and sheep are on the right under the creek gums, the windmill, silo and woolshed are in the middle, and the abandoned cottage is on the left, with the sunset low on the left. The twin is pixel-aligned with the dry painting. `js/title-scene.js` has the gums, windmill, creek shimmer, horizon and sun placed for the new layout. The foreground rocks, the gate and the fence posts are kept still, and phones frame the homestead.
+- **Seasons:** four distinct scenes, where before there was one scene repainted. Summer has sheep at the trough by the windmill. Autumn has a seeder with dust and a willy-willy. Winter has a frosted fence line with mist on the creek. Spring has lambs and canola.
+- **Verandah:** repainted at last light, with the two chairs, one mug on the rail and a tank stand.
+
 ## Gran's tired and stern portraits (29 November 2026)
 
 - `characters/expressions/marg-tired.webp` and `marg-stern.webp` from Will's ChatGPT batch, in the slots the harder scenes already ask for (succession papers, the Sydney job, the folder at the second summer, signing the listing, packing the house, the year-end card).
