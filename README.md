@@ -32,6 +32,7 @@ Then open http://localhost:8000. There is no build step; Three.js is loaded from
 npm install          # only needed for the build
 npm test             # plays five seeded games and checks the books match the baseline
 npm run build:web    # the fast-loading web version in _site/ (what GitHub Pages serves)
+npm run build:linked # the farm's rules as one module for the OzBot hub (dist/kd-linked.mjs)
 npm run scan         # lists artwork in assets/ and warns about misnamed files
 npm run build        # rebuilds dist/Kurrajong Downs.html with everything in assets/ embedded
 npm run spec         # regenerates ART_ASSET_SPEC.md from the artwork manifest
@@ -51,6 +52,7 @@ To add art, name the files as listed in [ART_ASSET_SPEC.md](ART_ASSET_SPEC.md), 
 | `index.html`, `css/`, `js/` | The game. `js/sim.js`, `events.js`, `insure.js` and `data.js` are the economy and simulation; the rest is presentation. |
 | `dist/Kurrajong Downs.html` | Single-file build that runs from disk. |
 | `assets/` | Folders for artwork and recordings (empty for now). |
+| `js/linked/` | Add-on that links the farm to the OzBot hub: economy in, monthly report out, an autopilot, and the page bridge used with `?linked=1`. Not loaded by the standalone game. |
 | `tests/` | Simulation regression test and its baseline. |
 | `tools/` | Asset scanner, art embedder, single-file builder, spec generator. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is laid out and why. |

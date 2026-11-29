@@ -24,6 +24,7 @@ import * as Saves from './saves.js';
 import { installKeys } from './a11y.js';
 import { installCaptions } from './captions.js';
 import { openHowTo } from './howto.js';
+import * as Link from './linked/bridge.js'; // does nothing unless the OzBot hub opened this page with ?linked=1
 installStory(UI);
 
 const $ = s => document.querySelector(s);
@@ -68,7 +69,7 @@ settings.on(() => sound.setVolumes(settings.all()));
 let titleOpen = true, saveTimer = null, slot = null, saveWarned = false;
 const saveFailed = () => { if (saveWarned) return; saveWarned = true; ui.toast("This browser isn't letting the game save, so progress may be lost if the page closes.", true); };
 const save = () => { clearTimeout(saveTimer); if (titleOpen || !slot) return; if (Saves.save(slot, game.S)) saveWarned = false; else saveFailed(); };
-const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
+const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); if (Link.on && !titleOpen) Link.changed(game); };
 const autosave = () => { if (!titleOpen && slot && !Saves.autosave(slot, game.S)) saveFailed(); };
 // Closing the tab or switching away mid-month: write the farm straight away rather than waiting on the timer.
 addEventListener('pagehide', save);
@@ -128,7 +129,7 @@ const hooks = {
     else if (v === 'settings') { ui.hideModal(); openSettings(); }
     else if (v === 'observe') { ui.hideModal(); observer.enter(); }
     else if (v === 'almanac') { ui.hideModal(); ui.openTab('almanac'); }
-    else if (v === 'title') { save(); ui.hideModal(); showTitle(); }
+    else if (v === 'title') { save(); ui.hideModal(); if (Link.on) Link.exit(game); else showTitle(); }
     else if (v === 'reset') { ui.hideModal(); resetProgress(slot); }
   },
 };
@@ -313,7 +314,7 @@ function start(g, fresh, n) {
   if (g.S.saga) { upgradeSaga(g.S); castStory(); } else castClassic();
   ensureStory(g.S);
   sound.music.stopTitle();
-  game = g; titleOpen = false; slot = n; Saves.setLast(n); world.orbit = false; world.setTime(16.2);
+  game = g; titleOpen = false; slot = n; if (n) Saves.setLast(n); world.orbit = false; world.setTime(16.2);
   liveTitle(); syncSoundPill();
   $('#title').classList.add('hidden'); setGameUI(true);
   ui.setGame(game); applySeason(game, true);
@@ -322,7 +323,7 @@ function start(g, fresh, n) {
   world.setSites?.(g.S.saga ? { trail: g.S.saga.trail === 'grant' ? 'blocked' : g.S.saga.trail, crossing: g.S.saga.crossing } : { trail: 'repaired', crossing: 'repaired' });
   save();
   // A fresh farm, or one brought over from the old single save, gets its first autosave straight away.
-  if (fresh || !Saves.read(n).autos.length) autosave();
+  if (n && (fresh || !Saves.read(n).autos.length)) autosave();
   hideNote(true);
   const begin = () => { if (fresh) coach.start(false); ui.flushConcepts(); coach.sync(true); const n = g.S.saga?.notes?.find(x => x.t === g.S.t); if (n && !fresh) showNote(n, sound); };
   if (g.S.saga && !g.S.saga.done.home) { ui.busy = true; setTimeout(() => runStory(game, ui, () => { ui.busy = false; ui.refresh(); save(); begin(); }), 900); }
@@ -334,6 +335,8 @@ function runEvents(list, done) { if (!list.length) return done(); const id = lis
 function advance(force) {
   if (ui.busy || game.S.over || titleOpen || observer.on) return;
   if (force !== true) { const due = ui.tasks().filter(t => t.due); if (due.length) { ui.confirmFinish(due, () => advance(true)); return; } }
+  // A farm linked to the OzBot hub asks the hub first: it sends the economy for the month, or says a decision is owed on the map.
+  if (Link.on && !Link.cleared(game)) { Link.requestMonth(game, ui).then(ok => { if (ok) advance(true); }); return; }
   coach.notify('advance'); coach.hide(); hideNote();
   ui.busy = true; $('#advance').disabled = true; ui.closeDrawer(); ui.hideLabels = true;
   const before = snapshot(game);
@@ -357,7 +360,7 @@ function advance(force) {
     ui.moment(story.moment, () => ui.report(R, () => ui.runClaims(() => runEvents(R.events.slice(), () => runStory(game, ui, () => {
       ui.busy = false;
       if (game.S.saga && !game.S.over) { try { showNote(kitchenNote(game, R), sound); } catch (e) { console.warn('note', e); } }
-      ui.refresh(); save(); autosave();
+      ui.refresh(); save(); autosave(); if (Link.on) Link.monthDone(game, R);
       ui.flushConcepts(); coach.sync(true);
       if (game.S.over) ui.ending(game.appraisal(), () => {});
     })))));
@@ -393,6 +396,8 @@ await Promise.race([world.ready, new Promise(r => setTimeout(r, 15000))]);
 // opens on the painting rather than a blank sky. Never wait more than a few seconds for it.
 loadStep(0.9, 'Lighting the evening');
 await new Promise(res => { const t0 = Date.now(), look = () => ($('#tArt').classList.contains('has-art') || Date.now() - t0 > 4000) ? res() : setTimeout(look, 80); look(); });
+// Opened by the OzBot hub: skip the title and play the farm the hub hands over.
+if (Link.on) { loadStep(0.95, 'Fetching your farm from the map'); start(await Link.fetchFarm(), false, null); }
 loadStep(1);
 { const el = $('#loading'); el.classList.add('done'); setTimeout(() => el.remove(), 600); }
 dispatchEvent(new Event('kd:loaded'));

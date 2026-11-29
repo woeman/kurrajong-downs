@@ -96,7 +96,7 @@ export class Game {
   label(t = this.S.t) { return `${MONTHS[this.moy(t)]} ${this.year(t)}`; }
   longLabel(t = this.S.t) { return `${MONTHS_LONG[this.moy(t)]} ${this.year(t)}`; }
   fyLabel(t = this.S.t) { const m = this.moy(t), y = this.year(t); return 'FY' + String((m >= 6 ? y + 1 : y) % 100).padStart(2, '0'); }
-  get monthsLeft() { return GAME_MONTHS - this.S.t; }
+  get monthsLeft() { return this.gameMonths - this.S.t; }
   get gameMonths() { return GAME_MONTHS; }
 
   // ---------- Concepts ----------
@@ -386,9 +386,7 @@ export class Game {
     if (S.kellyLease && t >= S.kellyLease.until && !this.pad('kelly').crop) { const kp = this.pad('kelly'); kp.leased = false; S.kellyLease = null; this.news("Your lease on Kelly's Block has ended."); }
     if (m === 4) this.updateForecast();
     const enso = S.climate.enso;
-    const ef = ([5, 6, 7, 8, 9, 10, 11].includes(m) ? { elnino: 0.62, lanina: 1.38, neutral: 1 } : [0, 1, 2].includes(m) ? { elnino: 0.85, lanina: 1.18, neutral: 1 } : { elnino: 0.9, lanina: 1.1, neutral: 1 })[enso];
-    let rain = RAIN_MEAN[m] * ef * Math.exp(0.62 * this.gauss() - 0.19) * (S.mods.dryspell > t ? 0.45 : 1) * (S.mods.wetspell > t ? 1.7 : 1);
-    rain = Math.round(rain);
+    const rain = this.monthRain(m, enso);
     S.climate.rain.push(rain); if (S.climate.rain.length > 24) S.climate.rain.shift();
     S.climate.station.push(Math.round(rain * Math.exp(0.16 * this.gauss() - 0.0128))); if (S.climate.station.length > 24) S.climate.station.shift();
     this.rainSettle(m, R);
@@ -544,7 +542,7 @@ export class Game {
 
     if (S.cash < 0 && R.cash0 >= 0) this.learnAll(['working-capital']);
     S.t++;
-    if (S.t >= GAME_MONTHS && !S.over) { S.over = true; S.ended = 'complete'; }
+    if (S.t >= this.gameMonths && !S.over) { S.over = true; S.ended = 'complete'; }
     R.cash1 = S.cash; R.nw1 = this.netWorthMarket();
     const LAB = { loans: 'Loan repayments and drawdowns', livestock: 'Livestock sales and purchases', grain: 'Grain sales', fmd: 'Farm Management Deposits', mach: 'Machinery purchases', bld: 'Buildings and improvements', land: 'Land', taxPay: 'Income tax', recv: 'Money from debtors', retained: 'Investor distribution', invEq: 'Investor capital' };
     const by = {};
@@ -553,6 +551,13 @@ export class Game {
     R.learned = this.takeNewConcepts();
     R.closed = true;
     return R;
+  }
+
+  // This month's rain in mm. Its own method so a farm linked to a wider world (js/linked/) can take its weather from there.
+  monthRain(m, enso) {
+    const S = this.S, t = S.t;
+    const ef = ([5, 6, 7, 8, 9, 10, 11].includes(m) ? { elnino: 0.62, lanina: 1.38, neutral: 1 } : [0, 1, 2].includes(m) ? { elnino: 0.85, lanina: 1.18, neutral: 1 } : { elnino: 0.9, lanina: 1.1, neutral: 1 })[enso];
+    return Math.round(RAIN_MEAN[m] * ef * Math.exp(0.62 * this.gauss() - 0.19) * (S.mods.dryspell > t ? 0.45 : 1) * (S.mods.wetspell > t ? 1.7 : 1));
   }
 
   setEnso() {
