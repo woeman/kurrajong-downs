@@ -60,6 +60,13 @@ note('heat', 2, c => c.wx.kind === 'heat', () => "Forty-one in the shade by the 
 note('fireHeld', 4, c => c.s.done.fire1 && !c.seen.fireHeld && /held/.test(lastMem(c.s, 'col')), () => 'Col rang to say the trail held. He sounded twenty years younger. So did I, I expect.');
 note('fireBurnt', 4, c => c.s.done.fire1 && /crossed/.test(lastMem(c.s, 'col')), () => "Tom's out on Top Hill counting troughs. Take him a thermos and don't ask him how many.");
 note('anniv', 4, c => c.m === 0 && c.S.t < 12, () => "A year since the fire. I'm going to sit in the car down by the creek for a while. Don't come looking. I'm all right.");
+// Home from Sydney, and the year Gran asked for ("Give it until next summer").
+note('sydneyPhone', 2, c => c.S.t >= 1 && c.S.t <= 5, () => "Your phone went twice while you were out. A Sydney number. I didn't answer it. I'm not your secretary.");
+note('funeral', 2, c => c.S.t >= 3 && c.S.t <= 7, () => "Found the order of service from your grandfather's funeral in the dresser. You did the second reading. I never told you it was good. It was.");
+note('citySpring', 2, c => c.m === 7 && c.S.t < 12, () => "Spring in Sydney is jacarandas and hay fever, you used to say. Here it's wattle and hay fever. Tablets are in the bathroom.");
+note('summerSoon', 4, c => c.S.t === 8, () => "Nearly summer. I haven't forgotten what I said in March, and I know you haven't. Whatever you decide, tell me on the verandah, not on the phone.");
+note('staying', 3, c => c.f.staying && c.S.t >= 10 && c.S.t <= 13, () => "Your Sydney mail came. I've put it in the drawer with your grandfather's, which is where things go that can wait.");
+note('notYet', 3, c => c.f.notYet && c.S.t >= 10 && c.S.t <= 13, () => "Another year, you said. I've written it on the calendar. In pencil, mind.");
 // How the district stands.
 note('cash', 2, c => c.S.cash < 15000, () => 'Diane rang. She was very nice about it, which is worse. Ring her back before Friday.', true);
 note('trailBlocked', 2, c => c.s.trail === 'blocked' && c.S.t >= 3, () => "Col rang. The tanker still can't get past that tree on the trail. He didn't say anything else. He didn't need to.");

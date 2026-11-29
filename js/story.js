@@ -75,7 +75,8 @@ export function runStory(g, ui, done) {
   const s = g.S.saga;
   if (g.S.t > 0 && s.lastMonth !== g.S.t) { s.lastMonth = g.S.t; districtMonth(g); ui.w.setSites?.(sites(s)); }
   const next = () => {
-    const b = BEATS.find(b => !s.done[b.id] && g.S.t >= b.t);
+    // Selling at the end of the first year ends the story there.
+    const b = !s.complete && BEATS.find(b => !s.done[b.id] && g.S.t >= b.t);
     if (!b) { ui.hooks.changed(); ui.refresh(); return done(); }
     s.done[b.id] = 1;
     if (b.if && !b.if(g)) return next();
@@ -185,10 +186,10 @@ export function installStory(UI) {
 
   // The verandah at the end of each year: Gran's view, and where everyone stands.
   P.yearEnd = function (year, done) {
-    const g = this.g, S = g.S, s = S.saga, rows = yearEndRows(g, year), last = year === 2;
-    const html = `<div class="backdrop"><div class="art" data-art-keys="env:verandah"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol('marg', 'smiling')}<div class="dossier paper"><div class="scene"><span>The verandah</span><span>${g.label()}</span></div><h1 id="encTitle">${last ? 'Two years home' : 'The end of the first year'}</h1><p class="line"><b>Marg</b> ${esc(granLine(g, year))}</p><div class="facts">${rows.map(([l, v]) => `<div><span class="l">${esc(l)}</span><span class="v" style="font-weight:400">${esc(v)}</span></div>`).join('')}</div><p class="cap">${last ? 'The story ends here. The farm and the district carry on, and everything you did stays in the District record.' : 'The story carries on in March. People will remember this year.'}</p><div class="btns" style="margin-top:14px"><button class="btn primary" data-act="modalNext">${last ? 'Back to the farm' : 'On to the second year'}</button></div></div></div>`;
+    const g = this.g, S = g.S, s = S.saga, rows = yearEndRows(g, year), sold = s.ending === 'sold', last = year === 2 || sold;
+    const html = `<div class="backdrop"><div class="art" data-art-keys="env:verandah"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol('marg', sold ? 'thoughtful' : 'smiling')}<div class="dossier paper"><div class="scene"><span>The verandah</span><span>${g.label()}</span></div><h1 id="encTitle">${year === 2 ? 'Two years home' : 'The end of the first year'}</h1><p class="line"><b>Marg</b> ${esc(granLine(g, year))}</p><div class="facts rows">${rows.map(([l, v]) => `<div><span class="l">${esc(l)}</span><span class="v" style="font-weight:400">${esc(v)}</span></div>`).join('')}</div><p class="cap">${sold ? 'The story ends here. Kurrajong Downs goes on the market in March. Until it settles the farm is yours to run, and everything you did stays in the District record.' : last ? 'The story ends here. The farm and the district carry on, and everything you did stays in the District record.' : 'The story carries on in March. People will remember this year.'}</p><div class="btns" style="margin-top:14px"><button class="btn primary" data-act="modalNext">${last ? 'Back to the farm' : 'On to the second year'}</button></div></div></div>`;
     if (last) s.complete = 1;
-    record(S, { kind: 'milestone', h: last ? 'Two years home' : 'A year home', b: rows[rows.length - 1][1] });
+    record(S, { kind: 'milestone', h: year === 2 ? 'Two years home' : 'A year home', b: rows[rows.length - 1][1] });
     this.encOpen(html, { cls: 'minor story' });
     this.onNext = () => { this.encClose(); this.hooks.changed(); done(); };
   };
