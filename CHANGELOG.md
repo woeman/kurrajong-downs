@@ -1,5 +1,10 @@
 # Changelog
 
+## Portraits 10 to 16 (29 November 2026)
+
+- New portraits from ChatGPT, painted to their briefs in `docs/PORTRAIT_PROMPT.md`: Diane Kowalski (bank manager), Sunil (accountant), Leanne Ho (insurance broker), Fiona (wool broker), Craig (stock and station agent), Ray (contractor) and Priya (agronomist). Neutral portraits only; expressions fall back to the base portrait.
+- Mel (portrait 9) is the only person still on a painted stand-in.
+
 ## Portraits that blink, breathe and talk (29 November 2026)
 
 - **People in conversations now look alive.** The big portrait in a conversation, and Gran's face on her coach card, blink every few seconds (now and then twice), breathe with a very slight rise and sway, and part their lips in a speaking rhythm while their own lines are on the page. A line takes about as long to "say" as to read.
