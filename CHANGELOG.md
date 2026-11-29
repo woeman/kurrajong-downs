@@ -1,6 +1,17 @@
 # Changelog
 
 
+## The linked farm moves to the Darling Downs (add-on)
+
+Only a farm opened from the OzBot hub changes. The standalone game is the same sheep and wheat farm, and its regression books are unchanged.
+
+- `js/linked/region.js`: a linked farm is a cattle and cropping farm near Dalby, Queensland. Rain falls in summer (about 650 mm a year), winter crops go in from May to July into moisture stored over a fallow, chickpeas take canola's place, and a Droughtmaster herd (220 cows to start) replaces the Merino flock: calving in August, branding in October, culls in February, weaners sold in April. Cattle prices follow the hub's beef index. Sheep-only cards and perils are off; cattle perils take their place. Herd size, crops and rainfall are plain tables at the top of the file.
+- `js/linked/words.js`: the game's text is written about sheep in the Yarran Valley. A linked page rewrites it as it is drawn (cattle, calves, herd, chickpeas, Dalby), so no sentence in the game had to be forked.
+- `js/linked/herd.js`: cattle in the paddocks in place of sheep, and a low in place of a bleat.
+- `js/ui.js`: the stock screen's buy, sell and target sizes can be set by the game (one line; the standalone game keeps its numbers). `js/main.js`: one linked-mode line.
+- A farm saved by the first linked version cannot be carried over; the hub opens a new one.
+- Still southern: the canola-yellow crop colour for chickpeas in the 3D view, the stock tab's sheep icon, event artwork, and story mode (not linked).
+
 ## Linked to OzBot (add-on)
 
 - New folder `js/linked/`: the farm can run as part of the OzBot multi-simulator. The standalone game never loads it and plays exactly as before (the regression books are unchanged).

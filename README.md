@@ -52,7 +52,7 @@ To add art, name the files as listed in [ART_ASSET_SPEC.md](ART_ASSET_SPEC.md), 
 | `index.html`, `css/`, `js/` | The game. `js/sim.js`, `events.js`, `insure.js` and `data.js` are the economy and simulation; the rest is presentation. |
 | `dist/Kurrajong Downs.html` | Single-file build that runs from disk. |
 | `assets/` | Folders for artwork and recordings (empty for now). |
-| `js/linked/` | Add-on that links the farm to the OzBot hub: economy in, monthly report out, an autopilot, and the page bridge used with `?linked=1`. Not loaded by the standalone game. |
+| `js/linked/` | Add-on that links the farm to the OzBot hub: economy in, monthly report out, an autopilot, and the page bridge used with `?linked=1`. A linked farm is a cattle and cropping farm on the Darling Downs (`region.js`, `words.js`, `herd.js`). Not loaded by the standalone game. |
 | `tests/` | Simulation regression test and its baseline. |
 | `tools/` | Asset scanner, art embedder, single-file builder, spec generator. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is laid out and why. |

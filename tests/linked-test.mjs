@@ -2,7 +2,7 @@
 // Headless, like the other tests. Usage: node tests/linked-test.mjs
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { openFarm, loadFarm, stepFarm, readEconomy, canOpen, describe, LinkedGame, NORMAL_OUTPUT } from '../js/linked/adapter.js';
+import { openFarm, loadFarm, stepFarm, readEconomy, canOpen, describe, LinkedGame, NORMAL_OUTPUT, cattleWords } from '../js/linked/adapter.js';
 import { ACCT } from '../js/sim.js';
 
 // A stand-in for the OzBot hub: Economy Snapshots in the hub's own shape, month i counted from January 2027.
@@ -54,7 +54,7 @@ test('runs for decades on autopilot with balanced books', () => {
     const r = run(farm, 2, 300);
     assert.equal(farm.S.over, false, 'still trading'); assert.equal(farm.S.t, 300);
     const sum = Object.keys(ACCT).reduce((s, a) => s + farm.bal(a), 0);
-    assert.ok(Math.abs(sum) < 1, 'ledger balances'); assert.ok(farm.S.flock.ewes > 600, 'the flock is kept up');
+    assert.ok(Math.abs(sum) < 1, 'ledger balances'); assert.ok(farm.S.flock.ewes > 120 && farm.S.flock.ewes < 420, 'the herd is kept up');
     for (const v of [r.activity, r.output.value, r.finance.cash, r.finance.debt, r.spending.local, r.spending.wages, r.jobs.staff]) assert.ok(Number.isFinite(v));
     assert.ok(r.activity >= -1 && r.activity <= 1);
     assert.ok(r.output.yearValue / farm.S.link.level > NORMAL_OUTPUT * 0.4 && r.output.yearValue / farm.S.link.level < NORMAL_OUTPUT * 2.2, 'output stays in a sane range');
@@ -92,7 +92,36 @@ test('saves and loads mid-game without changing the outcome', () => {
 
 test('describes itself for the hub panel', () => {
   const farm = openFarm({ seed: 3, economy: eco(2) }), d = describe(farm);
-  assert.equal(d.date, '2027-03'); assert.ok(d.netWorth > 3e6); assert.equal(d.stock.breeders, 1600); assert.ok(d.inGround.length >= 1);
+  assert.equal(d.date, '2027-03'); assert.ok(d.netWorth > 3e6); assert.equal(d.stock.breeders, 220); assert.equal(d.stock.kind, 'cattle'); assert.ok(d.inGround.length >= 1);
+  assert.equal(d.region.town, 'Dalby'); assert.ok(d.prices.weaner > 700 && d.prices.weaner < 1700, 'a weaner is priced like cattle');
+});
+
+test('is a cattle and cropping farm on the Darling Downs', () => {
+  const farm = openFarm({ seed: 4, economy: eco(2) }); let wool = 0, summer = 0, winter = 0, sold = 0; const grown = {};
+  for (let i = 2; i < 122; i++) {
+    const r = stepFarm(farm, eco(i)), m = i % 12;
+    if ([11, 0, 1].includes(m)) summer += r.weather.rain; if ([5, 6, 7].includes(m)) winter += r.weather.rain;
+    for (const c in r.output.volume.grainT) grown[c] = 1; sold += r.output.volume.cattleSold;
+    wool += farm.S.ledger.journal.filter(e => e.t === farm.S.t - 1 && /Wool|Shearing|ewes|lambs/.test(e.d)).length;
+    for (const x of [...r.story.news, r.headline || '']) assert.ok(!/sheep|ewes|lambs|wool|canola|Yarran/i.test(x), 'sheep wording in: ' + x);
+  }
+  assert.equal(wool, 0, 'no wool, shearing, ewes or lambs in the books');
+  assert.ok(summer > winter * 1.8, `rain falls in summer here (${summer} mm against ${winter} mm in winter)`);
+  assert.ok(sold > 800000, 'cattle are sold every year'); assert.ok(!grown.canola, 'chickpeas, not canola');
+  assert.ok(!farm.canSow('wheat', 3) && farm.canSow('wheat', 6), 'wheat goes in from May to July');
+  for (const id of ['lambdeal', 'mulesing', 'coldsnap']) assert.ok(!farm.S.ev.seen[id], id + ' is a sheep card');
+});
+
+test('rewrites sheep wording for a cattle farm, and is safe to run twice', () => {
+  for (const [a, b] of [['Breeding ewes', 'Breeding cows'], ['Lambing', 'Calving'], ['Sheep', 'Cattle'], ['the flock is insured too', 'the herd is insured too'], ['Canola', 'Chickpeas'], ['The Yarran Valley Advocate', 'The Northern Downs Advocate'], ['Kurrajong Downs', 'Kurrajong Downs']]) {
+    assert.equal(cattleWords(a), b); assert.equal(cattleWords(b), b);
+  }
+  assert.ok(!/ewes|rams|shearing/.test(cattleWords('The sheep year: rams join the ewes in March, lambs arrive in August, shearing is in September, older ewes are culled each February, and unsold lambs go to market in April.')));
+});
+
+test('refuses a farm saved before the move', () => {
+  const farm = openFarm({ seed: 3, economy: eco(2) }), old = JSON.parse(JSON.stringify(farm.S)); old.link.v = 1;
+  assert.throws(() => loadFarm(old), /Darling Downs/);
 });
 
 console.log(`PASS linked (${n} tests)`);

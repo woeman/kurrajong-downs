@@ -144,6 +144,7 @@ const observer = new Observer(world, {
   onExit: () => { sound.setFocus(false); coach.sync(true); },
 });
 ui.observer = observer;
+Link.dress(world, sound);
 installCaptions(sound);
 installKeys({ world, ui, isTitle: () => titleOpen, howTo: () => ui.help(), menu: () => ui.menu() });
 world.onPick = id => { if (!titleOpen && !ui.busy && !observer.on && id) ui.selectPaddock(id); };

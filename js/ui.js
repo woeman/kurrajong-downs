@@ -261,6 +261,7 @@ export class UI {
   tab_flock() {
     const g = this.g, f = g.S.flock, pn = g.pastureNow(), ratio = pn.cap / Math.max(1, pn.demand);
     const lc = g.S.mods.lambContract && g.S.mods.lambContract.until > g.S.t;
+    const tr = g.stockTrade || { lots: [100, 250, 500], floor: 200, target: [600, 3200, 50] }; // a linked farm sizes these for cattle
     let h = `<div class="stat"><div><span class="l">Breeding ewes</span><span class="v">${f.ewes.toLocaleString()}</span></div><div><span class="l">Lambs</span><span class="v">${f.lambs.toLocaleString()}</span></div><div><span class="l">Flock fair value</span><span class="v">${money(g.flockValue())}</span></div></div>`;
     h += `<h3>Feed this month</h3><div class="meter"><i class="${ratio < 0.8 ? 'r' : 'g'}" style="width:${Math.min(100, ratio * 100)}%"></i></div><p>Pasture and stubble can carry about <b style="color:var(--ink)">${Math.round(pn.cap).toLocaleString()}</b> dry sheep equivalents (DSE). The flock needs ${Math.round(pn.demand).toLocaleString()}. ${ratio < 1 ? `The shortfall is hand-fed${g.S.silo.barley.t > 0 ? ', using your own stored barley first' : ' with bought grain and hay'}.` : 'There is enough feed.'}</p>`;
     h += `<h3>Prices</h3><div class="rows">
@@ -269,10 +270,10 @@ export class UI {
       <div class="row"><span class="k">Wool, greasy</span><span class="x">$${g.woolPrice().toFixed(2)}/kg${f.mulesFree ? ' (non-mulesed premium)' : ''}</span></div></div>`;
     if (lc) h += `<div class="note">Your Coreway contract pays <b>$${g.S.mods.lambContract.price.toFixed(0)}</b> a head until ${g.label(g.S.mods.lambContract.until)}, whatever the saleyards do.</div>`;
     h += `<h3>Trade</h3><p>Buy or sell ewes at the saleyards. Agents and freight take about 4% each way.</p>`;
-    h += `<div class="btns">${[100, 250, 500].map(n => `<button class="btn small" data-act="buyEwes" data-n="${n}">Buy ${n} (${money(n * g.ewePrice() * 1.04)})</button>`).join('')}</div>`;
-    h += `<div class="btns">${[100, 250, 500].map(n => `<button class="btn small" data-act="sellEwes" data-n="${n}" ${f.ewes < n + 200 ? 'disabled' : ''}>Sell ${n}</button>`).join('')}</div>`;
+    h += `<div class="btns">${tr.lots.map(n => `<button class="btn small" data-act="buyEwes" data-n="${n}">Buy ${n} (${money(n * g.ewePrice() * 1.04)})</button>`).join('')}</div>`;
+    h += `<div class="btns">${tr.lots.map(n => `<button class="btn small" data-act="sellEwes" data-n="${n}" ${f.ewes < n + tr.floor ? 'disabled' : ''}>Sell ${n}</button>`).join('')}</div>`;
     if (f.lambs > 0) h += `<div class="btns">${[0.25, 0.5, 1].map(k => `<button class="btn small" data-act="sellLambs" data-k="${k}" ${f.lambAge < 3 ? 'disabled' : ''}>Sell ${k === 1 ? 'all' : pct(k)} of lambs</button>`).join('')}</div>${f.lambAge < 3 ? '<p class="cap">Lambs are too young to sell until November.</p>' : ''}`;
-    h += `<h3>Flock size target</h3><label class="fld">Keep enough ewe lambs to hold the flock at <b id="tgtVal">${f.target.toLocaleString()} ewes</b></label><input type="range" min="600" max="3200" step="50" value="${f.target}" data-in="target" aria-label="Flock target">`;
+    h += `<h3>Flock size target</h3><label class="fld">Keep enough ewe lambs to hold the flock at <b id="tgtVal">${f.target.toLocaleString()} ewes</b></label><input type="range" min="${tr.target[0]}" max="${tr.target[1]}" step="${tr.target[2]}" value="${f.target}" data-in="target" aria-label="Flock target">`;
     h += `<p class="cap">Each April, ewe lambs are kept as replacements up to this target and the rest are sold. Keeping lambs means less cash now and more ewes, wool and lambs later.</p>`;
     h += `<div class="note">The sheep year: rams join the ewes in March, lambs arrive in August, shearing is in September, older ewes are culled each February, and unsold lambs go to market in April.</div>`;
     return ['Sheep', `Merino flock, ${f.mulesFree ? 'non-mulesed' : 'mulesed'}`, h];
