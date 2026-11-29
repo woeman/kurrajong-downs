@@ -57,8 +57,11 @@ js/gfx/ground.js      terrain and paddock shaders (paddocks gain scald and burn 
 
 **Performance.** The new effects are instanced points (at most about 900 in total on High, about 360 on Low) updated on the CPU, plus one water plane, so their cost is small next to the existing scene. The existing adaptive quality (pixel ratio, then bloom and shadow resolution) still applies. Low quality skips post-processing entirely, which also skips the grade terms. Reduce motion stops camera flights, the title orbit, slow pans and interface animation.
 
+**Sculpted scenery models** (`js/gfx/models.js`). A few landmark shapes have realistic models made with Meshy (text to 3D), shrunk with gltf-transform to 512 px WebP textures and 16-bit vertices, so each is about 60 to 450 KB. The world is always built from the procedural shapes first; once a model loads it takes over that shape's instanced mesh, so every instance keeps its place, scale and animation. A missing, broken or switched-off model (`localStorage kurrajong-models=off`) leaves the procedural shape in place. The single-file build embeds `assets/models/*.glb` as a `#kd-models` block (skip with `--no-models`); the development build fetches them from `assets/models/`. Models are presentation only.
+
 ## Extending
 
 - **New art:** add the file under `assets/`, run `node tools/scan-assets.mjs` (it flags misnamed files), reload. For the single file, run `node tools/embed-art.mjs "Kurrajong Downs.html"`. To add a new slot, add it to the manifest in `js/assets.js` and run `node tools/gen-art-spec.mjs`.
+- **New scenery model:** add `assets/models/<id>.glb`, an entry in `MODELS` (height, sink) and a target in `loadModels()` in `js/gfx/models.js`. Shrink it first: `npx @gltf-transform/cli resize in.glb a.glb --width 512 --height 512`, then `webp` and `quantize`.
 - **New event:** add it to `events.js` as before. Optionally add a `STAGE` entry in `narrative.js`; without one it appears as a minor encounter.
 - **New character:** add them to `CHARACTERS` in `assets.js` and `CAST` in `narrative.js`.

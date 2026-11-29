@@ -1,5 +1,14 @@
 # Changelog
 
+## Sculpted scenery models from Meshy (28 November 2026)
+
+- **New:** realistic models made with Meshy (text to 3D, realistic style) replace four procedural shapes: the **kangaroos** (a red kangaroo, standing tall, dusted down from Meshy's bright orange), the **emus**, a third of the **granite tor boulders** (a weathered pile with iron staining and lichen) and the **near river red gums** along the creek (a broad spreading canopy on a pale trunk). Far trees stay procedural to keep the frame rate.
+- Each model is shrunk for the web (512 px WebP texture, 16-bit vertices): 150 to 450 KB each, about 1 MB in all, 1.3 MB in the single file.
+- The procedural shapes are built first and stay as the fallback: if a model is missing or fails, nothing changes. `localStorage kurrajong-models=off` switches them off for comparison; `node tools/build-standalone.mjs --no-models` leaves them out of the single file.
+- Rock still reddens and the gum canopy still follows the season and the dryness dial.
+- Saltbush was tried three times and dropped: each take read as crumpled foil next to the procedural bushes.
+- The simulation is untouched: `node tests/sim-regression.mjs --story` passes.
+
 ## Easier to play, more country, and weather you can feel (28 November 2026)
 
 - **New: a play link.** `.github/workflows/pages.yml` builds the single-file game on every push to `main` and publishes it to GitHub Pages at https://woeman.github.io/kurrajong-downs/. The build first runs the books regression, so a change that alters the simulation never goes live.
