@@ -1,5 +1,11 @@
 # Changelog
 
+## Red gums that hold up close, and saltbush (29 November 2026)
+
+- **River red gums, round two.** The near creek gums are now a gnarled Meshy trunk and limbs (a bare tree, bark-textured, 11,500 triangles, 390 KB) wearing the game's own drooping eucalypt leaf cards, hung at the model's branch tips (`crownTips` in `js/gfx/models.js`, `leafCrown` in `js/gfx/trees.js`). The leaves sway in the wind, cast dappled shadows and follow the season like every other gum, which the solid canopy of the first try could not.
+- **Saltbush** is in: a dense rounded Meshy bush, cut from 260,000 triangles to 2,700 with Meshy's remesh, softly shaded and tinted with the dryness dial. It replaces both procedural saltbush shapes out in the edge country.
+- Same fallback as before: without the models the procedural shapes stay. The simulation is untouched.
+
 ## Sculpted scenery models from Meshy (28 November 2026)
 
 - **New:** realistic models made with Meshy (text to 3D, realistic style) replace four procedural shapes: the **kangaroos** (a red kangaroo, standing tall, dusted down from Meshy's bright orange), the **emus**, a third of the **granite tor boulders** (a weathered pile with iron staining and lichen) and the **near river red gums** along the creek (a broad spreading canopy on a pale trunk). Far trees stay procedural to keep the frame rate.
