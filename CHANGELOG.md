@@ -8,6 +8,15 @@
 - **New (story mode): Gran's notes on the kitchen table.** After most months a handwritten note from Gran is pinned at the side of the farm until you click it away or finish the next month. It follows what is going on: rain in the gauge, frost, dust, a heatwave, the trail and the crossing, the Royal, the store, the bank, Hannah, Gus, the anniversary of the fire, and the year going round. There is no note in a month when she talks to you herself. The last four are kept in the District tab under "On the kitchen table". Handwriting font: Caveat (Google Fonts, falls back to the system's script font).
 - None of this changes the game: no money, standing or random draws. `tests/story-smoke.mjs` now checks that the wireless and the notes leave the saved state untouched, and `node tests/sim-regression.mjs --story` still passes.
 
+## Faces for the cast: art batches 01 and 02 (29 November 2026)
+
+- **New: art batch 01 from ChatGPT is installed.** Marg's portrait with her smiling and thoughtful expressions, Gus's portrait, the four season bands (month report headers) and the title painting with its after-rain twin. The after-rain painting is saved as `assets/branding/title-panorama-wet.webp`, the name the game already looks for, so it fades in over the dry title as the country greens.
+- **New: art batch 02:** portraits of Tom, Hannah, Kyle, Rhonda, Col and Shaz (neutral only; their expressions fall back to the base portrait).
+- **New: painted stand-in portraits** (`js/portraits.js`) for the people who don't have a commissioned portrait yet: Diane, Mel, Sunil, Fiona, Craig, Ray, Leanne and Priya. Each is a soft, out-of-focus painted figure in their setting from `docs/PORTRAIT_PROMPT.md` (hat, hair, clothes, light from the left), kept deliberately low in detail so it reads as a placeholder next to the real paintings. They replace the initials.
+- **Swapping in real art needs no code:** save `assets/characters/<id>.webp` and the painting covers the stand-in. Add the id to `HAS_ART` in `js/portraits.js` afterwards to skip the stand-in entirely.
+- Rhonda and Kyle's stand-ins are generic and low-detail on purpose; their commissioned portraits still want the cultural review noted in `docs/CAST.md`.
+- The simulation is untouched: `node tests/sim-regression.mjs --story` passes.
+
 ## Sculpted scenery models from Meshy (28 November 2026)
 
 - **New:** realistic models made with Meshy (text to 3D, realistic style) replace four procedural shapes: the **kangaroos** (a red kangaroo, standing tall, dusted down from Meshy's bright orange), the **emus**, a third of the **granite tor boulders** (a weathered pile with iron staining and lichen) and the **near river red gums** along the creek (a broad spreading canopy on a pale trunk). Far trees stay procedural to keep the frame rate.

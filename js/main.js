@@ -11,6 +11,7 @@ import { Observer } from './observe.js';
 import { settings, apply as applySettings, settingsHtml } from './settings.js';
 import { sheet, almanacHtml, newEnterpriseHtml } from './title.js';
 import { ensure as ensureStory, snapshot, reviewMonth } from './narrative.js';
+import './portraits.js';
 import * as Art from './assets.js';
 import { newStory, runStory, castStory, castClassic, installStory, upgradeSaga } from './story.js';
 import { radioLine, kitchenNote, showNote, hideNote } from './moments.js';
