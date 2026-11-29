@@ -1,5 +1,12 @@
 # Changelog
 
+## Portraits that blink, breathe and talk (29 November 2026)
+
+- **People in conversations now look alive.** The big portrait in a conversation, and Gran's face on her coach card, blink every few seconds (now and then twice), breathe with a very slight rise and sway, and part their lips in a speaking rhythm while their own lines are on the page. A line takes about as long to "say" as to read.
+- It is all faked from the single painted portrait (`js/portrait-life.js`): the skin above each lid is drawn down over the eye, and the lower lip and chin slide a fraction with a soft dark gap between the lips. `tools/face-landmarks.py` finds the eyes and mouth in every portrait with MediaPipe and writes `js/faces.js`. Run it again after adding or replacing a portrait; a portrait it doesn't know just breathes.
+- **Real layers win.** When `characters/layers/<id>-blink`, `-mouth-half` and `-mouth-open` exist (the layer files in `docs/PORTRAIT_PROMPT.md`, now slots `layer:<id>:<name>` in `js/assets.js`), they are used for the neutral portrait instead of the fake.
+- Reduce motion turns it all off. Presentation only.
+
 ## Edge-country paintings: images 02 to 15 (29 November 2026)
 
 Ten new ChatGPT paintings from `docs/ART_DIRECTION_PROMPT.md` are in the game (art and wiring only; the story text and the simulation are unchanged).

@@ -710,3 +710,7 @@ body.walking #scene { cursor: grab; }
 /* The scrim (#title::before) sits over the painting and under the type, so the menu reads on a bright painting. */
 #title > .t-brand, #title > .t-menu, #title > .t-foot { position: relative; z-index: 1; }
 .t-sound { z-index: 2; }
+
+/* Living portraits (js/portrait-life.js): the blink and talk canvas lies exactly over the painted portrait. */
+.portrait > canvas.p-life { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.portrait.has-art > img, .portrait > canvas.p-life { transform-origin: 50% 100%; }
