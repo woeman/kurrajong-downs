@@ -1,5 +1,5 @@
 // The manager who runs a linked Kurrajong Downs when nobody is playing it. Deliberately plain: sow what
-// pays best, sell grain once the harvest glut has passed, keep the flock up to strength, keep a cash buffer, let the
+// pays best, sell grain once the harvest glut has passed, keep the herd up to strength, keep a cash buffer, let the
 // owners draw most of the profit, replace worn-out machinery, lodge every claim and take the cautious option on every card.
 // It grew out of the scripted player in tests/sim-regression.mjs.
 import { CROPS, GRAINS } from '../data.js';
@@ -13,6 +13,7 @@ const CHOICE = {
   droughtloan: g => (g.S.cash < 150000 ? 0 : 1),
 };
 const CASH_BUFFER = 250000;
+const MIN_PROFILE = 40;
 
 export function pilotBefore(g) {
   const S = g.S; if (S.over) return;
@@ -20,15 +21,16 @@ export function pilotBefore(g) {
   const open = Object.keys(CROPS).filter(c => g.canSow(c));
   if (open.length) for (const p of g.active()) {
     if (p.crop || p.order || p.use === 'pasture') continue;
+    if (p.moisture < MIN_PROFILE) continue; // on the Downs a crop is sown into stored moisture, so the manager waits out a fallow
     let best = null, bv = -Infinity, bn = 0;
     for (const c of open) { const n = Math.min(120, g.optimalN(p, c)), v = g.gm(p, c, n); if (v > bv) { bv = v; best = c; bn = n; } }
     if (best && bv > 60) g.orderSow(p.id, best, bn, 'none');
   }
-  // The flock: the game keeps ewe lambs as replacements and sells the rest as hoggets each April. If losses
-  // have still left the flock well short after that, buy ewes in while there is cash to do it.
+  // The herd: each April heifers are kept as replacements and the rest of the weaners are sold. If losses
+  // have still left the herd well short after that, buy cows in while there is cash to do it.
   const f = S.flock;
   if (g.moy() === 4 && f.ewes < f.target * 0.9 && S.cash > 60000) g.buyEwes(Math.min(f.target - f.ewes, Math.floor((S.cash - 30000) / (g.ewePrice() * 1.04))));
-  // Grain: hold it through the harvest glut, then sell. Keep some barley back to feed the flock.
+  // Grain: hold it through the harvest glut, then sell. Keep some barley back to feed the herd.
   for (const c of GRAINS) {
     const s = S.silo[c], keep = c === 'barley' ? 60 : 0;
     if (s.t > keep && (g.basis(c) === 0 || S.cash < 0)) g.sellGrain(c, s.t - keep);

@@ -13,12 +13,14 @@
 import { Game, newState, ACCT, clamp } from '../sim.js';
 import { MONTHS_LONG, CROPS, GRAINS, RAIN_MEAN } from '../data.js';
 import { pilotBefore, pilotAfter } from './autopilot.js';
+import { applyRegion, CattleMethods, REGION, REGION_PX, REGION_INDEX, REGION_BLOCKED_EVENTS, OPENING_COWS } from './region.js';
+import { cattleWords } from './words.js';
 
-export const LINK_VERSION = 1;
+export const LINK_VERSION = 2;
 export const SITE_ID = 'kurrajong';
 
 // World prices the farm starts from (US dollars), read from a fresh state so this file never drifts from sim.js.
-const PX_BASE = Object.fromEntries(Object.entries(newState(1).px).map(([k, p]) => [k, p.base]));
+const PX_BASE = { ...Object.fromEntries(Object.entries(newState(1).px).map(([k, p]) => [k, p.base])), ...REGION_PX };
 // Event cards that are national or world news. In a linked farm that news comes from the hub, so these never draw.
 // 'takeover' is here too: a linked farm does not end by being sold from under the player.
 const HUB_OWNED_EVENTS = ['fert-spike', 'corridor', 'bumper', 'tariff', 'strike', 'recession', 'oil', 'fxslump', 'writeoff', 'takeover'];
@@ -27,7 +29,8 @@ const NEVER = 1e9;
 const NORMAL_FARM_SPREAD = 3.4;
 // A normal year's output for this farm in opening-year dollars, from long autopilot runs in a quiet economy.
 // The hub reads `activity` as output against this. (cal)
-export const NORMAL_OUTPUT = 1600000;
+export const NORMAL_OUTPUT = 1150000;
+const hubIndex = (e, k) => e.px[REGION_INDEX[k] || k] ?? 1;
 
 const ENSO = e => (e > 0.5 ? 'elnino' : e < -0.5 ? 'lanina' : 'neutral');
 const num = (x, d) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
@@ -60,6 +63,9 @@ export function readEconomy(snap, world = {}) {
 }
 
 export class LinkedGame extends Game {
+  constructor(S) { applyRegion(); super(S); }
+  baseExpYield(...a) { return super.expYield(...a); }
+  basePerils(...a) { return super.perils(...a); }
   get linked() { return true; }
   // A linked farm has no last month: it runs for as long as the hub does.
   get gameMonths() { return Infinity; }
@@ -94,7 +100,7 @@ export class LinkedGame extends Game {
       this.learnAll(['cash-rate', 'inflation']); if (up) this.learn('interest-rate-risk');
     }
     if (Math.abs(M.fx - fx0) > 0.022 && S.t > 0) {
-      this.news(`The Australian dollar ${M.fx > fx0 ? 'jumped' : 'slid'} to US${M.fx.toFixed(3)}, ${M.fx > fx0 ? 'trimming' : 'lifting'} local grain and wool prices.`); this.learn('exchange-rate');
+      this.news(`The Australian dollar ${M.fx > fx0 ? 'jumped' : 'slid'} to US${M.fx.toFixed(3)}, ${M.fx > fx0 ? 'trimming' : 'lifting'} local grain and cattle prices.`); this.learn('exchange-rate');
     }
     const grainIdx = (this.usd('wheat') / PX_BASE.wheat + this.usd('canola') / PX_BASE.canola + this.usd('wool') / PX_BASE.wool) / 3;
     M.landIdx *= 1 + 0.0026 + 0.02 * (grainIdx - 1) / 12 - 0.0012 * (M.cash - 3.6) + 0.004 * this.gauss() - (S.mods.drought > S.t ? 0.002 : 0);
@@ -111,10 +117,11 @@ export class LinkedGame extends Game {
       // World price from the hub, with a little local colour that fades back to nothing.
       L.local[k] = Math.exp(0.8 * Math.log(L.local[k] || 1) + 0.015 * this.gauss());
       const p = S.px[k];
-      p.base = PX_BASE[k] * (e.px[k] ?? 1) * L.level * (S.mods['trend_' + k] || 1) * L.local[k];
+      p.base = PX_BASE[k] * hubIndex(e, k) * L.level * (S.mods['trend_' + k] || 1) * L.local[k];
       p.shock *= 0.9; if (Math.abs(p.shock) < 0.004) p.shock = 0;
     }
-    if (S.mods.drought > S.t) S.px.lamb.shock = Math.min(S.px.lamb.shock, -0.06);
+    // Drought floods the saleyards with stock nobody can feed.
+    if (S.mods.drought > S.t) S.px.lamb.shock = Math.min(S.px.lamb.shock, -0.12);
   }
 
   // ---------- Season in ----------
@@ -154,6 +161,8 @@ export class LinkedGame extends Game {
     if (!L.eco || L.eco.date !== this.nextDate) throw new Error(`The farm needs the economy for ${this.nextDate} before it can play the month.`);
     this.beforeMonth();
     const R = super.advance();
+    for (const p of S.paddocks) if (p.crop && p.crop.type === 'canola' && p.crop.n < 90) p.crop.n = 90; // chickpeas fix their own
+    R.news = R.news.map(cattleWords); for (const it of R.items) it.text = cattleWords(it.text);
     R.link = buildReport(this, R);
     L.last = R.link;
     if (S.ledger.years.length > 12) S.ledger.years.splice(0, S.ledger.years.length - 12);
@@ -194,8 +203,8 @@ function headlineFor(g, R, f) {
   if (R.news.some(x => /drought-declared/.test(x))) return `Drought declared around ${name}`;
   if (R.news.some(x => /drought declaration has been lifted/.test(x))) return `The drought breaks at ${name}`;
   const crops = Object.entries(f.harvest).sort((a, b) => b[1] - a[1]);
-  if (crops.length && crops[0][1] >= 150) return `${name} brings in ${n(crops.reduce((s, c) => s + c[1], 0))} t of ${crops.map(c => c[0]).join(' and ')}`;
-  if (f.wool > 20000) return `${name} sells its wool clip for $${n(f.wool)}`;
+  if (crops.length && crops[0][1] >= 150) return `${name} brings in ${n(crops.reduce((s, c) => s + c[1], 0))} t of ${crops.map(c => (CROPS[c[0]] ? CROPS[c[0]].name.toLowerCase() : c[0])).join(' and ')}`;
+  if (R.m === 3 && f.stockSales > 60000) return `${name} sends its weaners to the ${REGION.town} saleyards for $${n(f.stockSales)}`;
   return null;
 }
 
@@ -207,20 +216,21 @@ export function describe(g) {
     date: g.nextDate, farmName: S.farmName, over: !!S.over, ended: S.ended,
     cash: round(S.cash), debt: round(g.totalDebt()), netWorth: round(g.netWorthMarket()), equityRatio: round(g.equityRatio(), 3),
     landValue: round(g.landMarket()), mortgageRate: round(g.loanRate(S.loans.find(l => l.id === 'mortgage') || { margin: 2.55 }), 2),
-    stock: { breeders: S.flock.ewes, young: S.flock.lambs, kind: 'sheep', breederName: 'Breeding ewes', youngName: 'Lambs', value: round(g.flockValue()) },
+    stock: { breeders: S.flock.ewes, young: S.flock.lambs, kind: 'cattle', breederName: 'Breeding cows', youngName: S.flock.lambAge >= 6 ? 'Weaners' : 'Calves', value: round(g.flockValue()) },
     grainStored: round(GRAINS.reduce((s, c) => s + S.silo[c].t, 0)),
     inGround: Object.entries(inGround).map(([c, ha]) => ({ crop: CROPS[c].name, ha })),
     pastureHa: g.active().filter(p => p.use === 'pasture').reduce((s, p) => s + g.meta(p.id).ha, 0), farmedHa: g.farmedHa(),
     staff: 1 + S.staff.farmhand + S.staff.agronomist + S.staff.manager,
     drought: S.mods.drought > S.t, enso: S.climate.enso, dam: round(S.climate.dam, 2),
-    prices: { wheat: round(g.price('wheat')), barley: round(g.price('barley')), wool: round(g.woolPrice(), 2), lamb: round(g.lambPrice()) },
+    prices: { wheat: round(g.price('wheat')), barley: round(g.price('barley')), sorghum: round(g.price('sorghum')), chickpeas: round(g.price('canola')), cattleKg: round(g.woolPrice(), 2), weaner: round(g.lambPrice()), cow: round(g.ewePrice()) },
+    region: REGION,
   };
 }
 
 function buildReport(g, R) {
   const S = g.S, L = S.link, f = monthFlows(g, R.t);
   const output = f.production + f.stockSales - f.stockBought;
-  // Output is lumpy (one harvest, one wool clip), so the hub is told about the last twelve months, in opening-year dollars.
+  // Output is lumpy (one harvest, one weaner sale), so the hub is told about the last twelve months, in opening-year dollars.
   L.out.push(round(output / L.level)); if (L.out.length > 12) L.out.shift();
   const year = L.out.reduce((a, b) => a + b, 0) * 12 / L.out.length;
   const activity = L.out.length < 12 ? 0 : clamp(year / NORMAL_OUTPUT - 1, -1, 1);
@@ -228,7 +238,7 @@ function buildReport(g, R) {
   const report = {
     v: LINK_VERSION, subgame: SITE_ID, date: `${g.year(R.t)}-${String(R.m + 1).padStart(2, '0')}`, month: MONTHS_LONG[R.m],
     activity: round(activity, 3),
-    output: { value: round(output), receipts: round(f.receipts + f.stockSales), yearValue: round(year * L.level), volume: { grainT: f.harvest, woolValue: round(f.wool) } },
+    output: { value: round(output), receipts: round(f.receipts + f.stockSales), yearValue: round(year * L.level), volume: { grainT: Object.fromEntries(Object.entries(f.harvest).map(([c, t]) => [c === 'canola' ? 'chickpeas' : c, t])), cattleSold: round(f.stockSales) } },
     jobs: { staff: 1 + S.staff.farmhand + S.staff.agronomist + S.staff.manager, casual: Math.max(0, casual) },
     spending: { local: round(f.suppliers + f.stockBought), wages: round(R.wages), capex: round(f.capex) },
     finance: { cash: round(S.cash), debt: round(g.totalDebt()), borrowed: round(f.borrowed), interestPaid: round(R.interest || 0), netWorth: round(g.netWorthMarket()), equityRatio: round(g.equityRatio(), 3), defaulted: S.ended === 'receivership' },
@@ -254,9 +264,10 @@ export function openFarm({ seed = 20270301, name = 'Kurrajong Downs', economy })
   S.link = { v: LINK_VERSION, y0: economy.y, eco: economy, fuel: economy.fuel, level: 1, local: {}, shocks: {}, out: [], claimed: {}, last: null, pilot: {} };
   const g = new LinkedGame(S), M = S.macro;
   M.cash = economy.cash; M.infl = economy.cpi; M.gap = economy.gap; M.conf = economy.conf; M.fx = clamp(economy.aud, 0.4, 1.1);
-  for (const k in S.px) { S.link.local[k] = 1; S.px[k].base = PX_BASE[k] * (economy.px[k] ?? 1); }
+  for (const k in S.px) { S.link.local[k] = 1; S.px[k].base = PX_BASE[k] * hubIndex(economy, k); }
+  S.flock.ewes = S.flock.target = OPENING_COWS;
   g.openingBooks(); g.setEnso(); S.newConcepts = [];
-  for (const id of HUB_OWNED_EVENTS) S.ev.cooldown[id] = NEVER;
+  for (const id of [...HUB_OWNED_EVENTS, ...REGION_BLOCKED_EVENTS]) S.ev.cooldown[id] = NEVER;
   S.tut = { on: false, i: 0, tips: {}, tour: false };
   return g;
 }
@@ -264,6 +275,7 @@ export function openFarm({ seed = 20270301, name = 'Kurrajong Downs', economy })
 export function loadFarm(S) {
   if (!S || !S.link) throw new Error('This is not a linked Kurrajong Downs save.');
   if (S.link.v > LINK_VERSION) throw new Error('This farm was saved by a newer version of the game.');
+  if (S.link.v < 2) throw new Error('This farm was saved before it moved to the Darling Downs. It cannot be carried over.');
   return new LinkedGame(typeof structuredClone === 'function' ? structuredClone(S) : JSON.parse(JSON.stringify(S)));
 }
 
@@ -278,3 +290,6 @@ export function stepFarm(g, economy, { autopilot = true } = {}) {
 }
 
 export { pilotBefore, pilotAfter };
+
+Object.defineProperties(LinkedGame.prototype, Object.getOwnPropertyDescriptors(CattleMethods));
+export { REGION, cattleWords };

@@ -10,6 +10,8 @@
 //                 { oz: 'month', economy }             go ahead, with the economy for the month
 //                 { oz: 'blocked', reason }            not yet: a decision is owed on the map
 import { loadFarm, LINK_VERSION } from './adapter.js';
+import { watchPage } from './words.js';
+import { dressForCattle } from './herd.js';
 
 const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const on = params.has('linked') && typeof window !== 'undefined' && window.parent !== window;
@@ -20,6 +22,7 @@ const plain = S => JSON.parse(JSON.stringify(S));
 
 if (on) {
   document.documentElement.classList.add('kd-linked');
+  watchPage(document); // a linked farm is a cattle farm: see words.js
   window.addEventListener('message', e => {
     if (e.source !== window.parent) return;
     const d = e.data; if (!d || typeof d !== 'object' || !d.oz) return;
@@ -51,3 +54,5 @@ export function monthDone(game, R) { granted = null; clearTimeout(stateTimer); s
 /** Something changed mid-month. */
 export function changed(game) { clearTimeout(stateTimer); stateTimer = setTimeout(() => send({ kd: 'state', state: plain(game.S) }), 400); }
 export function exit(game) { clearTimeout(stateTimer); send({ kd: 'state', state: plain(game.S) }); send({ kd: 'exit' }); }
+/** Cattle in the paddocks and on the wind, in place of the standalone game's sheep. */
+export function dress(world, sound) { if (on) dressForCattle(world, sound); }
