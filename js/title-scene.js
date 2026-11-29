@@ -29,12 +29,12 @@ void main() {
   vec2 s = vec2(st.x, 1.0 - st.y), k = vec2(1.0);
   float ia = 16.0 / 9.0; if (aspect > ia) k.y = ia / aspect; else k.x = aspect / ia;
   vec2 uv = focus + (s - 0.5) * k / zoom;
-  float depth = smoothstep(0.4, 1.0, uv.y);
+  float depth = smoothstep(0.38, 1.0, uv.y);
   uv += pan * (0.002 + 0.006 * depth);
   vec4 m = texture2D(mask, uv); // r sky, g canopy, b ground
   // Sky: two half-offset flows that cross-fade, so the clouds keep drifting without ever running out.
   float ph = t / 26.0, p1 = fract(ph), p2 = fract(ph + 0.5), w = abs(p1 - 0.5) * 2.0;
-  float lift = clamp(1.0 - uv.y / 0.4, 0.0, 1.0);
+  float lift = clamp(1.0 - uv.y / 0.38, 0.0, 1.0);
   vec2 flow = vec2(-0.016, 0.0015) * lift + 0.004 * (vec2(fbm(uv * 3.0 + t * 0.01), fbm(uv * 3.0 + 9.0)) - 0.5);
   vec3 sky = mix(paint(uv + flow * (p1 - 0.5)), paint(uv + flow * (p2 - 0.5)), w);
   vec2 q = uv;
@@ -47,26 +47,26 @@ void main() {
   float shiver = sin(t * 3.1 + uv.x * 120.0 + uv.y * 260.0) * 0.35;
   q += vec2((g2 - 0.45) * 0.9 + shiver * g2, 0.0) * 0.0016 * m.b * depth;
   // The dam: a fine ripple in the reflection.
-  float water = mix(ell(uv, vec2(0.592, 0.615), vec2(0.068, 0.019), 0.5), ell(uv, vec2(0.575, 0.618), vec2(0.118, 0.033), 0.4), wetK);
+  float water = mix(ell(uv, vec2(0.945, 0.63), vec2(0.05, 0.07), 0.6), ell(uv, vec2(0.935, 0.61), vec2(0.065, 0.09), 0.6), wetK);
   q += water * vec2(sin(uv.y * 700.0 - t * 1.4) * 0.0011 + sin(uv.y * 1300.0 + t * 0.7) * 0.0004, sin(uv.x * 260.0 + t * 0.9) * 0.0005);
   // The windmill turns (not the tail vane, and not the tower seen behind the lower blades).
-  vec2 wc = vec2(0.6198, 0.3796), wp = (uv - wc) * vec2(16.0 / 9.0, 1.0);
-  float wr = length(wp), wm = 1.0 - smoothstep(0.0272, 0.0294, wr);
+  vec2 wc = vec2(0.4323, 0.3065), wp = (uv - wc) * vec2(16.0 / 9.0, 1.0);
+  float wr = length(wp), wm = 1.0 - smoothstep(0.0268, 0.029, wr);
   wm *= 1.0 - (1.0 - smoothstep(0.0035, 0.005, abs(wp.x))) * smoothstep(0.004, 0.008, wp.y);
   if (wm > 0.0) { float a = t * 0.75 + 2.0 * fbm(vec2(t * 0.04, 1.0)), ca = cos(a), sa = sin(a);
     vec2 rp = vec2(ca * wp.x - sa * wp.y, sa * wp.x + ca * wp.y); q = mix(q, wc + rp / vec2(16.0 / 9.0, 1.0), wm); }
   vec3 c = mix(paint(q), sky, m.r);
   // Light: cloud shadows sliding over the ground, the low sun breathing as cloud crosses it.
-  float ground = smoothstep(0.4, 0.45, uv.y);
+  float ground = smoothstep(0.38, 0.43, uv.y);
   float shade = smoothstep(0.46, 0.78, fbm(vec2(uv.x * 2.4 + t * 0.011, uv.y * 5.0 - t * 0.002)));
   c *= 1.0 - 0.16 * shade * ground;
   float breathe = 0.6 + 0.4 * fbm(vec2(t * 0.05, 3.0));
-  vec2 sun = vec2(0.8, 0.37);
+  vec2 sun = vec2(0.07, 0.35);
   float glow = exp(-length((uv - sun) * vec2(1.0, 1.7)) * 4.5);
   c += vec3(1.0, 0.62, 0.3) * glow * 0.16 * breathe * (1.0 - 0.6 * wetK);
   c *= 0.97 + 0.05 * breathe;
   // Dust over the plain in dry country, drifting with the wind.
-  float band = smoothstep(0.34, 0.4, uv.y) * (1.0 - smoothstep(0.45, 0.62, uv.y));
+  float band = smoothstep(0.32, 0.38, uv.y) * (1.0 - smoothstep(0.43, 0.6, uv.y));
   float haze = fbm(vec2(uv.x * 3.0 + t * 0.03, uv.y * 9.0));
   c = mix(c, vec3(0.86, 0.6, 0.4), band * haze * 0.18 * dust);
   // Water sparkle where the sky's light lies on the dam.
@@ -81,19 +81,23 @@ export function buildMask() {
   const x = c.getContext('2d');
   const layer = (draw, blur) => { const l = document.createElement('canvas'); l.width = W; l.height = H; const g = l.getContext('2d'); g.filter = `blur(${blur}px)`; draw(g); return l; };
   const ell = (g, cx, cy, rx, ry) => { g.beginPath(); g.ellipse(cx * W, cy * H, rx * W, ry * H, 0, 0, Math.PI * 2); g.fill(); };
-  const TREES = [[0.93, 0.3, 0.08, 0.13], [0.84, 0.4, 0.075, 0.08], [0.756, 0.44, 0.026, 0.04], [0.288, 0.474, 0.035, 0.04], [0.212, 0.452, 0.025, 0.03], [0.396, 0.437, 0.04, 0.045], [0.5625, 0.444, 0.03, 0.035], [0.046, 0.467, 0.018, 0.02]];
+  const TREES = [[0.925, 0.2, 0.08, 0.15], [0.79, 0.28, 0.09, 0.1], [0.69, 0.31, 0.055, 0.045], [0.57, 0.36, 0.04, 0.045], [0.37, 0.415, 0.025, 0.025], [0.213, 0.44, 0.015, 0.015], [0.9, 0.39, 0.09, 0.09]];
   // Sky (red): everything above the horizon, less the gums and the windmill that stand up into it.
   const sky = layer(g => {
-    g.fillStyle = '#fff'; g.fillRect(-20, -20, W + 40, 0.37 * H + 20); g.fillRect(0.28 * W, 0, W, 0.392 * H);
+    g.fillStyle = '#fff'; g.fillRect(-20, -20, W + 40, 0.365 * H + 20);
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
     for (const [cx, cy, rx, ry] of TREES) ell(g, cx, cy, rx * 1.25, ry * 1.35);
-    g.fillRect(0.596 * W, 0.335 * H, 0.058 * W, 0.12 * H);
+    g.fillRect(0.405 * W, 0.26 * H, 0.062 * W, 0.16 * H); g.fillRect(0.485 * W, 0.335 * H, 0.05 * W, 0.08 * H); g.fillRect(0.56 * W, 0.32 * H, 0.24 * W, 0.12 * H);
   }, 3);
   const canopy = layer(g => { g.fillStyle = '#fff'; for (const [cx, cy, rx, ry] of TREES) ell(g, cx, cy - ry * 0.15, rx, ry * 0.8); }, 4);
   // Ground (blue): the paddock in front, kept off the homestead, sheds, silos and the fence line behind them.
   const ground = layer(g => {
-    const gr = g.createLinearGradient(0, 0.53 * H, 0, 0.68 * H); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, '#fff');
+    const gr = g.createLinearGradient(0, 0.5 * H, 0, 0.66 * H); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, '#fff');
     g.fillStyle = gr; g.fillRect(0, 0.5 * H, W, H);
+    // ...but not the rocks, the gate and the fence posts, which should stand still.
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+    for (const [cx, cy, rx, ry] of [[0.55, 0.68, 0.045, 0.03], [0.69, 0.82, 0.095, 0.075], [0.875, 0.93, 0.115, 0.075], [0.633, 0.75, 0.035, 0.022], [0.58, 0.89, 0.065, 0.045]]) ell(g, cx, cy, rx, ry);
+    g.fillRect(0.69 * W, 0.51 * H, 0.1 * W, 0.15 * H);
   }, 2);
   const px = l => l.getContext('2d').getImageData(0, 0, W, H).data;
   const out = x.createImageData(W, H), o = out.data, s = px(sky), cn = px(canopy), gd = px(ground);
@@ -173,7 +177,7 @@ export class LivingTitle {
     this.draw2d(t, dt, zoom);
   }
   // On tall screens, frame the homestead, windmill and silos rather than the empty middle of the paddock.
-  focusX(zoom) { const a = innerWidth / innerHeight, ia = 16 / 9; if (a >= 1) return 0.5; const half = (a / ia) / zoom / 2; return Math.max(half, Math.min(1 - half, 0.5)); }
+  focusX(zoom) { const a = innerWidth / innerHeight, ia = 16 / 9; if (a >= 1) return 0.5; const half = (a / ia) / zoom / 2; return Math.max(half, Math.min(1 - half, 0.58)); }
   // Painting coordinates to screen pixels on the effects canvas (matches the shader's cover mapping).
   toScreen(x, y, zoom) {
     const W = this.fx.width, H = this.fx.height, a = W / H, ia = 16 / 9; let kx = 1, ky = 1;
