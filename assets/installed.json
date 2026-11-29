@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T01:06:51.577Z",
+ "generated": "2026-11-29T04:00:37.524Z",
  "probe": true,
  "files": [
   "audio/music/empty-country.mp3",
@@ -19,6 +19,15 @@
   "characters/rhonda.webp",
   "characters/shaz.webp",
   "characters/tom.webp",
+  "environments/abandoned-homestead.webp",
+  "environments/boundary-fence.webp",
+  "environments/fire-trail.webp",
+  "environments/verandah.webp",
+  "environments/woolshed.webp",
+  "events/drought-breaks.webp",
+  "events/drought.webp",
+  "events/fire.webp",
+  "events/flood.webp",
   "seasons/autumn.webp",
   "seasons/spring.webp",
   "seasons/summer.webp",

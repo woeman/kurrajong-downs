@@ -41,3 +41,14 @@ export function newEnterpriseHtml(name) {
 }
 
 export { settingsHtml };
+
+// Reset progress: one save slot holds the farm (story or classic); settings are separate and kept unless asked.
+export function resetHtml(sum) {
+  return `<div class="from">Reset progress</div><h1>Start from scratch?</h1><div class="body"><p>This deletes your saved farm${sum ? ` (<b>${esc(sum)}</b>)` : ''}: the story so far, the books, the tutorial and everything the almanac has noted. It can't be undone.</p><p>Your settings stay as they are, unless you tick the box below.</p></div>
+    <label class="t-check"><input type="checkbox" id="resetAll"> Also put settings, graphics and sound back to their defaults</label>
+    <div class="btns" style="margin-top:16px"><button class="btn danger" data-reset style="min-height:46px;padding:0 22px">Delete my progress</button><button class="btn primary" data-close>Keep my farm</button></div>`;
+}
+export function replaceHtml(sum) {
+  return `<div class="from">A fresh start</div><h1>Replace your saved farm?</h1><div class="body"><p>There's one save slot, and it holds <b>${esc(sum)}</b>. Starting a new farm writes over it.</p></div>
+    <div class="btns" style="margin-top:16px"><button class="btn primary" data-go style="min-height:46px;padding:0 22px">Start fresh</button><button class="btn" data-close>Not yet</button></div>`;
+}

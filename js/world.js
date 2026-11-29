@@ -618,6 +618,8 @@ export class World {
   skip() { if (this.anim) this.anim.t = this.anim.dur; }
 
   frame() {
+    // While the living title painting covers the farm, the world rests (js/title-scene.js).
+    if (this.hold) { this.clock.getDelta(); return; }
     const raw = this.clock.getDelta(), dt = Math.min(0.05, raw); const T = this.U.time.value += dt;
     const ctl = this.controls;
     this.updateFly(dt);

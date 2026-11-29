@@ -13,6 +13,26 @@
 - Also fixed: a player who asked for one more year got the first year's line from Gran on the two-years card.
 - Classic mode's rules and the simulation are untouched: `npm test` passes (identical books for all seeds; all 116 story scenes reachable; every second-year path reached).
 
+## Edge-country paintings: images 02 to 15 (29 November 2026)
+
+Ten new ChatGPT paintings from `docs/ART_DIRECTION_PROMPT.md` are in the game (art and wiring only; the story text and the simulation are unchanged).
+
+- **After-rain title (image 02):** `branding/title-panorama-wet.webp`, pixel-aligned with the dry title panorama. The living title fades into it when the saved farm is having a wet run. The old rain-shaft effect is gone (this painting has a clearing storm, not falling rain), the dam ripple covers the full wet dam, and the sunset glow is softer in the wet.
+- **Conversation places:** `environments/verandah.webp` (Gran), `woolshed.webp` (Fiona), `boundary-fence.webp` (Gus).
+- **Story moments:** `events/fire.webp`, `drought.webp`, `drought-breaks.webp`, `flood.webp`. They fill the existing event backdrops and the drought and first-rain moments.
+- **Fire trail and abandoned homestead:** `environments/fire-trail.webp` sits behind Col's and Kyle's scenes and the summer fire card. `environments/abandoned-homestead.webp` is now the backdrop of the year-two "Carrow place" conversation (`env: 'abandoned-homestead'` on `C.carrow`).
+
+## A living title screen, title music and an easy reset (29 November 2026)
+
+- **The title painting is alive.** The ChatGPT title panorama now moves: clouds drift and billow, the gum canopies sway, gusts run through the grass and saltbush, the windmill turns, cloud shadows slide over the paddocks, the low sun brightens and dims as cloud crosses it, and the dam shimmers. A loose flock of birds crosses now and then, a hawk circles over the gums, and dust motes drift in the low light. It is the real painting, warped gently by a small shader (`js/title-scene.js`), not new art.
+- **A new title painting.** Will's new title panorama (image 01) replaces the old one: the homestead, windmill, silo and yards in open red country, an abandoned cottage on the left, creek gums on the right. The old after-rain twin was framed for the old painting, so it is out until the matching wet twin (image 02) arrives; until then the title stays dry. The menu now has a soft dark scrim behind it, so it reads over the brighter painting (the old title gradient had been sitting under the picture).
+- **The title follows your farm's mood.** With a saved farm, the title shows its country: dusty in a drought; once the wet twin is in, the after-rain painting (with rain shafts falling) in a wet run. A new player sees the first autumn.
+- **Title music.** The Suno title theme ("Title A", already in the game) now plays on the title screen, comes round again after a short rest, and fades out when a farm begins (the land then gets about a minute before the in-game score). Browsers hold back sound until the first click or key press, so a **Sound on / Tap for sound** button sits in the top corner. The Music slider and the Sound setting apply: Music at zero or Sound off means a silent title.
+- **Reset progress.** A **Reset Progress** item on the title (shown when there is a save), and **Reset progress** in the in-game menu, delete the saved farm after a confirm step. Story and classic share the one save slot, so this covers both. A tick box also puts settings, graphics and sound back to their defaults.
+- **No silent overwrites.** Starting Come Home or a new enterprise while a farm is saved now asks first, because the new farm takes the save slot.
+- On phones the title frames the homestead, windmill and silos. With reduced motion, or without WebGL, the still painting stays as before. While the moving painting is up, the 3D farm behind it stops drawing, so the title costs less than before.
+- Classic mode's rules and the simulation are untouched (`npm test` passes).
+
 ## Newcomer playtest fixes for story mode (29 November 2026)
 
 Played the first five months of Come Home as a stranger in a real browser, then fixed what got in the way.

@@ -17,7 +17,8 @@ js/ui.js              HUD, dock, drawer records, actions (restyled; new Weather,
 js/scenes.js          how events, claims, reports, moments, the welcome and the ending are presented
 js/narrative.js       the cast, institutions, per-event staging, standing and the farm's story (S.story)
 js/assets.js          artwork and sound registry, fallback chains and loading
-js/title.js           title sheets: new enterprise, almanac, settings
+js/title.js           title sheets: new enterprise, almanac, settings, reset progress
+js/title-scene.js     the living title painting (WebGL warps of the title art, birds, dust, light)
 js/settings.js        player settings, stored per browser
 js/observe.js         observation mode: shots, auto tour, free camera
 js/audio.js           layered synthesised soundscape, replaceable by recordings

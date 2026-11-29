@@ -387,7 +387,7 @@ C.tomShare = {
   },
 };
 C.carrow = {
-  cast: 'marg', expr: 'thoughtful', place: 'Over the creek, the Carrow place', title: 'The Carrow place',
+  cast: 'marg', expr: 'thoughtful', place: 'Over the creek, the Carrow place', title: 'The Carrow place', env: 'abandoned-homestead',
   nodes: {
     start: { lines: g => [['', "Neil Carrow rings from Dubbo. He hasn't set foot on the place since the millennium drought, and he says so before you ask."],
       ['', '"The windmill on the bore\'s stopped and the fences are down to the wire," he says. "Would someone look after it till it sells? Check the waters, keep the gates shut. You could run a few sheep on it for nothing."'],
