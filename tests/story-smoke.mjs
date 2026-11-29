@@ -70,7 +70,7 @@ for (let r = 0; r < runs; r++) {
       }
     }
     // Visits from the District record read the game without throwing.
-    for (const [id, f] of Object.entries(CHAT)) { try { for (const [w, t] of f(g)) if (w && !CAST[w]) problems.push('chat: unknown speaker ' + w); CHAT_EXPR[id]?.(g); } catch (e) { problems.push(`chat ${id} threw: ${e.message}`); } }
+    for (const [id, f] of Object.entries(CHAT)) { try { const ls = f(g); for (const [w, t] of ls) if (w && !CAST[w]) problems.push('chat: unknown speaker ' + w); if (!ls.some(([, t]) => t)) problems.push(`chat ${id}: nothing to say at t=${g.S.t}`); CHAT_EXPR[id]?.(g); } catch (e) { problems.push(`chat ${id} threw: ${e.message}`); } }
     g.S.ins.queue.length = 0;
     try { g.advance(); } catch (e) { problems.push('advance threw: ' + e.message); break; }
     for (const ev of g.report?.events || []) void ev;
@@ -85,6 +85,8 @@ for (let r = 0; r < runs; r++) {
     } catch (e) { problems.push('moments threw: ' + e.stack); }
     if (strip() !== snap) problems.push('small moments changed the game state');
   }
+  // Things that cannot both be true at the end of the story.
+  if (s.buyer === 'neighbours' && s.hannah === 'leaving') problems.push('Hannah is buying the creek country and leaving for Dubbo');
   for (const k of Object.keys(outcomes)) { const v = String(s[k]); outcomes[k][v] = (outcomes[k][v] || 0) + 1; }
 }
 story.castClassic();

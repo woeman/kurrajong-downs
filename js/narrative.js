@@ -170,7 +170,7 @@ export function reviewMonth(g, R, before) {
   } else if (!before.drought && !now.drought && R.weather.rain > 120 && rainRatio > 2.2) record(S, { kind: 'weather', h: 'A big wet', b: `${R.weather.rain} mm, more than twice the usual.` });
   if (now.harvests > before.harvests && !st.seen.firstHarvest) { st.seen.firstHarvest = 1; record(S, { kind: 'milestone', h: 'First harvest', b: (R.jobs.harvest || []).map(id => g.meta(id).name).join(', ') + ' off and in the silo or sold.' }); }
   for (const k of now.own) if (!before.own.includes(k) && BUILT[k]) record(S, { kind: 'milestone', h: BUILT[k], b: '' });
-  if (now.kelly && !before.kelly) record(S, { kind: 'milestone', h: g.pad('kelly').owned ? "Kelly's Block is ours" : "Leased Kelly's Block", b: '380 ha of grey clay next door.' });
+  if (now.kelly && !before.kelly) record(S, { kind: 'milestone', h: g.pad('kelly').owned ? `${g.pad('kelly').name} is ours` : `Leased ${g.pad('kelly').name.replace(/^The /, 'the ')}`, b: '380 ha of grey clay next door.' });
   if (now.dam < 0.15 && before.dam >= 0.15) record(S, { kind: 'setback', h: 'The dam is nearly dry', b: 'Carting water for stock.' });
   if (now.farmhand > before.farmhand) record(S, { kind: 'event', h: 'Took on another farmhand', b: '' });
   if (R.m === 5) record(S, { kind: 'event', h: `End of the ${g.year(R.t)} financial year`, b: 'Books closed on 30 June.' });

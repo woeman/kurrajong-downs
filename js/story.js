@@ -21,14 +21,20 @@ const money = n => '$' + Math.round(n).toLocaleString('en-AU');
 // ---------- Cast and text: story mode on and off ----------
 const CLASSIC = { cast: {}, events: {}, pads: {} };
 for (const id of ['marg', ...Object.keys(PEOPLE)]) if (CAST[id]) CLASSIC.cast[id] = { ...CAST[id] };
-for (const id of Object.keys(EVENT_TEXT)) { const e = EVENTS.find(x => x.id === id); if (e) CLASSIC.events[id] = { title: e.title, from: e.from, body: e.body }; }
+for (const id of Object.keys(EVENT_TEXT)) { const e = EVENTS.find(x => x.id === id); if (e) CLASSIC.events[id] = { title: e.title, from: e.from, body: e.body, choices: e.choices }; }
 for (const id of Object.keys(PAD_NAMES)) { const p = PADDOCKS.find(x => x.id === id); if (p) CLASSIC.pads[id] = p.name; }
 
 // Register the story cast (portraits, standing, almanac), make Marg the grandmother, and swap in story text.
 export function castStory() {
   for (const [id, p] of Object.entries(PEOPLE)) CAST[id] = { ...(CLASSIC.cast[id] || {}), ...p, story: true };
   Object.assign(CAST.marg, GRAN);
-  for (const [id, t] of Object.entries(EVENT_TEXT)) { const e = EVENTS.find(x => x.id === id); if (e) Object.assign(e, { title: t.title, from: t.from, body: g => t.body(g, money) }); }
+  for (const [id, t] of Object.entries(EVENT_TEXT)) {
+    const e = EVENTS.find(x => x.id === id); if (!e) continue;
+    Object.assign(e, { title: t.title, from: t.from, body: g => t.body(g, money) });
+    // The classic choices do the work; story mode only rewords what they say afterwards (t.after).
+    const orig = CLASSIC.events[id].choices;
+    if (t.after) e.choices = g => orig(g).map((c, i) => (c.act ? { ...c, act: g2 => t.after(g2, i, c.act(g2)) } : c));
+  }
   for (const [id, n] of Object.entries(PAD_NAMES)) { const p = PADDOCKS.find(x => x.id === id); if (p) p.name = n; }
   globalThis.__kdStory = true; document.body.classList.add('story');
 }
@@ -127,7 +133,9 @@ export function installStory(UI) {
       (n.pay || []).forEach(([d, x, a]) => g.pay(d, x, a)); n.act && n.act(g);
       const chs = n.end ? [] : (n.choices || []).filter(c => !c.if || c.if(g)).map(c => ({ ...c, label: val(c.label, g), sub: val(c.sub, g) }));
       const body = lines.filter(([, t]) => t).map(([who, t]) => who ? `<p class="line"><b>${esc(CAST[who]?.name.split(' ')[0] || '')}</b> ${esc(t)}</p>` : `<p class="narr">${esc(t)}</p>`).join('');
-      const v = conv.cast !== 'marg' ? standing(g.S, conv.cast) : 0, opener = !first || conv.open === false ? '' : typeof conv.open === 'string' ? conv.open : CAST[conv.cast]?.open ? CAST[conv.cast].open[v >= 2 ? 0 : v <= -2 ? 2 : 1] : '';
+      // The person's usual opener ("Shaz pours you one before you ask") only where the scene does not set itself:
+      // a scene that opens with its own narration would otherwise get two openings that disagree.
+      const v = conv.cast !== 'marg' ? standing(g.S, conv.cast) : 0, opener = !first || conv.open === false || (conv.open === undefined && lines[0] && !lines[0][0]) ? '' : typeof conv.open === 'string' ? conv.open : CAST[conv.cast]?.open ? CAST[conv.cast].open[v >= 2 ? 0 : v <= -2 ? 2 : 1] : '';
       const dossier = `<div class="scene"><span>${esc(val(n.place, g) || val(conv.place, g))}</span><span>${g.label()}</span></div><h1 id="encTitle">${esc(val(n.title, g) || val(conv.title, g))}</h1>${opener ? `<p class="opener">${esc(opener)}</p>` : ''}<div class="body talk">${body}</div>${chs.length ? this.choicesHtml(chs) : `<div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div>`}`;
       if (first) {
         const html = `<div class="backdrop"><div class="art" data-art-keys="env:${scene}"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol(conv.cast, face)}<div class="dossier paper">${dossier}</div></div>`;
@@ -193,11 +201,15 @@ export function installStory(UI) {
   P.fireTest = function (year, done) {
     const g = this.g, S = g.S, s = S.saga, o = fireOdds(g, year);
     const burnt = g.rand() < o.risk, text = fireText(g, year, burnt, o);
+    // A fire that reaches a rebuilt trail stops there; on a patched or blocked one it only stays off the place if the
+    // wind turns first (see fireText). People remember which.
+    const held = !burnt && s.trail === 'repaired';
     if (!burnt) {
-      remember(S, 'col', year === 1 ? 'The trail held in December.' : 'The trail held again, the second December.'); adjust(S, [['col', 1]]);
-      if (o.gusHere) { adjust(S, [['gus', 1]]); remember(S, 'gus', 'Stood on the trail together in December.'); }
-      if (o.kyleHere) { adjust(S, [['kyle', 1]]); remember(S, 'kyle', 'Held the western end together in December.'); }
-      record(S, { kind: 'milestone', h: 'The fire stopped at the trail', b: `December ${year === 1 ? 'of the first year' : 'of the second year'}. The northern boundary held.` });
+      const before = (s.mem.col || []).some(m => /held/.test(m.text));
+      remember(S, 'col', held ? (year === 1 ? 'The trail held in December.' : before ? 'The trail held again, the second December.' : 'The trail held, the second December.') : year === 1 ? 'The wind turned the December fire before it reached the trail.' : 'The wind turned the fire again, the second December.'); adjust(S, [['col', 1]]);
+      if (o.gusHere && held) { adjust(S, [['gus', 1]]); remember(S, 'gus', 'Stood on the trail together in December.'); }
+      if (o.kyleHere && held) { adjust(S, [['kyle', 1]]); remember(S, 'kyle', 'Held the western end together in December.'); }
+      record(S, held ? { kind: 'milestone', h: 'The fire stopped at the trail', b: `December ${year === 1 ? 'of the first year' : 'of the second year'}. The northern boundary held.` } : { kind: 'milestone', h: 'The wind turned the fire', b: `December ${year === 1 ? 'of the first year' : 'of the second year'}. It burnt out in the saltbush before it reached the boundary.` });
     } else {
       const k = s.trail === 'patched' ? 0.6 : s.trail === 'repaired' ? 0.4 : 1, amt = (70000 + g.rand() * 90000) * k;
       g.addLoss('property', 'fire', 'Fire through the northern boundary', 'The fire crossed the trail and ran through Top Hill and Windmill paddocks before the brigade held it at the yards. Fences, the hay stack and a run of troughs are gone.', amt, { cat: 0.04 });
@@ -205,7 +217,7 @@ export function installStory(UI) {
       remember(S, 'col', 'The fire crossed the trail in December.');
       record(S, { kind: 'setback', h: 'The fire crossed the trail', b: 'December. The hill paddocks burnt again.' });
     }
-    const html = `<div class="backdrop"><div class="art" data-art-keys="event:fire|env:fire-trail"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol('col', burnt ? 'grim' : 'approving')}<div class="dossier paper"><div class="scene"><span>The northern boundary</span><span>${g.label()}</span></div><h1 id="encTitle">${year === 1 ? 'A hot northerly' : 'The second summer'}</h1><div class="body">${paras(text)}</div><div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div></div></div>`;
+    const html = `<div class="backdrop"><div class="art" data-art-keys="event:fire|env:fire-trail"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol('col', held ? 'approving' : burnt ? 'grim' : 'neutral')}<div class="dossier paper"><div class="scene"><span>The northern boundary</span><span>${g.label()}</span></div><h1 id="encTitle">${year === 1 ? 'A hot northerly' : 'The second summer'}</h1><div class="body">${paras(text)}</div><div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div></div></div>`;
     this.encOpen(html, { cls: 'major story', scene: 'fire', shot: [[-40, 46, -30], [-60, 0, -200]] });
     this.onNext = () => { this.encClose(); this.hooks.changed(); this.runClaims(done); };
   };
@@ -215,7 +227,7 @@ export function installStory(UI) {
     const g = this.g, S = g.S, s = S.saga, rows = yearEndRows(g, year), last = year === 2, gone = s.ending === 'sold' || s.ending === 'leaving';
     const title = year === 1 ? 'The end of the first year' : gone ? 'The last summer' : 'Two years home';
     const cap = !last ? (s.ending === 'sold' ? 'The story carries on in March, with the place on the market. Until it settles the farm is yours to run.' : 'The story carries on in March. People will remember this year.')
-      : gone ? 'The story ends here. Kurrajong Downs changes hands in March. Until it settles the farm is yours to run, and everything you did stays in the District record.'
+      : gone ? (s.ending === 'leaving' ? 'The story ends here. Craig lists Kurrajong Downs in March. Until it sells the farm is yours to run, and everything you did stays in the District record.' : 'The story ends here. Kurrajong Downs changes hands in March. Until it settles the farm is yours to run, and everything you did stays in the District record.')
         : 'The story ends here. The farm and the district carry on, and everything you did stays in the District record.';
     const html = `<div class="backdrop"><div class="art" data-art-keys="env:verandah"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol('marg', yearEndLook(g, year))}<div class="dossier paper"><div class="scene"><span>The verandah</span><span>${g.label()}</span></div><h1 id="encTitle">${title}</h1><p class="line"><b>Marg</b> ${esc(granLine(g, year))}</p><div class="facts rows">${rows.map(([l, v]) => `<div><span class="l">${esc(l)}</span><span class="v" style="font-weight:400">${esc(v)}</span></div>`).join('')}</div><p class="cap">${cap}</p><div class="btns" style="margin-top:14px"><button class="btn primary" data-act="modalNext">${last ? 'Back to the farm' : s.ending === 'sold' ? 'On to the last year' : 'On to the second year'}</button></div></div></div>`;
     if (last) s.complete = 1;
