@@ -13,6 +13,8 @@ Kurrajong Downs is a browser game about running a sheep and cropping farm in the
 
 Your game saves itself in the browser you play in.
 
+New to it? Press **How to Play** on the title screen (or **H** in the game) for Gran's notes on the basics and every key. **Settings** has text size up to 140%, a colour-blind safe palette (paddock states also have their own shapes), on-screen captions for important sounds, higher contrast and Reduce motion. The whole game can be played from the keyboard.
+
 ## Run the development version
 
 The editable version is `index.html` with the code in `js/` and `css/`. Browsers won't load its modules straight from disk, so serve the folder with any small local web server, for example:

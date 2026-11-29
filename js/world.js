@@ -633,7 +633,7 @@ export class World {
     const raw = this.clock.getDelta(), dt = Math.min(0.05, raw); const T = this.U.time.value += dt;
     const ctl = this.controls;
     this.updateFly(dt);
-    if (this.focusAnim && !this.flyAnim && !this.walkState) { const f = this.focusAnim; f.t = Math.min(1, f.t + dt * 1.4); const e = 1 - Math.pow(1 - f.t, 3); ctl.target.lerpVectors(f.from, f.to, e); const dist = lerp(f.d0, f.d1, e); const dirv = this.camera.position.clone().sub(ctl.target).normalize(); this.camera.position.copy(ctl.target).add(dirv.multiplyScalar(dist)); if (f.t >= 1) this.focusAnim = null; }
+    if (this.focusAnim && !this.flyAnim && !this.walkState) { const f = this.focusAnim; f.t = this.reduced ? 1 : Math.min(1, f.t + dt * 1.4); const e = 1 - Math.pow(1 - f.t, 3); ctl.target.lerpVectors(f.from, f.to, e); const dist = lerp(f.d0, f.d1, e); const dirv = this.camera.position.clone().sub(ctl.target).normalize(); this.camera.position.copy(ctl.target).add(dirv.multiplyScalar(dist)); if (f.t >= 1) this.focusAnim = null; }
     if (this.orbit && !this.walkState) { const a = dt * 0.035; const p = this.camera.position.clone().sub(ctl.target); p.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); this.camera.position.copy(ctl.target).add(p); }
     if (this.walkState) this.updateWalk(dt);
     else {

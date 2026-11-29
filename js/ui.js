@@ -5,6 +5,9 @@ import { annuity, npv, irr, HARVEST_MONTH } from './sim.js';
 import { EVENTS } from './events.js';
 import * as Art from './assets.js';
 import { installScenes } from './scenes.js';
+import { glyph, stateColour, legendHtml } from './a11y.js';
+import { openHowTo } from './howto.js';
+import { sheet } from './title.js';
 import { CAST, INST, stageOf, speakerOf, portraitHtml, plateHtml, sealSvg, standing, standingPips, standingText, standingTier, afterEvent, ensure as ensureStory, seasonKey, moodFor } from './narrative.js';
 
 const $ = s => document.querySelector(s);
@@ -60,7 +63,7 @@ export class UI {
     document.addEventListener('keydown', e => {
       if (e.target.matches('input, textarea, select')) return;
       if ((e.code === 'Enter' || e.code === 'Space') && !this.busy && e.target.closest?.('.fm-pad')) { e.preventDefault(); const el = e.target.closest('.fm-pad'); this.act('pad', el.dataset, el); return; }
-      if (e.code === 'Space' && !this.busy && $('#modal').classList.contains('hidden') && !this.encOpenNow() && !$('#title').offsetParent && !document.body.classList.contains('observing')) { e.preventDefault(); this.hooks.advance(); }
+      if (e.code === 'Space' && !this.busy && $('#modal').classList.contains('hidden') && !this.encOpenNow() && !$('#title').offsetParent && !document.body.classList.contains('observing') && !document.querySelector('.t-sheet') && !(e.target.closest?.('button, a, summary, [role="button"], [role="tab"]') && e.target.matches(':focus-visible') && e.target.id !== 'advance')) { e.preventDefault(); this.hooks.advance(); }
       if (/^[1-4]$/.test(e.key) && (this.encOpenNow() || !$('#modal').classList.contains('hidden')) && this.onChoice) { const b = document.querySelector(`#encounter:not(.hidden) .choice[data-i="${+e.key - 1}"], #modal:not(.hidden) .choice[data-i="${+e.key - 1}"]`); if (b) { e.preventDefault(); b.click(); } return; }
       if (e.code === 'Enter' && this.encOpenNow() && this.onNext && !e.target.closest('button')) { e.preventDefault(); this.onNext(); return; }
       if (e.key === 'Escape') { if (!$('#modal').classList.contains('hidden') && this.modalEsc) this.modalEsc(); else this.closeDrawer(); }
@@ -117,17 +120,22 @@ export class UI {
     $('#labels').innerHTML = PADDOCKS.map(p => `<button class="pl" data-act="pad" data-id="${p.id}" id="pl-${p.id}"><b>${esc(p.name)}</b><span></span></button>`).join('');
     this.updateLabelText();
   }
+  // A paddock's state as [words, colour, key]. The key picks its shape (a11y.js), so the state never rests
+  // on colour alone; the colour follows the colour-blind setting.
   padStatus(p) {
-    const g = this.g, farmed = p.owned || p.leased;
-    if (!farmed) return ['Neighbour, for now', '#8b8f86'];
-    if (p.crop) { const cr = CROPS[p.crop.type], left = Math.max(0, Math.round((1 - p.crop.stage) * cr.grow)); return [`${cr.name}, ${left ? left + ' mo to harvest' : 'ready'}`, cr.colour]; }
-    if (p.order?.kind === 'sow') return [`Sowing ${CROPS[p.order.crop].name.toLowerCase()}`, CROPS[p.order.crop].colour];
-    if (p.order?.kind === 'pasture') return ['Sowing pasture', '#7f9a48'];
-    if (p.use === 'pasture') return [p.estab > 0 ? 'New pasture' : 'Pasture', '#7f9a48'];
-    return [p.sinceHarvest < 9 ? 'Stubble' : 'Fallow', '#b49a64'];
+    const s = this.padStatus0(p); s[1] = stateColour(s[2], s[1]); return s;
+  }
+  padStatus0(p) {
+    const farmed = p.owned || p.leased;
+    if (!farmed) return ['Neighbour, for now', '#8b8f86', 'neighbour'];
+    if (p.crop) { const cr = CROPS[p.crop.type], left = Math.max(0, Math.round((1 - p.crop.stage) * cr.grow)); return [`${cr.name}, ${left ? left + ' mo to harvest' : 'ready'}`, cr.colour, p.crop.type]; }
+    if (p.order?.kind === 'sow') return [`Sowing ${CROPS[p.order.crop].name.toLowerCase()}`, CROPS[p.order.crop].colour, 'sow-' + p.order.crop];
+    if (p.order?.kind === 'pasture') return ['Sowing pasture', '#7f9a48', 'sow-pasture'];
+    if (p.use === 'pasture') return [p.estab > 0 ? 'New pasture' : 'Pasture', '#7f9a48', 'pasture'];
+    return p.sinceHarvest < 9 ? ['Stubble', '#b49a64', 'stubble'] : ['Fallow', '#b49a64', 'fallow'];
   }
   updateLabelText() {
-    for (const p of this.g.S.paddocks) { const el = document.getElementById('pl-' + p.id); if (!el) continue; const [t, c] = this.padStatus(p); el.querySelector('span').innerHTML = `<i style="background:${c}"></i>${esc(t)}`; el.classList.toggle('sel', this.sel === p.id); }
+    for (const p of this.g.S.paddocks) { const el = document.getElementById('pl-' + p.id); if (!el) continue; const [t, c, k] = this.padStatus(p); el.querySelector('span').innerHTML = `${glyph(k, c)}${esc(t)}`; el.setAttribute('aria-label', `${el.querySelector('b').textContent}: ${t}`); el.classList.toggle('sel', this.sel === p.id); }
   }
   placeLabels() {
     if (!this.w) return; const far = this.w.camera.position.distanceTo(this.w.controls.target) > 720;
@@ -176,10 +184,10 @@ export class UI {
   tab_paddocks() {
     const g = this.g;
     if (this.sel) return this.paddockDetail(g.pad(this.sel));
-    const items = g.S.paddocks.map(p => { const m = g.meta(p.id), [st, c] = this.padStatus(p); return `<button class="item" data-act="pad" data-id="${p.id}"><div><div class="t">${esc(m.name)} <span class="s">${m.ha} ha</span></div><div class="s"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${c};margin-right:6px"></i>${esc(st)}</div></div><div class="x" title="Soil health">${(p.owned || p.leased) ? Math.round(p.soil) : ''}<div class="s" style="font:12px var(--body)">${(p.owned || p.leased) ? 'soil' : ''}</div></div></button>`; }).join('');
+    const items = g.S.paddocks.map(p => { const m = g.meta(p.id), [st, c, k] = this.padStatus(p); return `<button class="item" data-act="pad" data-id="${p.id}"><div><div class="t">${esc(m.name)} <span class="s">${m.ha} ha</span></div><div class="s st-row">${glyph(k, c)}${esc(st)}</div></div><div class="x" title="Soil health">${(p.owned || p.leased) ? Math.round(p.soil) : ''}<div class="s" style="font:12px var(--body)">${(p.owned || p.leased) ? 'soil' : ''}</div></div></button>`; }).join('');
     const ha = g.farmedHa(), crop = g.croppedHa();
     const map = farmMapSVG({ S: g.S, CROPS, meta: id => g.meta(id), status: p => this.padStatus(p), saga: g.S.saga });
-    return ['Paddocks', `${ha.toLocaleString()} ha farmed, ${crop.toLocaleString()} ha cropping country`, `<figure class="farm-map-wrap">${map}<figcaption class="cap">Choose a paddock on the plan to see it and plan it. Hatching shows what is in the ground; the bar under each name is soil health.</figcaption></figure><details class="fm-register"><summary>Register of paddocks</summary><div class="list">${items}</div></details><p class="cap">Soil health is out of 100. It rises under pasture and falls with continuous cropping. It never appears on the balance sheet, but it drives every yield.</p>`];
+    return ['Paddocks', `${ha.toLocaleString()} ha farmed, ${crop.toLocaleString()} ha cropping country`, `<figure class="farm-map-wrap">${map}<figcaption class="cap">Choose a paddock on the plan to see it and plan it. Hatching and the shape by each name show what is in the ground; the bar under each name is soil health.</figcaption>${legendHtml(CROPS, k => ({ ...Object.fromEntries(Object.entries(CROPS).map(([id, c]) => [id, c.colour])), 'sow-wheat': CROPS.wheat.colour, pasture: '#7f9a48', stubble: '#b49a64', fallow: '#b49a64', neighbour: '#8b8f86' })[k])}</figure><details class="fm-register"><summary>Register of paddocks</summary><div class="list">${items}</div></details><p class="cap">Soil health is out of 100. It rises under pasture and falls with continuous cropping. It never appears on the balance sheet, but it drives every yield.</p>`];
   }
   paddockDetail(p) {
     const g = this.g, m = g.meta(p.id), farmed = p.owned || p.leased;
@@ -642,21 +650,10 @@ export class UI {
     const g = this.g, on = g.S.tut && g.S.tut.on;
     const row = (v, b, sub) => `<button class="choice" data-act="menuAct" data-v="${v}"><b>${b}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
     this.showModal(`<div class="from">${esc(g.S.farmName)}</div><h1>${g.label()}</h1><div class="body">${g.S.saga ? (g.S.t < 12 ? 'Your first year home.' : 'Your second year home.') : `${plural(g.monthsLeft, 'month')} to go.`} The game saves after every month in this browser.</div>
-      <div class="choices">${row('resume', 'Back to the farm')}${row('observe', 'Observe the farm', 'Hide the interface and watch. Press C any time')}${row('help', 'How to play', 'The goal, the controls and how a month works')}${row('tutorial', on ? 'Turn off the tutorial' : 'Bring Marg back', on ? 'Marg stops walking you through things' : g.S.t > 8 ? 'A quick tour of the screen' : 'She picks up from this month')}${g.S.over ? row('end', 'See the final appraisal') : ''}${row('settings', 'Settings', 'Graphics, sound, motion, cinematic events, text size')}${row('title', 'Return to the title screen', 'Your farm is saved. Load another from there')}${row('reset', 'Delete this farm', 'Removes this farm and its earlier months. Other saved farms stay')}</div>`, { esc: () => this.hideModal() });
+      <div class="choices">${row('resume', 'Back to the farm')}${row('observe', 'Observe the farm', 'Hide the interface and watch. Press C any time')}${row('help', 'How to play', `${this.g.S.saga ? "Gran's" : "Marg's"} notes: the goal, paddocks, sheep, money, the seasons, the keys`)}${row('tutorial', on ? 'Turn off the tutorial' : 'Bring Marg back', on ? 'Marg stops walking you through things' : g.S.t > 8 ? 'A quick tour of the screen' : 'She picks up from this month')}${g.S.over ? row('end', 'See the final appraisal') : ''}${row('settings', 'Settings', 'Graphics, sound, text size, colours, captions, motion')}${row('title', 'Return to the title screen', 'Your farm is saved. Load another from there')}${row('reset', 'Delete this farm', 'Removes this farm and its earlier months. Other saved farms stay')}</div>`, { esc: () => this.hideModal() });
   }
-  help(next) {
-    this.showModal(`<div class="from">How to play</div><h1>Run the farm for five years</h1><div class="body">
-      <p>Your goal is to grow the farm's net worth at market value, keep the soil in good heart and stay in the bank's good books. After 60 months you get a credit-style rating from AAA down to D.</p>
-      <p><b>Each month</b> you plan, then press <b>Finish the month</b> (or Space). Click a paddock on the map to sow it. Use the tools along the bottom for sheep, markets, finance, the ledger, staff and investments. Then the month plays out: weather, growth, harvests, prices, wages and interest, followed by a report and any decisions that come up.</p>
-      <p><b>Timing matters.</b> Winter crops go in from April to June and come off in October and November. Sorghum goes in from October to December. Lambs arrive in August and wool is sold in September. Cash flows out for months before harvest pays it back.</p>
-      <p><b>Marg Kelly</b>, your neighbour, walks you through the first year and drops by with tips after that. You can skip her, or bring her back from the menu.</p>
-      <p><b>This month</b>, top left, lists what needs doing. Items marked Due need a decision before the month ends, and you'll get a reminder if you try to finish without them. Below it is what's coming up.</p>
-      <p><b>Insurance</b> covers the chance events: fire, storms, floods, theft, breakdowns and lawsuits. The risk register shows the real odds. When something goes wrong you choose whether to claim. <b>Homestead</b> holds cosmetic upgrades you unlock with achievements.</p>
-      <p><b>The almanac</b> collects every commerce concept you meet, from elasticity to biological assets, with what it means on your farm.</p>
-      <p>Drag to orbit the farm, right-drag or two-finger drag to pan, and scroll or pinch to zoom. On a touch screen, tap a paddock to open it, drag one finger to turn and pinch with two to zoom. Press <b>C</b> to hide the interface and simply watch the farm; Esc brings it back. In a decision, keys 1 to 4 pick an option.</p></div>
-      <div class="btns"><button class="btn primary" data-act="modalNext">Got it</button></div>`);
-    this.onNext = () => { this.hideModal(); next && next(); };
-  }
+  // How to play: Gran's notes (js/howto.js), with the controls on the last page.
+  help(next) { openHowTo(sheet, { story: !!this.g.S.saga, done: next }); }
 }
 installScenes(UI);
 
