@@ -67,6 +67,14 @@ note('citySpring', 2, c => c.m === 7 && c.S.t < 12, () => "Spring in Sydney is j
 note('summerSoon', 4, c => c.S.t === 8, () => "Nearly summer. I haven't forgotten what I said in March, and I know you haven't. Whatever you decide, tell me on the verandah, not on the phone.");
 note('staying', 3, c => c.f.staying && c.S.t >= 10 && c.S.t <= 13, () => "Your Sydney mail came. I've put it in the drawer with your grandfather's, which is where things go that can wait.");
 note('notYet', 3, c => c.f.notYet && c.S.t >= 10 && c.S.t <= 13, () => "Another year, you said. I've written it on the calendar. In pencil, mind.");
+// The second year, by what was decided at next summer.
+note('listed', 4, c => c.s.ending === 'sold' && c.S.t >= 12 && c.S.t <= 14, () => "Craig's sign is up at the front gate. I asked him to put it where I can't see it from the kitchen. He did, mostly.");
+note('packing', 3, c => c.s.ending === 'sold' && c.S.t >= 18, () => "I've started on the linen press. Take what you want before the CWA gets it. Not the tea towels.");
+note('february', 4, c => c.s.decided === 'sell' && c.s.ending !== 'sold' && c.S.t >= 15, () => "February, you told them. I've put it on the calendar. In pen this time.");
+note('decided', 4, c => c.s.decided === 'stay' && c.f.notYet && c.S.t >= 14, () => "Rubbed out the pencil on the calendar. You know the one.");
+note('contract', 2, c => c.f.contract && c.s.decided !== 'stay' && c.S.t >= 16, () => "Your laptop was still warm when I came in. Two days for them, you said. It's Wednesday.");
+note('handover', 4, c => c.f.handover, () => "Sunil's papers are in the folder. Your name's on the front. I looked at it for a long time, and then I made a cup of tea.");
+note('regrowth', 2, c => c.S.t >= 6 && c.S.t - (c.s.lastFire ?? -2) >= 6, () => "Green coming through the black on the ridge. Kyle says the country does this every time. It still surprises me.");
 // How the district stands.
 note('cash', 2, c => c.S.cash < 15000, () => 'Diane rang. She was very nice about it, which is worse. Ring her back before Friday.', true);
 note('trailBlocked', 2, c => c.s.trail === 'blocked' && c.S.t >= 3, () => "Col rang. The tanker still can't get past that tree on the trail. He didn't say anything else. He didn't need to.");
