@@ -133,7 +133,9 @@ export function installStory(UI) {
       (n.pay || []).forEach(([d, x, a]) => g.pay(d, x, a)); n.act && n.act(g);
       const chs = n.end ? [] : (n.choices || []).filter(c => !c.if || c.if(g)).map(c => ({ ...c, label: val(c.label, g), sub: val(c.sub, g) }));
       const body = lines.filter(([, t]) => t).map(([who, t]) => who ? `<p class="line"><b>${esc(CAST[who]?.name.split(' ')[0] || '')}</b> ${esc(t)}</p>` : `<p class="narr">${esc(t)}</p>`).join('');
-      const v = conv.cast !== 'marg' ? standing(g.S, conv.cast) : 0, opener = !first || conv.open === false ? '' : typeof conv.open === 'string' ? conv.open : CAST[conv.cast]?.open ? CAST[conv.cast].open[v >= 2 ? 0 : v <= -2 ? 2 : 1] : '';
+      // The person's usual opener ("Shaz pours you one before you ask") only where the scene does not set itself:
+      // a scene that opens with its own narration would otherwise get two openings that disagree.
+      const v = conv.cast !== 'marg' ? standing(g.S, conv.cast) : 0, opener = !first || conv.open === false || (conv.open === undefined && lines[0] && !lines[0][0]) ? '' : typeof conv.open === 'string' ? conv.open : CAST[conv.cast]?.open ? CAST[conv.cast].open[v >= 2 ? 0 : v <= -2 ? 2 : 1] : '';
       const dossier = `<div class="scene"><span>${esc(val(n.place, g) || val(conv.place, g))}</span><span>${g.label()}</span></div><h1 id="encTitle">${esc(val(n.title, g) || val(conv.title, g))}</h1>${opener ? `<p class="opener">${esc(opener)}</p>` : ''}<div class="body talk">${body}</div>${chs.length ? this.choicesHtml(chs) : `<div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div>`}`;
       if (first) {
         const html = `<div class="backdrop"><div class="art" data-art-keys="env:${scene}"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol(conv.cast, face)}<div class="dossier paper">${dossier}</div></div>`;

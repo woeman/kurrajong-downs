@@ -46,7 +46,8 @@ export const PEOPLE = {
   diane: { role: 'Rural Bank manager, Yarran branch', blurb: 'Has run the Yarran branch through two droughts and a flood. She is fair and careful, and she reads every page. Head office is reviewing the branch.' },
   mel: { role: 'Farm shop and stone mill', blurb: 'Came from a city bakery in Adelaide after burning out. Knows flour and customers, and is learning wheat and the district. She and Shaz have talked about the old store for a year.' },
 };
-export const GRAN = { role: 'Your grandmother · Mayor of Yarran Shire', org: 'Kurrajong Downs', blurb: 'Your grandmother. On this place since 1971, in her second term as mayor, and chair of the fire recovery committee. Dry, quick, and carrying more of the district than one person can.' };
+// No opener: classic's "Marg drops by" does not fit a grandmother you live with.
+export const GRAN = { open: null, role: 'Your grandmother · Mayor of Yarran Shire', org: 'Kurrajong Downs', blurb: 'Your grandmother. On this place since 1971, in her second term as mayor, and chair of the fire recovery committee. Dry, quick, and carrying more of the district than one person can.' };
 // Who has a place in the District record, in order.
 export const DISTRICT_PEOPLE = ['marg', 'tom', 'gus', 'hannah', 'rhonda', 'kyle', 'col', 'shaz'];
 // In story mode the land that comes up for sale is the Carrow block (text only; the mechanics are classic's).
@@ -468,7 +469,7 @@ C.burn = {
   cast: 'col', expr: 'neutral', place: 'The ridge, above the trail', title: 'Getting the fuel down',
   nodes: {
     start: { lines: g => [['', 'A still, cool morning. Col has a map spread on the bonnet of the brigade ute and a thermos of something that is not coffee. ' + (kyleCrew(g) || trust(g.S, 'kyle') >= 1 ? 'Kyle has brought two of his rangers and his own map.' : 'Kyle Hall is there with one ranger, and he is listening more than talking.')],
-      ['col', "Two years of fuel on the ridge, and the January fire skipped the top country. If we're going to get it down, it's now, before the spring growth, with the trail open and a cool change coming."],
+      ['col', `Two years of fuel on the ridge, and the January fire skipped the top country. If we're going to get it down, it's now, before the spring growth${g.S.saga.trail === 'blocked' ? '' : ', with the trail open'} and a cool change coming.`],
       ['kyle', "Small patches, early, on the cool days, with the trail as the break. If we get the weather, three days."],
       ['col', g.S.saga.trail === 'repaired' ? 'Trail is good enough to burn off. That makes it possible.' : g.S.saga.trail === 'patched' ? "I'll be honest, I don't love burning off a patched trail. We'll keep it small." : "Without the trail we can't burn off the ridge safely. We can slash the edges and hope."]],
       choices: [
@@ -685,7 +686,7 @@ C.ending = {
         ['', fate === 'through' ? `The school is still open, with fifteen on the bus. ${s.pubOpen ? 'The Royal still does a roast on Sundays.' : 'The store does the post and the papers now that the Royal is gone.'} The trail is graded every spring, whether or not anyone remembers why, and when the next big fire comes the brigade has eleven people who turn up.`
           : fate === 'holding' ? `The district holds on, the way districts do. ${s.hannah === 'stays' ? 'The school stays just above ten.' : 'The school drops to eleven, then ten, and the department comes to have a look.'} ${s.pubOpen ? 'The Royal opens three nights a week.' : 'The Royal stays shut, with its fuel bowser out the front.'} There is a working bee most months. Nobody calls it saved. Nobody calls it finished either.`
             : `${s.bank === 'closed' ? 'The bank goes, then the post counter. ' : ''}${s.hannah === 'leaving' ? 'The school drops below ten and the department starts its review. ' : ''}Craig puts another place on the market every year or two. The district doesn't end. It thins, the way the Carrows' fences did, one post at a time.`],
-        ['', here ? (fate === 'thinning' ? 'You are still there, and Gran, and Tom, and in a district this size that is not nothing.' : 'They ring you first now, not Gran. You noticed.') : `Your name comes up at the Royal now and then, as the one who came home and tried. ${trust(g.S, 'gus') >= 2 ? 'Gus always says you should have stayed. He says it fondly.' : 'Gus says he always knew you would go. Nobody believes him.'}`],
+        ['', here ? (fate === 'thinning' ? 'You are still there, and Gran, and Tom, and in a district this size that is not nothing.' : 'They ring you first now, not Gran. You noticed.') : `Your name comes up ${s.pubOpen ? 'at the Royal' : 'at the store'} now and then, as the one who came home and tried. ${trust(g.S, 'gus') >= 2 ? 'Gus always says you should have stayed. He says it fondly.' : 'Gus says he always knew you would go. Nobody believes him.'}`],
       ]; },
       to: 'gran' },
     gran: { env: g => (endPath(g) === 'stay' ? 'verandah' : 'kitchen'), expr: g => (endPath(g) === 'fund' ? 'thoughtful' : 'smiling'), place: g => (endPath(g) === 'stay' ? 'The verandah, Kurrajong Downs' : 'On the phone'), title: 'Gran',
@@ -881,7 +882,7 @@ export function granLine(g, year) {
   }
   if (p === 'sold') return s.buyer === 'neighbours' ? "Two years. You came home, you gave it a go, and when you sold it you sold it to people who live here. Gus has already told me what he's doing with the hill. Twice. Ring me from Sydney. Not just at Christmas." : "Two years. It's sold, and the money's good, and Craig's very pleased with himself. Meridian's manager seems a nice enough young man. He asked me where the shops were. Ring me from Sydney, love. Not just at Christmas.";
   if (p === 'leaving') return "Two summers. You took your year, and then you took another one, and you were honest at the end of it. That's more than most. Go back to your harbour. And write down the weather, wherever you are.";
-  if (f.committee) return "Two years. You've got the committee, half the district's phone numbers, and Gus shouting at you in public, which means he respects you. I'm going to stand down as mayor in March. Don't argue. Somebody has to tell Rhonda, and it's going to be you.";
+  if (f.committee) return "Two years. You've got the committee, half the district's phone numbers, and Gus shouting at you in public, which means he respects you. And I'm standing down in March. Rhonda's already minuted it, so don't bother arguing with either of us.";
   if (f.committeeHelp) return "Two years. You drove me to every meeting and never once told me I was wrong in front of anyone. I'll do one more term. Then it's yours, if you want it. Think about it.";
   if (f.notYet) return f.contract ? "Two years. You kept a foot in Sydney the whole time, and then you put it down here. Good. Ring your old office and tell them. No, I'll do it. I've been looking forward to it." : "Two years. You took your time deciding, and then you decided. Craig's papers went in the stove, and I didn't have to light it.";
   if (f.handover) return "Two years. The place is in your name, Tom's in the papers, and I've got a sponge tin to myself again. The district's another matter. It always will be.";
