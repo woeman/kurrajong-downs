@@ -53,7 +53,7 @@ export const OutbackMethods = {
     }
     const sg = [saltbushGeo(1), saltbushGeo(2)];
     sg.forEach((g, k) => {
-      const list = bushes.filter((_, i) => i % 2 === k), im = new THREE.InstancedMesh(g, sbMat, list.length);
+      const list = bushes.filter((_, i) => i % 2 === k), im = new THREE.InstancedMesh(g, sbMat, list.length); im.userData.scar = 'grass';
       list.forEach(([x, z, s, t], i) => { q.setFromAxisAngle(up, t * 6.28); m4.compose(v.set(x, heightAt(x, z) - 0.05, z), q, sc.set(s * 1.2, s, s * 1.2)); im.setMatrixAt(i, m4); im.setColorAt(i, col.setRGB(1, 1, 1).lerp(new THREE.Color(0.86, 0.94, 1.06), t > 0.7 ? 0.6 : 0).multiplyScalar(0.85 + t * 0.25)); });
       im.receiveShadow = true; im.castShadow = !low; this.scene.add(im); (this.saltbushMeshes ||= []).push(im);
     });
