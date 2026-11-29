@@ -1,5 +1,15 @@
 # Changelog
 
+## Save slots and autosave (29 November 2026)
+
+- **Three save slots.** Keep up to three farms at once, story or classic in any mix (`js/saves.js`). A new farm goes into the first empty slot; when all three are full, the game asks which farm makes way and names it on the button.
+- **Load a Farm** on the title opens the load screen: each slot shows the farm, the month and the year, with Play, Earlier months and Delete (which asks again in place). Continue Your Farm still picks up the farm played last.
+- **Monthly autosave.** The start of every month is kept for each farm, the last three of them, so a bad month or a crash mid-month can be undone from Earlier months. Going back first keeps the farm as it stood, so that can be undone too.
+- **Never lose a farm without warning.** The farm is written straight away when the tab is closed or hidden. A save that can't be read is no longer deleted: the game offers its newest earlier month instead. If the browser's storage is full, older autosaves make room so the farm itself still saves, and if saving fails anyway the game says so.
+- **Reset is per farm.** In the game menu, Delete this farm removes only that farm and its earlier months. Reset Progress on the title still clears every farm, with settings kept unless the box is ticked.
+- **Old saves carry over.** The single save (`kurrajong-save-v1`) moves into slot 1 on first load, and the old key is removed only once slot 1 reads back identically.
+- `npm test` now also runs `tests/saves-test.mjs` (migration, slots, the autosave history, deleting, damaged saves and full storage). The books are unchanged.
+
 ## Proper endings for the story (29 November 2026)
 
 - **A closing scene before the last year-end card** (`C.ending` in `js/story-script.js`), four pages long:
