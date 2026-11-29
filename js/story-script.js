@@ -619,7 +619,7 @@ export function yearEndRows(g, year) {
   if (year === 1) rows.push(['Next summer', s.ending === 'sold' ? 'Gran signed the listing. Kurrajong Downs goes on the market in March.' : s.flags.notYet ? 'You asked for one more year. The papers are back in the drawer.' : "You tore up the agent's papers. You're staying."], ['Gus Pappas', last('gus', 2)], ['Hannah Delaney', last('hannah')], ['Tom Riley', last('tom')]);
   else rows.push(['Gran', last('marg')], ['Tom Riley', last('tom')], ['Gus Pappas', last('gus', 2)], ['Hannah Delaney', s.hannah === 'stays' ? 'Bought the block. Staying, with Ruby and Jack at Yarran school.' : 'Leaving for Dubbo after Christmas.'], ['Kyle Hall', last('kyle') || 'You never went out to Bluebush.']);
   rows.push(['The district', [`Fire trail ${place}.`, `Carrow Road crossing ${s.crossing === 'repaired' ? 'repaired' : 'still undercut'}.`, `The Royal ${s.pubOpen ? (s.pub > 0.55 ? 'is holding on' : 'is struggling') : 'has closed'}.`, year === 2 ? `The store ${s.store === 'open' ? 'is open again' : 'is still shut'}.` : '', year === 2 ? `The bank ${s.bank === 'kept' ? 'stayed' : 'is closing'}.` : '', `The brigade is ${Math.round(s.brigade * 100)}% ready.`].filter(Boolean).join(' ')]);
-  return rows;
+  return rows.filter(r => r[1]);
 }
 export function granLine(g, year) {
   const s = g.S.saga, f = s.flags;
