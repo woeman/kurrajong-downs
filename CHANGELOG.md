@@ -1,5 +1,18 @@
 # Changelog
 
+## A burnt fire trail, Gran's harder looks, and a second year that follows your choice (29 November 2026)
+
+- **The fire trail looks burnt.** In story mode the country along the northern boundary now shows the January fire: black and ash-grey ground with orange scorched earth, trees with their crowns burnt off and their bark blackened, grass, saltbush and shrubs burnt to stubs, standing dead trunks, ash beds where logs burnt out, black stumps, and the boundary fence's wire slack and sagging between the charcoal posts. The scar reaches past the Pappas shed to the north and only a little way south of the trail, with ragged edges and a few unburnt islands (`scarAt` in `js/gfx/layout.js`; `js/gfx/firescar.js`).
+- **And it grows back.** Month by month the black fades, green shoots come through the ash with the autumn break, the burnt gums put out tufts of epicormic leaf, and the tussocks return (a little browner in summer). If the December fire crosses the trail, it all burns again. Classic mode shows none of it.
+- **Gran's tired and stern expressions are wired in.** Conversations can now change a face part-way through (`expr` on a node), so Gran looks stern when you tell her there's no hurry over the succession papers, take the Sydney job, or leave both the trail and the crossing at the district meeting, and tired when she signs the listing or packs the house. Until the new portraits arrive she falls back to her neutral picture. The ChatGPT prompt for the two portraits is in the project files (`kurrajong-portraits/MARG_TIRED_STERN_PROMPT.md`).
+- **The second year follows the next-summer choice.**
+  - *Stay:* as before (Gran's committee, the Carrow place, Tom's share, the bank, the store, Hannah, the burn, Nick), plus a new October scene, **Sunil's papers**: Gran signs the place over to you in a family company, and you can write Tom's share in (keeping the promise from "What Pat said").
+  - *One more year:* the question stays open. Tom says he can't plan around a maybe. **Sydney rings** in June: turn the job down for good, take contract work two days a week (about $2,400 a month, and the brigade feels it), or take the job from February. Hannah asks you straight, and you can answer her before you answer Gran. At the second summer **the folder comes out again** (Gran stern this time) unless you've already decided.
+  - *Sell:* no longer ends the story at the first year-end. The second year is **the last year**: Craig's listing (offer it to the neighbours first, or the open market), **what happens to Tom** (write him into the sale, a bonus and a reference, or "talk to the new owners"), **the offers** in August (Gus and Hannah together, if they trust you, or Meridian, a Melbourne fund), and **packing the house** with Gran. Who buys changes whether the Delaneys stay.
+  - The year-end card, Gran's lines, her chats, her kitchen notes and the District record follow the path. Old saves keep what happened; a save that sold at next summer picks the story up again for the last year.
+- Also fixed: a player who asked for one more year got the first year's line from Gran on the two-years card.
+- Classic mode's rules and the simulation are untouched: `npm test` passes (identical books for all seeds; all 116 story scenes reachable; every second-year path reached).
+
 ## Newcomer playtest fixes for story mode (29 November 2026)
 
 Played the first five months of Come Home as a stranger in a real browser, then fixed what got in the way.

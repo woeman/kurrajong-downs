@@ -290,7 +290,8 @@ C.meeting = {
         { label: 'Put in a third share, $11,000', pay: [['Carrow Road crossing repair, a third share', 'xRepairs', 11000]], act: g => { g.S.saga.crossing = 'repaired'; g.S.saga.spent.district += 11000; F(g.S).paid_crossing_share = 1; adjust(g.S, [['hannah', 1]]); remember(g.S, 'hannah', 'Put in a third for the crossing.'); }, to: 'close' },
         { label: 'Leave it for the shire', act: g => { adjust(g.S, [['hannah', -2]]); remember(g.S, 'hannah', 'Left the crossing for the shire.'); }, to: 'close' },
       ] },
-    close: { lines: g => [['marg', g.S.saga.trail === 'repaired' && g.S.saga.crossing === 'repaired' ? "Both items carried. I've chaired a lot of these meetings, and that is the first time it has happened before Christmas." : "That's what we can do. Rhonda has it in the minutes. Tea's in the urn."], ['shaz', "Dining room's open after, darls. It's got heating."]], end: true },
+    close: { expr: g => (g.S.saga.trail === 'repaired' && g.S.saga.crossing === 'repaired' ? 'smiling' : g.S.saga.crossing !== 'repaired' && g.S.saga.trail !== 'repaired' ? 'stern' : 'neutral'),
+      lines: g => [['marg', g.S.saga.trail === 'repaired' && g.S.saga.crossing === 'repaired' ? "Both items carried. I've chaired a lot of these meetings, and that is the first time it has happened before Christmas." : g.S.saga.crossing !== 'repaired' && g.S.saga.trail !== 'repaired' ? "That's what we can do, apparently. Rhonda has it in the minutes. Tea's in the urn." : "That's what we can do. Rhonda has it in the minutes. Tea's in the urn."], ['shaz', "Dining room's open after, darls. It's got heating."]], end: true },
   },
 };
 C.workingBee = {
@@ -326,35 +327,45 @@ C.summer = {
       choices: [
         { label: "Tear up Craig's papers. You're staying", sub: 'Kurrajong Downs stays in the family, and the story goes on to a second year', set: { staying: 1, kept_promise_marg: 1 }, rel: [['marg', 2], ['tom', 1]], mem: [['marg', "Tore up Craig's papers. Staying."], ['tom', "Heard they're staying on."]], act: g => record(g.S, { kind: 'milestone', h: 'Staying on', b: "Next summer came, and you tore up the agent's papers." }), to: 'stay' },
         { label: 'Ask her for one more year before you decide', sub: 'Honest. The papers go back in the drawer, and the second year starts', set: { notYet: 1, kept_promise_marg: 1 }, mem: ['marg', 'Asked for one more year before deciding.'], to: 'notYet' },
-        { label: 'Put the papers in front of her', sub: 'She signs, as she promised. The place is sold, and the story ends here', set: { soldUp: 1, sold_up: 1 }, rel: [['marg', -1], ['tom', -2]], mem: [['marg', 'Asked her to sign. She did.'], ['tom', 'Told him the place is being sold.']], act: g => { const s = g.S.saga; s.ending = 'sold'; record(g.S, { kind: 'setback', h: 'Kurrajong Downs is for sale', b: 'Next summer came, and Gran signed the listing, as she said she would.' }); }, to: 'sell' },
+        { label: 'Put the papers in front of her', sub: 'She signs, as she promised. The place goes on the market, and the second year is your last here', set: { soldUp: 1, sold_up: 1 }, rel: [['marg', -1], ['tom', -2]], mem: [['marg', 'Asked her to sign. She did.'], ['tom', 'Told him the place is being sold.']], act: g => { const s = g.S.saga; s.ending = 'sold'; record(g.S, { kind: 'setback', h: 'Kurrajong Downs is for sale', b: 'Next summer came, and Gran signed the listing, as she said she would.' }); }, to: 'sell' },
       ] },
-    stay: { lines: g => [['', 'The papers go into the stove. It is forty degrees and the stove is not lit, so Gran has to light it, which she does without a word.'],
+    stay: { expr: 'smiling', lines: g => [['', 'The papers go into the stove. It is forty degrees and the stove is not lit, so Gran has to light it, which she does without a word.'],
       ['marg', g.S.saga.promise === 'farm' ? "You said the farm first. Fine. But you'll find the district doesn't stop at our fence. It never did." : "Good. I'll ring the office in Sydney and tell them. No, I won't. You will."],
       ['marg', "Next year I'm going to ask you for something, and you're going to say yes."]], end: true },
     notYet: { lines: () => [['', 'Gran puts the folder back in the drawer with your grandfather\'s things, the place where things go that can wait.'],
       ['marg', "Another year. That's fair. I gave your grandfather a year when he brought me out here, and look at me."]], end: true },
-    sell: { lines: g => [['', 'Gran takes the pen out of her cardigan pocket. She reads every page, because she always reads every page, and then she signs where Craig has put the little yellow flags.'],
+    sell: { expr: 'tired', lines: g => [['', 'Gran takes the pen out of her cardigan pocket. She reads every page, because she always reads every page, and then she signs where Craig has put the little yellow flags.'],
       ['marg', "There. I said I would."],
       ['marg', trust(g.S, 'tom') >= 2 ? "Tell Tom yourself, and tell him before Rhonda does. And see Craig puts him in the contract with the stock. Your grandfather owed him that much." : "Tell Tom yourself. Before Rhonda does."],
-      ['', "Craig lists Kurrajong Downs in March. Until it settles the place is yours to run, and the district carries on around it, the way it did before you came home."]], end: true },
+      ['', "Craig lists Kurrajong Downs in March. It will take the year to sell and settle. Until then the place is yours to run, and the district carries on around it, the way it did before you came home."]], end: true },
   },
 };
 
 // --- Year two ---
+// The second year plays out from the next-summer choice:
+//   staying  (tore up the papers): Gran hands over a piece of the district, and in October the place itself.
+//   notYet   (one more year): the question stays open. Sydney rings in June; Hannah and Tom need an answer; and
+//            next summer the folder comes out again, unless the player has already answered it.
+//   sold     (Gran signed): a last year. The listing, Tom's future, the offers, and Gran packing up the house.
+// s.decided is the notYet player's later answer ('stay' or 'sell'); s.ending is 'sold' or, for a notYet player who
+// sells at the second summer, 'leaving'.
+export const pathOf = g => { const s = g.S.saga, f = s.flags; return s.ending === 'sold' ? 'sold' : s.ending === 'leaving' || s.decided === 'sell' ? 'leaving' : f.notYet && s.decided !== 'stay' ? 'open' : 'stay'; };
+const selling = g => ['sold', 'leaving'].includes(pathOf(g));
+const notSold = g => g.S.saga.ending !== 'sold';
 C.yearTwo = {
   cast: 'marg', expr: 'tired', place: 'The kitchen, Kurrajong Downs', title: 'Gran',
   nodes: {
     start: { lines: g => [['', 'Gran had a fall in the woolshed in February. Nothing broken, the doctor says, but she drives at night less now, and she has started leaving the folder on the table where you can see it.'],
       ['marg', "I've been mayor for six years and chair of the recovery committee since the smoke cleared. I can do one of them properly. Not both."],
-      ['marg', F(g.S).notYet ? "You asked for another year, and you've got it. But the district doesn't wait while you make up your mind, so I'm asking anyway." : g.S.saga.promise === 'farm' ? "You tore up Craig's papers in December. You said the farm first, and you meant it, and the farm's on its feet. So I'm asking." : g.S.saga.promise === 'learn' ? "You tore up Craig's papers in December. You asked me how to hold it together. This is the part where I hand you a piece of it." : "You tore up Craig's papers in December. I'm asking what staying means now."]],
+      ['marg', F(g.S).notYet ? "You asked for another year, and you've got it. But the district doesn't wait while you make up your mind, so I'm asking anyway. Even if you go, the year's still yours to spend." : g.S.saga.promise === 'farm' ? "You tore up Craig's papers in December. You said the farm first, and you meant it, and the farm's on its feet. So I'm asking." : g.S.saga.promise === 'learn' ? "You tore up Craig's papers in December. You asked me how to hold it together. This is the part where I hand you a piece of it." : "You tore up Craig's papers in December. I'm asking what staying means now."]],
       choices: [
         { label: 'Take the chair of the fire recovery committee', sub: 'Your name on the hard decisions this year. About $300 a month in time off the farm', set: { committee: 1 }, rel: [['marg', 2], ['rhonda', 1], ['col', 1]], mem: [['marg', 'Took the chair of the fire recovery committee from her.'], ['rhonda', 'Took over the recovery committee.']], to: 'chair' },
         { label: "Say you'll back her up, but you can't chair it", sub: 'Help without the title', set: { committeeHelp: 1 }, rel: [['marg', 1]], mem: ['marg', "Said they'd back her up on the committee, but not chair it."], to: 'help' },
         { label: "Tell her honestly that the farm needs all of you this year", set: { committeeNo: 1 }, rel: [['marg', -1]], mem: ['marg', 'Said the farm needed all of them this year.'], to: 'no' },
       ] },
-    chair: { lines: () => [['marg', "Good. Rhonda will run you ragged, and Gus will shout at you in public. Let him. Hannah will tell you when you're wrong. Listen to her."], ['marg', "And you'll find out who only liked you because of me. That's useful too."]], end: true },
-    help: { lines: () => [['marg', "Then I'll keep the chair one more year and you'll do the driving. I'm not proud. I'm seventy-seven."]], end: true },
-    no: { lines: () => [['marg', 'All right.'], ['', 'She picks up the folder and takes it with her. It is the first time you have seen her look her age.']], end: true },
+    chair: { expr: 'smiling', lines: () => [['marg', "Good. Rhonda will run you ragged, and Gus will shout at you in public. Let him. Hannah will tell you when you're wrong. Listen to her."], ['marg', "And you'll find out who only liked you because of me. That's useful too."]], end: true },
+    help: { expr: 'thoughtful', lines: () => [['marg', "Then I'll keep the chair one more year and you'll do the driving. I'm not proud. I'm seventy-seven."]], end: true },
+    no: { expr: 'stern', lines: () => [['marg', 'All right.'], ['', 'She picks up the folder and takes it with her. It is the first time you have seen her look her age.']], end: true },
   },
 };
 C.tomShare = {
@@ -363,10 +374,11 @@ C.tomShare = {
     start: { lines: g => [['', 'Tom asks to see you after work, which has never happened before. He has a beer for each of you and doesn’t open his.'],
       ['tom', "Your grandfather said I'd get a share one day. Of the place. He said it twice, once at the Royal with Gus there, so I didn't make it up."],
       ['tom', "It was never written down. I'm not asking for the place. I'm asking whether I've got a future here, or whether I should go and get one somewhere else while I'm young enough."],
-      ...(F(g.S).overrode_tom ? [['tom', "You told me the first week that you'd be making the decisions. So I'm asking the person who makes them."]] : [])],
+      ...(F(g.S).overrode_tom ? [['tom', "You told me the first week that you'd be making the decisions. So I'm asking the person who makes them."]] : []),
+      ...(pathOf(g) === 'open' ? [['tom', "And your Gran says you haven't decided whether you're staying. I can't plan round a maybe. Nobody can."]] : [])],
       choices: [
         { label: 'Write it down: a share of the wool cheque every year from now on', sub: 'About $2,400 a year, paid monthly, and his name on a piece of paper at last', set: { tomShare: 1 }, rel: [['tom', 3], ['marg', 1]], mem: [['tom', 'Wrote down the share Pat promised him.'], ['marg', "Kept Pat's word to Tom."]], act: g => { g.S.staff.morale = Math.min(100, (g.S.staff.morale || 70) + 15); }, to: 'yes' },
-        { label: "Promise to sort it out properly with Gran and Sunil by next year", sub: 'Honest, and he will wait. Once', rel: [['tom', 1]], mem: ['tom', 'Promised to sort out the share with Gran and Sunil by next year.'], to: 'later' },
+        { label: "Promise to sort it out properly with Gran and Sunil by next year", sub: 'Honest, and he will wait. Once', set: { tomLater: 1 }, rel: [['tom', 1]], mem: ['tom', 'Promised to sort out the share with Gran and Sunil by next year.'], to: 'later' },
         { label: "Tell him there isn't a share to give", sub: 'True, perhaps. He has an offer from a station out west', rel: [['tom', -3]], mem: ['tom', "Was told there wasn't a share to give."], act: g => { g.S.staff.morale = Math.max(0, (g.S.staff.morale || 70) - 20); }, to: 'no' },
       ] },
     yes: { lines: () => [['', 'Tom reads the page twice, folds it into his shirt pocket, and opens his beer.'], ['tom', 'Right.'], ['', 'From Tom, that is everything.']], end: true },
@@ -392,9 +404,10 @@ C.carrow = {
 C.bank = {
   cast: 'diane', expr: 'concerned', place: 'The Rural Bank, Yarran branch', title: 'The branch review',
   nodes: {
-    start: { lines: () => [['diane', "I'm not supposed to tell you this, so I'll say it as if it's public, because it will be by Friday. Head office is reviewing the Yarran branch. They count transactions and accounts. They don't count anything else."],
+    start: { lines: g => [['diane', "I'm not supposed to tell you this, so I'll say it as if it's public, because it will be by Friday. Head office is reviewing the Yarran branch. They count transactions and accounts. They don't count anything else."],
       ['diane', "If enough of the district's farm business is banked here, through this branch, with me, the numbers hold. If people move to phone banking in Dubbo, they don't."],
-      ['shaz', "If the bank goes, I'm next. Nobody drives forty k for a schooner, darl."]],
+      ['shaz', "If the bank goes, I'm next. Nobody drives forty k for a schooner, darl."],
+      ...(selling(g) ? [['diane', "I know the place is going. Your accounts are here until it settles, and whoever buys it will bank somewhere. It may as well be here."]] : [])],
       choices: [
         { label: 'Ask Gus and Hannah to move their accounts back to the branch with you', sub: 'Whether they will depends on how they feel about you', to: g => (trust(g.S, 'gus') + trust(g.S, 'hannah') >= 4 ? 'rallied' : 'tried') },
         { label: 'Write to head office as committee chair', if: g => F(g.S).committee, sub: 'Your name on the letter, with Marg and Rhonda behind it', set: { bankLetter: 1 }, rel: [['diane', 1], ['rhonda', 1]], mem: ['diane', 'Wrote to head office about the branch as recovery committee chair.'], to: 'letter' },
@@ -429,14 +442,18 @@ C.hannahChoice = {
     start: { lines: g => [['', 'Hannah has the lease papers on the kitchen table, two spreadsheets and a cold cup of tea.'],
       ['hannah', "The option to buy runs out in November. Matt says it's my call, because I'm the one who's here. The school's at thirteen. Below ten, the department reviews it."],
       ['hannah', g.S.saga.crossing === 'repaired' ? "The crossing's fixed, the bus is on the short run, and Ruby's stopped crying on Sundays. That counts." : "The crossing's still out. Jack's on that bus an hour and a half a day. That counts too."],
-      ['hannah', "If you're selling, or thinking about it, just tell me. I'd rather know now."]],
+      ['hannah', selling(g) ? "And you're selling. Everyone knows. So I'm not asking you to stay. I'm asking who's going to be on the other side of my fence." : pathOf(g) === 'open' ? "If you're selling, or thinking about it, just tell me. Your Gran won't say, and I'd rather know now." : "You're staying, Rhonda says. Good. Then I can ask you properly."]],
       choices: [
         { label: "Offer to share machinery and labour with her for the next three years", sub: 'Your seeder and Tom for her sowing, her trailer and casuals for yours. About $2,500 a year in fuel and time', set: { hannahShare: 1 }, pay: [['Machinery share with Hannah Delaney: fuel and wages', 'xWages', 2500]], rel: [['hannah', 2], ['tom', 1]], mem: ['hannah', 'Offered to share machinery and labour for three years.'], to: 'share' },
-        { label: "Tell her you're staying, and that the district needs her family", rel: [['hannah', 1]], mem: ['hannah', 'Told her they were staying.'], to: 'stay' },
+        { label: "Tell her you're staying, and that the district needs her family", if: g => pathOf(g) === 'stay', rel: [['hannah', 1]], mem: ['hannah', 'Told her they were staying.'], to: 'stay' },
+        { label: "Tell her you're staying. Mean it this time", sub: "A promise. It answers the question you asked Gran to leave open", if: g => pathOf(g) === 'open', act: g => { g.S.saga.decided = 'stay'; F(g.S).toldHannahStaying = 1; }, rel: [['hannah', 2], ['marg', 1]], mem: [['hannah', 'Told her they were staying, and meant it.'], ['marg', "Told Hannah they're staying before telling her."]], to: 'stayNow' },
+        { label: 'Tell her the truth, and that you will push for a buyer who farms it', sub: 'Honest. What she does with it is up to her', if: selling, set: { toldHannahTruth: 1 }, rel: [['hannah', 1]], mem: ['hannah', 'Told her the truth about the sale.'], to: 'truth' },
         { label: 'Tell her to do what the numbers say', sub: 'Honest. Hard to hear', mem: ['hannah', 'Told her to follow the numbers.'], to: 'numbers' },
       ] },
     share: { lines: () => [['hannah', "That changes the numbers. I'll run them again tonight."], ['hannah', "Thank you. I mean it. I'm writing it down, mind."]], end: true },
     stay: { lines: () => [['hannah', "Okay. That helps. It's not a number, but it helps."]], end: true },
+    stayNow: { lines: () => [['hannah', "You've decided? Properly?"], ['', 'You say you have. It is the first time you have said it out loud, and it is to Hannah Delaney in her kitchen, not to Gran.'], ['hannah', "Then you'd better go and tell your Gran before Rhonda does. Go on."]], end: true },
+    truth: { lines: () => [['hannah', "Thanks. Whoever it is, I'll be over the fence with a spreadsheet the day they move in."], ['hannah', "And if it's Gus and me who end up buying a bit of it, don't act surprised. I've been running those numbers too."]], end: true },
     numbers: { lines: () => [['hannah', "Yeah. That's what I'd say too. I just wanted someone else to say it."]], end: true },
   },
 };
@@ -460,9 +477,9 @@ C.nick = {
   nodes: {
     start: { lines: g => [['', "Gus is sitting on the tailgate by his father's four rows of vines, which is where he sits when something is wrong."],
       ['gus', "Nick's got a job offer in Sydney. Warehouse. Good money. Twenty-four years old and he wants to go and stack boxes."],
-      ['gus', trust(g.S, 'gus') >= 2 ? "I'm asking you because you're the only person under fifty who's moved here instead of away. Talk to him. Or give him something worth staying for. I don't know." : "Never mind. Not your business, Kelly."]],
+      ['gus', selling(g) ? (trust(g.S, 'gus') >= 2 ? "You're going back yourself, Kelly, so don't look at me like that. But you tried it here. Talk to him. Tell him what you'd tell yourself." : "Never mind. You're off back to Sydney anyway.") : trust(g.S, 'gus') >= 2 ? "I'm asking you because you're the only person under fifty who's moved here instead of away. Talk to him. Or give him something worth staying for. I don't know." : "Never mind. Not your business, Kelly."]],
       choices: [
-        { label: 'Offer Nick casual work through shearing and sowing, alongside Tom', sub: 'About $3,600 over the season. Tom and Nick are mates', if: g => trust(g.S, 'gus') >= 2, set: { hiredNick: 1 }, pay: [['Casual wages: Nick Pappas through shearing and sowing', 'xWages', 3600]], rel: [['gus', 2], ['tom', 1]], mem: [['gus', 'Gave Nick work alongside Tom.'], ['tom', 'Took on Nick for the season.']], to: 'hired' },
+        { label: 'Offer Nick casual work through shearing and sowing, alongside Tom', sub: 'About $3,600 over the season. Tom and Nick are mates', if: g => trust(g.S, 'gus') >= 2 && !selling(g), set: { hiredNick: 1 }, pay: [['Casual wages: Nick Pappas through shearing and sowing', 'xWages', 3600]], rel: [['gus', 2], ['tom', 1]], mem: [['gus', 'Gave Nick work alongside Tom.'], ['tom', 'Took on Nick for the season.']], to: 'hired' },
         { label: 'Go and tell Nick what ten years in Sydney is actually like', sub: 'You would know', set: { toldNick: 1 }, rel: [['gus', 1]], mem: ['gus', 'Told Nick the truth about Sydney.'], to: 'city' },
         { label: "Tell Gus that Nick might come back if he goes and sees something first", rel: [['gus', 0]], mem: ['gus', 'Said Nick might come back if he went and saw something first.'], to: 'go' },
         { label: 'Leave it with Gus', to: 'leave' },
@@ -475,10 +492,136 @@ C.nick = {
   },
 };
 
+// --- Year two, staying: Gran hands over the place ---
+C.handover = {
+  cast: 'marg', expr: 'tired', place: 'The kitchen, Kurrajong Downs', title: "Sunil's papers",
+  nodes: {
+    start: { lines: g => [['', "Sunil comes out from Yarran on a Thursday with his laptop and a folder thicker than Craig's ever was. Gran has made a sponge, which means it is serious."],
+      ['marg', "I'm seventy-seven, and I had a fall in February, and I'm not going to pretend either of those things didn't happen."],
+      ['sunil', 'Your grandmother wants the place to go to you now, not in a will. A family company, you as director, her as a director for as long as she wants. It costs about thirty-five hundred to set up properly. It saves a great deal more later, and a great deal of arguing.'],
+      ['marg', F(g.S).tomLater ? "And you promised Tom you'd sort out what Pat said to him. This is where you do it, with Sunil writing it down." : F(g.S).tomShare ? "You've already put Tom's share on paper. Sunil will fold it in, so it stands whatever happens to me." : "Tom will want to know where he stands. He always does, and he never asks."]],
+      choices: [
+        { label: g => (F(g.S).tomLater || F(g.S).tomShare ? "Sign it, with Tom's share written into it" : 'Sign it, and put Tom in it as well'), sub: 'About $3,500 in fees. Kurrajong Downs becomes yours to run, on paper as well as in fact', set: { handover: 1, tomShare: 1 }, pay: [['Family company and succession plan: Sunil and the solicitor', 'xOther', 3500]], rel: [['marg', 2], ['tom', 2], ['sunil', 1]], mem: [['marg', 'Signed the succession papers with her.'], ['tom', "Put Pat's promise into the company papers."]], act: g => { g.S.staff.morale = Math.min(100, (g.S.staff.morale || 70) + 10); record(g.S, { kind: 'milestone', h: 'Kurrajong Downs is yours', b: 'Gran signed the place over, with Tom written in.' }); }, to: 'signed' },
+        { label: "Tell her there's no hurry", sub: "Kind, and she won't thank you for it", rel: [['marg', -1]], mem: ['marg', "Said there was no hurry over the papers."], act: g => { if (F(g.S).tomLater) { adjust(g.S, [['tom', -2]]); remember(g.S, 'tom', 'The share was put off again.'); } }, to: 'noHurry' },
+      ] },
+    signed: { expr: 'smiling', lines: g => [['', 'Gran signs first, in the careful hand she uses for the shire. Then she pushes the pen across to you and cuts the sponge while you read.'],
+      ['marg', "There. Now when the phone rings, it's for you."],
+      ...(F(g.S).tomLater ? [['', "Tom reads his page in the yards that evening, twice, and folds it into his shirt pocket. He doesn't say anything. He doesn't have to."]] : [])], end: true },
+    noHurry: { expr: 'stern', lines: g => [['marg', 'There is always a hurry at seventy-seven, love. You just can\'t hear it yet.'], ['', 'Sunil packs up his laptop very quietly.'], ...(F(g.S).tomLater ? [['', 'Tom hears about it from Rhonda by the weekend.']] : [])], end: true },
+  },
+};
+
+// --- Year two, still deciding: Sydney rings, and the folder comes out again ---
+C.office = {
+  cast: 'marg', expr: 'thoughtful', place: 'The kitchen, Kurrajong Downs', title: 'Sydney rings',
+  nodes: {
+    start: { lines: () => [['', "It's the office. Your old manager, sounding exactly the same, on a line that keeps dropping out. There's a role from February. Senior, more money, the harbour out the window. They need an answer by the end of the month."],
+      ['', 'Gran is at the sink, pretending to wash a mug that is already clean.'],
+      ['marg', "I'm not listening. I'm just standing here."]],
+      choices: [
+        { label: 'Turn it down for good', sub: 'The question you asked her to leave open is answered. You are staying', act: g => { g.S.saga.decided = 'stay'; }, rel: [['marg', 2], ['tom', 1]], mem: [['marg', 'Turned down the Sydney job for good.'], ['tom', 'Heard they turned down a job in Sydney.']], to: 'stay' },
+        { label: 'Ask for contract work instead, two days a week from here', sub: 'About $2,400 a month, and two days a week of you somewhere else. The question stays open', set: { contract: 1 }, mem: ['marg', 'Took contract work for the Sydney office, two days a week.'], to: 'contract' },
+        { label: 'Take the job, from February', sub: 'Next summer Gran signs the papers after all. Better she hears it now than at Christmas', act: g => { g.S.saga.decided = 'sell'; }, rel: [['marg', -1], ['tom', -2]], mem: [['marg', 'Took the Sydney job, from February.'], ['tom', 'Heard they are going back to Sydney.']], to: 'take' },
+      ] },
+    stay: { expr: 'smiling', lines: () => [['', 'You hang up. Gran keeps washing the mug for a while.'], ['marg', "I'll ring your mother. No, I won't. You will."]], end: true },
+    contract: { lines: () => [['marg', "Two days for them and five for here. That's seven. You always were bad at sums."], ['', 'She dries the mug and puts it away. It is not a yes and not a no, and she knows it.']], end: true },
+    take: { expr: 'stern', lines: g => [['marg', 'Right.'], ['', "She dries her hands properly, the way she does before shire meetings."],
+      ['marg', "Then you'll tell Tom yourself, today, and you'll tell Hannah before she buys anything. And you'll still do this year properly. People are owed that much."],
+      ...(trust(g.S, 'marg') >= 3 ? [['marg', "I'm not angry with you. I'm sad. They look the same from where you're standing."]] : [])], end: true },
+  },
+};
+C.drawer = {
+  cast: 'marg', expr: 'stern', place: 'The verandah, Kurrajong Downs', title: 'The folder again',
+  nodes: {
+    start: { lines: g => [['', `The second summer. ${heldFire(g) ? 'The ridge held again, and the black on the hill has gone green-grey with new growth.' : 'The hill paddocks are black again, and the smell of smoke is back in the curtains.'} Gran comes out with one mug of tea, not two, and the folder.`],
+      ['marg', "You asked me for one more year, and I gave it to you. It's summer. You've had two of them."],
+      ['marg', F(g.S).contract ? "You've had a foot in Sydney all year and a foot here. Nobody can farm like that, and nobody can be trusted like that either. Pick one." : "I'm not going to tell you what I want. You know what I want. I want you to tell me what you want."]],
+      choices: [
+        { label: "Tear up Craig's papers. You're staying", sub: 'Kurrajong Downs stays in the family', act: g => { g.S.saga.decided = 'stay'; F(g.S).staying = 1; record(g.S, { kind: 'milestone', h: 'Staying on', b: 'The second summer, and the papers went in the stove at last.' }); }, rel: [['marg', 2], ['tom', 2]], mem: [['marg', "Tore up Craig's papers, the second summer."], ['tom', "Heard they're staying on for good."]], to: 'stay' },
+        { label: 'Put the papers in front of her', sub: 'She signs, as she promised in March of the first year. The place goes on the market', act: g => { const s = g.S.saga; s.decided = 'sell'; s.ending = 'leaving'; record(g.S, { kind: 'setback', h: 'Kurrajong Downs is for sale', b: 'The second summer, and Gran signed the listing after all.' }); }, rel: [['marg', -1], ['tom', -2]], mem: [['marg', 'Asked her to sign, the second summer. She did.'], ['tom', 'Told him the place is being sold.']], to: 'sell' },
+      ] },
+    stay: { expr: 'smiling', lines: () => [['', "This time you light the stove yourself."], ['marg', "Took you long enough. I'll have that second mug now."]], end: true },
+    sell: { expr: 'tired', lines: () => [['', 'She signs where the little yellow flags are, two years late, and closes the folder.'], ['marg', "I said I would. I keep my word. You'd better go and keep yours to the people you made promises to this year."]], end: true },
+  },
+};
+// The notYet player who took the Sydney job: at the second summer the folder only needs signing.
+C.signing = {
+  cast: 'marg', expr: 'tired', place: 'The verandah, Kurrajong Downs', title: 'The second summer',
+  nodes: {
+    start: { lines: g => [['', 'Gran has the folder out before you sit down. She has read it again. She always reads it again.'],
+      ['marg', "February, you said. So I'll sign it now, and Craig can list it in March."],
+      ['marg', trust(g.S, 'tom') >= 2 ? "Tom's staying on with the stock if the buyers want him. I asked him. Somebody had to." : "I've told Craig he's to ask the buyers about Tom. Somebody had to."]],
+      choices: [{ label: 'Sit with her while she signs', act: g => { g.S.saga.ending = 'leaving'; record(g.S, { kind: 'setback', h: 'Kurrajong Downs is for sale', b: 'The second summer. Gran signed the listing, and you go back to Sydney in February.' }); }, mem: ['marg', 'Sat with her while she signed the listing.'], to: 'end' }] },
+  },
+};
+
+// --- Year two, sold: the last year ---
+C.listing = {
+  cast: 'marg', expr: 'stern', place: 'The front gate, Kurrajong Downs', title: 'For sale',
+  nodes: {
+    start: { lines: () => [['', "Craig comes out in March with a photographer from Dubbo, a sign for the front gate and a brochure that calls the place \"a rare opportunity in resilient country\"."],
+      ['craig', "Corporates have been through since the fire. They like the water and they hate the people. No offence. There's a Melbourne fund, Meridian, that'll pay top dollar and run it with a manager. Or there's the neighbours, if you want to wait and see what they can scrape together."],
+      ['marg', "He wanted to photograph the verandah. I told him the verandah's not for sale. He said it is, technically."]],
+      choices: [
+        { label: 'Ask Craig to offer it to the neighbours first', sub: 'Gus and Hannah get a month before it goes to the fund. They will likely offer less', set: { neighboursFirst: 1 }, rel: [['marg', 1], ['gus', 1], ['hannah', 1]], mem: [['marg', 'Asked Craig to offer the place to the neighbours first.'], ['gus', 'Offered him first go at Kurrajong Downs.'], ['hannah', 'Offered her first go at the creek country.']], to: 'first' },
+        { label: 'Put it on the open market and take the best offer', sub: "Craig's advice. Probably the fund", set: { openMarket: 1 }, mem: ['marg', 'Put the place on the open market.'], to: 'open' },
+      ] },
+    first: { expr: 'thoughtful', lines: () => [['craig', "Your money. Well, your grandmother's money. I'll ring Gus. He'll shout. Then I'll ring Hannah. She'll send me a spreadsheet."], ['marg', 'Your grandfather would have done that. He would also have forgotten to ask for a deposit. Ask for a deposit.']], end: true },
+    open: { lines: () => [['craig', "Sensible. Sign's going up Friday."], ['', 'Gran asks Craig to put the sign where she cannot see it from the kitchen window. He does, mostly.']], end: true },
+  },
+};
+C.tomFuture = {
+  cast: 'tom', expr: 'worried', place: 'The yards, Kurrajong Downs', title: 'What happens to Tom',
+  nodes: {
+    start: { lines: g => [['', 'Tom finishes the mob, shuts the gate, and stays leaning on it.'],
+      ['tom', "Nine years, and now ten. Your grandfather said I'd get a share one day. I know that's gone with the place. I'm not asking about that."],
+      ['tom', "I'm asking whether whoever buys it keeps me on, or whether I start ringing round now. There's a station out west wants a head stockman. They won't wait for ever."]],
+      choices: [
+        { label: 'Write him into the sale: the buyer keeps him on for two years', sub: 'It may cost something off the price. It is the least Pat owed him', set: { tomInContract: 1 }, rel: [['tom', 2], ['marg', 1]], mem: [['tom', 'Wrote him into the sale contract.'], ['marg', 'Wrote Tom into the sale.']], to: 'contract' },
+        { label: 'Pay him a bonus for the ten years, and write him a reference', sub: '$6,000, and a letter that says what he did in the fire', pay: [['A bonus for Tom Riley: ten years on Kurrajong Downs', 'xWages', 6000]], set: { tomBonus: 1 }, rel: [['tom', 1]], mem: ['tom', 'Paid him a bonus and wrote him a reference.'], to: 'bonus' },
+        { label: "Tell him he'll have to talk to the new owners", sub: 'True. He has heard true things before', rel: [['tom', -2]], mem: ['tom', 'Was told to talk to the new owners.'], act: g => { g.S.staff.morale = Math.max(0, (g.S.staff.morale || 70) - 15); }, to: 'owners' },
+      ] },
+    contract: { lines: () => [['tom', 'Two years. Right.'], ['', 'He opens the gate again for no reason, and shuts it.'], ['tom', "That's fair. That's more than fair."]], end: true },
+    bonus: { lines: () => [['tom', "Thanks. I'll take the station job, I reckon. Better to go than be kept."]], end: true },
+    owners: { lines: () => [['tom', 'Right.'], ['', 'By the end of the week there is a Wirraway phone number written on the woolshed wall in his handwriting.']], end: true },
+  },
+};
+// Who wants to buy it: the neighbours, together, if they trust you and you gave them the chance; or the fund.
+const neighboursCan = g => F(g.S).neighboursFirst ? trust(g.S, 'gus') + trust(g.S, 'hannah') >= 3 : trust(g.S, 'gus') >= 2 && trust(g.S, 'hannah') >= 2;
+C.offers = {
+  cast: 'craig', expr: 'pleased', place: "Craig's office, Main Street", title: 'The offers',
+  nodes: {
+    start: { lines: g => [['', 'Craig has two envelopes on his desk, or one envelope and a lot of talk.'],
+      ['craig', "Meridian have come in strong. Very strong. They'd run it with a manager from Melbourne, put the hill paddocks under carbon, and keep the sheep on the flats for as long as the sheep pay."],
+      ...(neighboursCan(g) ? [['craig', "And then there's this. Gus Pappas and Hannah Delaney, together, if you can believe it. Gus takes the hill and the north boundary, Hannah takes the creek country, and they keep Tom between them. It's a fair bit under Meridian. Her spreadsheet's very good. His handwriting's terrible."]]
+        : [['craig', F(g.S).neighboursFirst ? "I gave the neighbours their month. Gus said he couldn't, loudly. Hannah said she couldn't, quietly. Nobody else came near it." : "Nobody local's in a position to bid. That's the truth of the district now."]])],
+      choices: [
+        { label: "Take the neighbours' offer", sub: 'Less money for the family. The land stays farmed by people who live here', if: neighboursCan, act: g => { g.S.saga.buyer = 'neighbours'; record(g.S, { kind: 'milestone', h: 'Sold to the neighbours', b: 'Gus Pappas and Hannah Delaney are buying Kurrajong Downs between them.' }); }, rel: [['gus', 2], ['hannah', 2], ['marg', 2], ['craig', -1]], mem: [['gus', 'Sold him the hill and the north boundary.'], ['hannah', 'Sold her the creek country.'], ['marg', 'Sold the place to Gus and Hannah.']], to: 'neighbours' },
+        { label: "Take Meridian's offer", sub: 'The best price. A manager, carbon on the hill, and nobody from Yarran on the title', act: g => { g.S.saga.buyer = 'meridian'; record(g.S, { kind: 'setback', h: 'Sold to a fund', b: 'Meridian, from Melbourne, are buying Kurrajong Downs.' }); }, rel: [['craig', 1]], mem: [['marg', 'Sold the place to the Melbourne fund.'], ['gus', 'Sold out to a Melbourne fund.']], to: 'meridian' },
+      ] },
+    neighbours: { lines: () => [['craig', "I'll tell Meridian. They'll be surprised. People who don't live here usually are."], ['', 'Gus rings that night and shouts for a full minute about stamp duty, which is how you know he is happy.']], end: true },
+    meridian: { lines: g => [['craig', "Good decision. The money's real."], ['', `The sign at the gate gets a red SOLD sticker on Friday. ${F(g.S).tomInContract ? "Meridian's manager rings Tom the same afternoon, because the contract says he has to." : 'Nobody from Meridian rings Tom.'}`]], end: true },
+  },
+};
+C.lastSummer = {
+  cast: 'marg', expr: 'tired', place: 'The homestead, Kurrajong Downs', title: 'Packing the house',
+  nodes: {
+    start: { lines: g => [['', "Gran has started on the linen press. Fifty years of tea towels, your grandfather's good shirts, a box of school reports with your name on them."],
+      ['marg', g.S.saga.buyer === 'neighbours' ? "Hannah says I can keep the house and the garden till I'm ready. Gus says I can keep them till I'm dead. I'm taking Hannah's offer. It's less dramatic." : "Rhonda's found me the flat behind the shire offices. It's got a lemon tree. I'm told that's a selling point."],
+      ['marg', "Take what you want before the CWA gets it. Don't take the tea towels. Nobody in Sydney has tea towels like that."]],
+      choices: [
+        { label: 'Ask her to come to Sydney with you', sub: 'She will say no. Asking still counts', rel: [['marg', 1]], mem: ['marg', 'Asked her to come to Sydney.'], to: 'sydney' },
+        { label: "Help her pack, and take Pat's station book", sub: 'Fifty years of rain, in his handwriting', set: { stationBook: 1 }, rel: [['marg', 1]], mem: ['marg', "Took Pat's station book."], to: 'book' },
+      ] },
+    sydney: { expr: 'smiling', lines: () => [['marg', "To Sydney? I'm the mayor, love. Who'd answer the phone?"], ['', 'She keeps folding. After a while she says that it was a nice thing to ask, and that you are not to ask again.']], end: true },
+    book: { lines: () => [['', 'The station book goes back to 1953. Rain every day, in blue ink, then black, then biro. The January fire is a single line in Gran\'s hand: "Fire. Everyone came."'], ['marg', 'Keep it up, wherever you are. Write down the weather. It helps.']], end: true },
+  },
+};
+
 // Quick visits from the District record: a few lines that reflect where things stand. Once a month each.
 export const CHAT = {
-  marg: g => { const s = g.S.saga, y2 = g.S.t >= 12; return [['marg', y2 ? (F(g.S).committee ? "You're chairing, and nobody's resigned yet. That's a good start." : "I'm managing. Don't look at me like that.") : g.S.t >= 6 ? "Summer's coming. I haven't forgotten what I said in March, and I know you haven't. You don't have to tell me yet." : s.promise === 'stay' ? "You're turning up. People notice. Rhonda noticed first, which means everyone knows." : s.promise === 'farm' ? "The farm's looking better. Col says the trail's the next worry. I'm only passing it on." : "Today's lesson: the meeting is decided before the meeting. Go and see people."], ['marg', g.S.cash < -300000 ? 'And watch that overdraft. Diane rings me when she gets nervous, which she should not do, and does.' : 'Have a cup of tea before you go.']]; },
-  tom: g => [['tom', F(g.S).tomShare ? 'Ewes are in good nick. Nick reckons the yards are his idea now.' : trust(g.S, 'tom') >= 2 ? "Feed's holding on the creek flats. I'd keep the weaners off the hill another month." : trust(g.S, 'tom') <= -1 ? "Stock's fine." : "Bore on Windmill's playing up. I'll sort it."]],
+  marg: g => { const s = g.S.saga, y2 = g.S.t >= 12, p = pathOf(g); return [['marg', y2 ? (p === 'sold' ? (s.buyer ? (s.buyer === 'neighbours' ? 'Gus came to measure the woolshed. He measured it three times and then sat in it for an hour.' : "Meridian's man rang to ask where the bore runs are. I told him. I didn't tell him which ones lie.") : "Craig rang. He says interest is strong. He says that about everything.") : p === 'leaving' ? "February, then. I've told the CWA I'll need a lift to Wirraway on Thursdays. Don't look at me like that." : p === 'open' ? (F(g.S).contract ? "Your laptop's been on the kitchen table since Monday. So has the folder. I'm not saying anything." : "I'm not asking. I'm just sitting here.") : F(g.S).committee ? "You're chairing, and nobody's resigned yet. That's a good start." : F(g.S).committeeNo ? "I'm managing. I'm tired, that's all. Don't look at me like that." : "I'm managing. Don't look at me like that.") : g.S.t >= 6 ? "Summer's coming. I haven't forgotten what I said in March, and I know you haven't. You don't have to tell me yet." : s.promise === 'stay' ? "You're turning up. People notice. Rhonda noticed first, which means everyone knows." : s.promise === 'farm' ? "The farm's looking better. Col says the trail's the next worry. I'm only passing it on." : "Today's lesson: the meeting is decided before the meeting. Go and see people."], ['marg', g.S.cash < -300000 ? 'And watch that overdraft. Diane rings me when she gets nervous, which she should not do, and does.' : 'Have a cup of tea before you go.']]; },
+  tom: g => [['tom', selling(g) ? (F(g.S).tomInContract ? "Two years with whoever it is. I'll show them where the bores are. Most of them." : 'Stock is fine. I am fine.') : F(g.S).tomShare ? 'Ewes are in good nick. Nick reckons the yards are his idea now.' : trust(g.S, 'tom') >= 2 ? "Feed's holding on the creek flats. I'd keep the weaners off the hill another month." : trust(g.S, 'tom') <= -1 ? "Stock's fine." : "Bore on Windmill's playing up. I'll sort it."]],
   gus: g => [['gus', trust(g.S, 'gus') >= 2 ? "Kelly! Come and try the shiraz. It's terrible. My father's was worse." : trust(g.S, 'gus') <= -1 ? 'Tell Marg I said hello.' : "Hay's dear. Everything's dear. Nick wants to go to Sydney."]],
   hannah: g => [['hannah', g.S.saga.hannah === 'stays' ? "We signed. I've got a mortgage now. I keep reading it like it's going to change." : g.S.saga.crossing === 'repaired' ? "The bus is back on the short run. Jack thinks it's a miracle. I think it's arithmetic." : "Still the long way round. I've worked out how many hours that is this term. You don't want to know."]],
   rhonda: g => [['rhonda', trust(g.S, 'rhonda') >= 2 ? "Your grandfather ate like a shearer and paid like a squatter. You're shaping up more like your Gran." : "Meeting's coming up. I've told everyone you're coming, so you'd better."]],
@@ -486,6 +629,8 @@ export const CHAT = {
   col: g => [['col', g.S.saga.trail === 'repaired' ? 'Trail is the best it has been since I took the brigade. Drove the tanker down it last week.' : g.S.saga.trail === 'patched' ? "The patch'll hold a grass fire. Don't ask it to hold a bad day." : 'Every week that trail stays blocked is a week closer to summer.'], ...(F(g.S).joinedBrigade ? [['col', 'See you Tuesday.']] : [['col', "Training's Tuesday, seven o'clock, brigade shed. Bring boots."]])],
   shaz: g => [['shaz', !g.S.saga.pubOpen ? '' : g.S.saga.store === 'open' ? "Store's taking more than I thought. Mel's bread sells out by ten." : g.S.saga.pub > 0.65 ? "Two more farms are sending their crews to me. I've put the roast back on Sundays." : g.S.saga.pub < 0.35 ? "I've told Australia Post I might not renew the counter. Don't tell your Gran yet, darl." : "Holding on. Gus was in last night. Said a lot. Most of it about you."]],
 };
+// Gran's face when you sit with her: tired in the hard months, stern when the overdraft is out of hand.
+export const CHAT_EXPR = { marg: g => (g.S.cash < -300000 ? 'stern' : g.S.t >= 12 && (selling(g) || F(g.S).committeeNo) ? 'tired' : g.S.t >= 12 && pathOf(g) === 'open' ? 'thoughtful' : 'neutral') };
 export const PLACES = { marg: ['The kitchen, Kurrajong Downs', 'A cup of tea with Gran'], tom: ['The yards', 'A word with Tom'], gus: ['The Pappas place', 'Calling in on Gus'], hannah: ["Hannah's kitchen", 'Calling in on Hannah'], rhonda: ['Yarran hall', 'Catching Rhonda at the hall'], kyle: ['Bluebush Station', 'Out to Bluebush'], col: ['The brigade shed', 'Calling in on Col'], shaz: ['The Royal Hotel', 'A drink at the Royal'] };
 
 // ---------- Walks ----------
@@ -524,15 +669,23 @@ export const BEATS = [
   { id: 'workingBee', t: 7, run: 'workingBee' },
   { id: 'fire1', t: 9, run: 'fire:1' },
   { id: 'year1', t: 9, run: ['summer', 'yearEnd:1'] },
-  { id: 'yearTwo', t: 12, run: 'yearTwo' },
-  { id: 'carrow', t: 13, run: 'carrow' },
-  { id: 'tomShare', t: 14, run: 'tomShare' },
+  // The second year: what happens depends on the next-summer choice (see pathOf, above C.yearTwo).
+  { id: 'yearTwo', t: 12, if: notSold, run: 'yearTwo' },
+  { id: 'listing', t: 12, if: g => !notSold(g), run: 'listing' },
+  { id: 'carrow', t: 13, if: notSold, run: 'carrow' },
+  { id: 'tomShare', t: 14, if: notSold, run: 'tomShare' },
+  { id: 'tomFuture', t: 14, if: g => !notSold(g), run: 'tomFuture' },
   { id: 'bank', t: 14, run: 'bank' },
+  { id: 'office', t: 15, if: g => pathOf(g) === 'open', run: 'office' },
   { id: 'store', t: 15, run: 'store' },
   { id: 'hannahChoice', t: 16, run: 'hannahChoice' },
   { id: 'burn', t: 17, run: 'burn' },
+  { id: 'offers', t: 17, if: g => !notSold(g), run: 'offers' },
   { id: 'nick', t: 18, run: 'nick' },
+  { id: 'handover', t: 19, if: g => pathOf(g) === 'stay', run: 'handover' },
+  { id: 'lastSummer', t: 20, if: g => !notSold(g), run: 'lastSummer' },
   { id: 'fire2', t: 21, run: 'fire:2' },
+  { id: 'drawer', t: 21, if: g => g.S.saga.flags.notYet && g.S.saga.decided !== 'stay', run: g => (g.S.saga.decided === 'sell' ? 'signing' : 'drawer') },
   { id: 'finale', t: 21, run: 'finale' },
 ];
 
@@ -569,6 +722,7 @@ export function districtMonth(g) {
   if (f.tomShare) g.pay("Tom Riley's share of the wool cheque, as written down", 'xWages', 200);
   if (f.carrowCare) { g.pay('Carrow place: fuel, water checks and repairs', 'xRepairs', 400); const ag = (trust(S, 'gus') >= 2 ? 450 : 0) + (trust(S, 'hannah') >= 2 ? 450 : 0); if (ag) g.earn('Agistment on the Carrow place', 'revOther', ag); }
   if (f.hannahShare && m === 4) g.earn("Hannah's casuals and trailer for your sowing", 'revOther', 1800);
+  if (f.contract && S.t >= 16 && S.t <= 21 && pathOf(g) === 'open') { g.earn('Contract work for your old Sydney office, two days a week', 'revOther', 2400); s.brigade = Math.max(0, s.brigade - 0.01); }
   if (s.store === 'opening' && S.t === 17) { s.store = 'open'; say('The Yarran general store has reopened: post, fuel, and bread from Mel’s mill. There was a queue.', 'shaz', 'Reopened the store with Mel.'); record(S, { kind: 'milestone', h: 'The store reopened', b: 'Post, fuel and bread on Main Street again.' }); }
   if (s.store === 'open' && f.storeShare) g.earn('Your share of the Yarran store takings', 'revOther', Math.round(f.storeShare * 0.009));
   // The bank review, decided in October of the second year.
@@ -580,8 +734,10 @@ export function districtMonth(g) {
   if (s.bank === 'closed') g.pay('Banking and paperwork trips to Dubbo', 'xOther', 150);
   // Hannah decides in November of the second year.
   if (S.t === 20 && !s.hannah) {
-    const score = (s.crossing === 'repaired' ? 2 : 0) + (trust(S, 'hannah') >= 3 ? 1 : 0) + (f.hannahShare ? 2 : 0) + (s.store === 'open' ? 1 : 0) + (s.bank === 'kept' ? 1 : 0);
-    if (score >= 4) { s.hannah = 'stays'; say('Hannah and Matt Delaney have taken up the option to buy their block. Yarran school keeps its thirteen.', 'hannah', 'Took up the option to buy. Staying.'); record(S, { kind: 'milestone', h: 'The Delaneys are staying', b: 'Hannah bought the block. The school keeps its numbers.' }); }
+    // Who will be over the fence counts too: a neighbour who has said they are staying, or the creek country to buy.
+    const fence = s.buyer === 'neighbours' ? 2 : s.buyer === 'meridian' ? -1 : pathOf(g) === 'stay' && S.saga.flags.toldHannahStaying ? 1 : pathOf(g) === 'leaving' ? -1 : 0;
+    const score = (s.crossing === 'repaired' ? 2 : 0) + (trust(S, 'hannah') >= 3 ? 1 : 0) + (f.hannahShare ? 2 : 0) + (s.store === 'open' ? 1 : 0) + (s.bank === 'kept' ? 1 : 0) + fence;
+    if (score >= 4) { s.hannah = 'stays'; say(s.buyer === 'neighbours' ? 'Hannah and Matt Delaney have taken up the option on their block, and the creek country from Kurrajong Downs with it. Yarran school keeps its thirteen.' : 'Hannah and Matt Delaney have taken up the option to buy their block. Yarran school keeps its thirteen.', 'hannah', 'Took up the option to buy. Staying.'); record(S, { kind: 'milestone', h: 'The Delaneys are staying', b: 'Hannah bought the block. The school keeps its numbers.' }); }
     else { s.hannah = 'leaving'; say('The Delaneys have let their option lapse and will move to Dubbo after Christmas. Yarran school will open next year with eleven students.', 'hannah', 'Let the option lapse. Leaving after Christmas.'); record(S, { kind: 'setback', h: 'The Delaneys are leaving', b: 'Yarran school drops to eleven.' }); }
   }
   for (const n of news) g.news(n, 'district');
@@ -612,22 +768,40 @@ export function fireText(g, year, burnt, o) {
 }
 
 // ---------- Year-end summaries ----------
+const BUYER = { neighbours: 'Gus Pappas and Hannah Delaney, between them.', meridian: 'Meridian, a fund from Melbourne, with a manager.' };
 export function yearEndRows(g, year) {
-  const S = g.S, s = S.saga, place = { repaired: 'rebuilt', patched: 'patched', blocked: 'blocked', grant: 'waiting on the grant' }[s.trail];
+  const S = g.S, s = S.saga, f = s.flags, p = pathOf(g), place = { repaired: 'rebuilt', patched: 'patched', blocked: 'blocked', grant: 'waiting on the grant' }[s.trail];
   const last = (id, n = 1) => (s.mem[id] || []).slice(-n).map(m => m.text).join(' ');
   const rows = [['The farm', `${full(S.cash)} in the bank. ${full(s.spent.district)} spent on shared things so far.`]];
-  if (year === 1) rows.push(['Next summer', s.ending === 'sold' ? 'Gran signed the listing. Kurrajong Downs goes on the market in March.' : s.flags.notYet ? 'You asked for one more year. The papers are back in the drawer.' : "You tore up the agent's papers. You're staying."], ['Gus Pappas', last('gus', 2)], ['Hannah Delaney', last('hannah')], ['Tom Riley', last('tom')]);
-  else rows.push(['Gran', last('marg')], ['Tom Riley', last('tom')], ['Gus Pappas', last('gus', 2)], ['Hannah Delaney', s.hannah === 'stays' ? 'Bought the block. Staying, with Ruby and Jack at Yarran school.' : 'Leaving for Dubbo after Christmas.'], ['Kyle Hall', last('kyle') || 'You never went out to Bluebush.']);
+  if (year === 1) rows.push(['Next summer', s.ending === 'sold' ? 'Gran signed the listing. Kurrajong Downs goes on the market in March.' : f.notYet ? 'You asked for one more year. The papers are back in the drawer.' : "You tore up the agent's papers. You're staying."], ['Gus Pappas', last('gus', 2)], ['Hannah Delaney', last('hannah')], ['Tom Riley', last('tom')]);
+  else {
+    if (p === 'sold') rows.push(['Kurrajong Downs', s.buyer ? `Sold to ${BUYER[s.buyer]} It settles in March.` : 'On the market. It settles in March.']);
+    else if (p === 'leaving') rows.push(['Kurrajong Downs', 'Gran signed the listing at the second summer. You go back to Sydney in February.']);
+    else rows.push(['Kurrajong Downs', f.handover ? 'Yours to run, on paper too. Gran signed it over in October.' : f.notYet ? 'Staying. You decided in the end, and the papers went in the stove.' : 'Staying. The papers went in the stove a year ago.']);
+    rows.push(['Gran', last('marg')], ['Tom Riley', last('tom')], ['Gus Pappas', last('gus', 2)], ['Hannah Delaney', s.hannah === 'stays' ? (s.buyer === 'neighbours' ? 'Bought her block and the creek country. Staying, with Ruby and Jack at Yarran school.' : 'Bought the block. Staying, with Ruby and Jack at Yarran school.') : 'Leaving for Dubbo after Christmas.'], ['Kyle Hall', last('kyle') || 'You never went out to Bluebush.']);
+  }
   rows.push(['The district', [`Fire trail ${place}.`, `Carrow Road crossing ${s.crossing === 'repaired' ? 'repaired' : 'still undercut'}.`, `The Royal ${s.pubOpen ? (s.pub > 0.55 ? 'is holding on' : 'is struggling') : 'has closed'}.`, year === 2 ? `The store ${s.store === 'open' ? 'is open again' : 'is still shut'}.` : '', year === 2 ? `The bank ${s.bank === 'kept' ? 'stayed' : 'is closing'}.` : '', `The brigade is ${Math.round(s.brigade * 100)}% ready.`].filter(Boolean).join(' ')]);
   return rows.filter(r => r[1]);
 }
+// Gran's face on the year-end card.
+export function yearEndLook(g, year) {
+  const p = pathOf(g), f = g.S.saga.flags;
+  if (year === 1) return p === 'sold' ? 'tired' : f.notYet ? 'thoughtful' : 'smiling';
+  if (p === 'sold' || p === 'leaving') return 'tired';
+  return f.committeeNo && !f.handover ? 'thoughtful' : 'smiling';
+}
 export function granLine(g, year) {
-  const s = g.S.saga, f = s.flags;
-  if (s.ending === 'sold') return "So that's the year. You gave it a proper go, and you were honest at the end, which is more than the Carrows managed. Ring me from Sydney. Not just at Christmas.";
-  if (f.notYet) return "Another year, then. You can tell me which way you're leaning whenever you like. I'll pretend I hadn't noticed.";
-  if (year === 1) return s.promise === 'farm' ? "You said the farm first, and you meant it, and the farm's still here. The district noticed what you did anyway. It always does." : s.promise === 'learn' ? "So. What did you learn? Don't tell me. Tell Rhonda. She'll put it in the minutes." : "You stayed. That's the whole of it, really.";
+  const s = g.S.saga, f = s.flags, p = pathOf(g);
+  if (year === 1) {
+    if (s.ending === 'sold') return "So that's the year. You gave it a proper go, and you were honest at the end, which is more than the Carrows managed. One more year, while Craig finds a buyer. Then ring me from Sydney. Not just at Christmas.";
+    if (f.notYet) return "Another year, then. You can tell me which way you're leaning whenever you like. I'll pretend I hadn't noticed.";
+    return s.promise === 'farm' ? "You said the farm first, and you meant it, and the farm's still here. The district noticed what you did anyway. It always does." : s.promise === 'learn' ? "So. What did you learn? Don't tell me. Tell Rhonda. She'll put it in the minutes." : "You stayed. That's the whole of it, really.";
+  }
+  if (p === 'sold') return s.buyer === 'neighbours' ? "Two years. You came home, you gave it a go, and when you sold it you sold it to people who live here. Gus has already told me what he's doing with the hill. Twice. Ring me from Sydney. Not just at Christmas." : "Two years. It's sold, and the money's good, and Craig's very pleased with himself. Meridian's manager seems a nice enough young man. He asked me where the shops were. Ring me from Sydney, love. Not just at Christmas.";
+  if (p === 'leaving') return "Two summers. You took your year, and then you took another one, and you were honest at the end of it. That's more than most. Go back to your harbour. And write down the weather, wherever you are.";
   if (f.committee) return "Two years. You've got the committee, half the district's phone numbers, and Gus shouting at you in public, which means he respects you. I'm going to stand down as mayor in March. Don't argue. Somebody has to tell Rhonda, and it's going to be you.";
   if (f.committeeHelp) return "Two years. You drove me to every meeting and never once told me I was wrong in front of anyone. I'll do one more term. Then it's yours, if you want it. Think about it.";
-  if (f.notYet) return "Two years. You never did tell me which way you'd decided, and you never went back to Sydney either, so I've stopped asking. Craig's papers are still in the drawer. I think they'll stay there.";
+  if (f.notYet) return f.contract ? "Two years. You kept a foot in Sydney the whole time, and then you put it down here. Good. Ring your old office and tell them. No, I'll do it. I've been looking forward to it." : "Two years. You took your time deciding, and then you decided. Craig's papers went in the stove, and I didn't have to light it.";
+  if (f.handover) return "Two years. The place is in your name, Tom's in the papers, and I've got a sponge tin to myself again. The district's another matter. It always will be.";
   return "Two years. The farm's on its feet, and that was what you promised me, in the end. The district's another matter. It always will be.";
 }

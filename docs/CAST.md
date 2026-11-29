@@ -83,7 +83,7 @@ The fire trail is a **two-party** problem: the player and Gus, reciprocity and r
 
 **The promise. Decided by Will, 29 November 2026:** "Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me."
 
-It is a one-year trial, and selling stays a real option. She makes it on the verandah in the first March, with the agent's listing papers in a folder on the rail. The player answers it in one of three spirits (a real go, the farm first, or "teach me"), and every answer accepts the year. After the first December she brings the folder back out, and the player chooses: tear up the papers and stay, ask for one more year, or put the papers in front of her. If they sell, she signs, and the story ends there.
+It is a one-year trial, and selling stays a real option. She makes it on the verandah in the first March, with the agent's listing papers in a folder on the rail. The player answers it in one of three spirits (a real go, the farm first, or "teach me"), and every answer accepts the year. After the first December she brings the folder back out, and the player chooses: tear up the papers and stay, ask for one more year, or put the papers in front of her. If they sell, she signs, and the second year becomes a last year: the listing, Tom's future, the offers (the neighbours or a Melbourne fund) and Gran packing up the house. If they ask for one more year, the question stays open through the second year (Sydney rings in June, Hannah and Tom need an answer) and the folder comes out again at the second summer. If they stay, Gran hands over the recovery committee in March and the place itself in October.
 
 (The two versions not chosen, kept for reference: "Don't let this place go the way of the Carrows. I don't mean the farm. I mean the district." and "When I'm gone, someone has to answer the phone. I'd like it to be you.")
 
@@ -96,7 +96,7 @@ It is a one-year trial, and selling stays a real option. She makes it on the ver
 - *(if the player broke a promise to her):* "No, that's fine. I'll ring Col myself."
 - *(if the player has carried the district through a hard season):* "They rang you first. Not me. You noticed that?"
 
-**Expressions.** neutral, smiling, thoughtful (already in the game); tired, stern (**new**).
+**Expressions.** neutral, smiling, thoughtful (already in the game); tired, stern (**new**: the slots are wired into the harder scenes and fall back to her neutral portrait until the art arrives; the ChatGPT prompt is in the project files as `MARG_TIRED_STERN_PROMPT.md`).
 
 ### The player (no portrait)
 

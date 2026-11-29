@@ -1,7 +1,7 @@
 // The land itself: terrain shading with roads worn into it, paddock soil, water, and scattered ground cover.
 import * as THREE from 'three';
 import { NOISE, GROUND, WU, patch, rng } from './shaderlib.js';
-import { PAD_GEO, CREEK, ROAD, TRACKS, YARD, DAM, outbackAt, heightAt, distPoly, smooth, lerp, inAnyPad, inQuad, nearRoad, inYard, inBuilding } from './layout.js';
+import { PAD_GEO, CREEK, ROAD, TRACKS, YARD, DAM, outbackAt, heightAt, distPoly, smooth, lerp, inAnyPad, inQuad, nearRoad, inYard, inBuilding, FIRE_TRAIL } from './layout.js';
 
 const WP_V = `vec4 wPos4 = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
@@ -17,6 +17,16 @@ function roadSegments() {
   while (segs.length < 24) { segs.push(new THREE.Vector4(9999, 9999, 9999, 9999)); widths.push(1); }
   return { segs: segs.slice(0, 24), widths: widths.slice(0, 24) };
 }
+
+// The January fire's scar along the northern boundary: the same shape as scarAt() in layout.js.
+const f1 = v => (Number.isInteger(v) ? v + '.0' : String(v));
+const SCAR_GLSL = `float trailZ(float x){ ${FIRE_TRAIL.map(([x, z], i) => i === 0 ? `if (x <= ${f1(x)}) return ${f1(z)};` : `if (x <= ${f1(x)}) return mix(${f1(FIRE_TRAIL[i - 1][1])}, ${f1(z)}, (x - ${f1(FIRE_TRAIL[i - 1][0])}) / ${f1(x - FIRE_TRAIL[i - 1][0])});`).join(' ')} return ${f1(FIRE_TRAIL[FIRE_TRAIL.length - 1][1])}; }
+  float scarAt(vec2 p){ float dz = p.y - trailZ(p.x);
+    float north = 145.0 + 30.0 * sin(p.x * 0.021 + 1.3) + 16.0 * sin(p.x * 0.057 + 0.4), south = 24.0 + 8.0 * sin(p.x * 0.043 + 2.1);
+    float band = smoothstep(-north, -north + 34.0, dz) * (1.0 - smoothstep(south - 12.0, south, dz));
+    float ends = smoothstep(-340.0, -262.0, p.x) * (1.0 - smoothstep(268.0, 345.0, p.x));
+    float isl = 1.0 - 0.85 * smoothstep(0.62, 0.86, sin(p.x * 0.031 + 0.7) * sin(p.y * 0.037 - 1.1) * 0.5 + 0.5);
+    return band * ends * isl; }`;
 
 export function terrainMesh(low) {
   // A grid that is fine near the farm (about 4 m) and coarse out at the horizon.
@@ -37,7 +47,8 @@ export function terrainMesh(low) {
   const mat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 }), {
     key: 'terrain', uniforms: { uSeg: { value: rs.segs }, uSegW: { value: rs.widths }, uRoad: { value: new THREE.Color('#a48b68') }, uFlower: WU.uFlower, uFrost: WU.uFrost },
     vHead: 'attribute float aWet; varying float vWet; varying vec3 vWP; varying vec3 vWN;', vEnd: WP_V + '\nvWN = normalize(mat3(modelMatrix) * objectNormal); vWet = aWet;',
-    fHead: GROUND + `varying float vWet; varying vec3 vWP; varying vec3 vWN; uniform vec4 uSeg[24]; uniform float uSegW[24]; uniform vec3 uRoad; uniform float uFlower, uFrost;
+    fHead: GROUND + `varying float vWet; varying vec3 vWP; varying vec3 vWN; uniform vec4 uSeg[24]; uniform float uSegW[24]; uniform vec3 uRoad; uniform float uFlower, uFrost, uScar, uRegrow;
+      ${SCAR_GLSL}
       vec2 roadInfo(vec2 p){ float best = 9.0, w = 1.0; for (int i = 0; i < 24; i++){ vec4 s = uSeg[i]; vec2 pa = p - s.xy, ba = s.zw - s.xy; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.001), 0.0, 1.0); float d = length(pa - ba * h) / uSegW[i]; if (d < best){ best = d; w = uSegW[i]; } } return vec2(best, w); }`,
     fColor: `
       vec2 P = vWP.xz; float slope = 1.0 - clamp(vWN.y, 0.0, 1.0);
@@ -61,6 +72,17 @@ export function terrainMesh(low) {
       // The dam's clay floor and pushed-up bank.
       float dd = length(P - vec2(${DAM[0]}.0, ${DAM[1]}.0)) + (vnoise(P * 0.4) - 0.5) * 2.0;
       c = mix(c, vec3(0.6, 0.45, 0.32) * (0.85 + 0.25 * vnoise(P * 1.3)), (1.0 - smoothstep(10.0, 16.5, dd)) * 0.85);
+      // Burnt country: black ash and charcoal, orange scorched earth where it burnt hottest, then a green flush of
+      // regrowth coming through as the months pass. The trail itself stays bare dirt.
+      if (uScar > 0.001) {
+        float sk = scarAt(P) * (0.75 + 0.25 * vnoise(P * 0.09)) * (1.0 - m * 0.85) * (1.0 - smoothstep(0.3, 0.9, vWet));
+        float n1 = vnoise(P * 0.7), n2 = vnoise(P * 3.3), n3 = fbm3(P * 0.05);
+        vec3 ash = mix(vec3(0.07, 0.065, 0.06), vec3(0.3, 0.28, 0.26), smoothstep(0.35, 0.8, n1 * 0.7 + n2 * 0.3));
+        ash = mix(ash, vec3(0.5, 0.27, 0.15), smoothstep(0.62, 0.8, n3) * 0.7);
+        c = mix(c, ash, sk * uScar);
+        float shoots = smoothstep(0.45, 0.75, vnoise(P * 1.9 + 3.0) * 0.6 + vnoise(P * 7.0) * 0.4);
+        c = mix(c, vec3(0.36, 0.46, 0.2) * (0.8 + 0.4 * n2), sk * uRegrow * shoots * 0.75);
+      }
       c = mix(c, vec3(0.86, 0.9, 0.93), uFrost * (0.5 + 0.4 * vnoise(P * 0.8)) * (1.0 - m));
       diffuseColor.rgb = c * cloudShade(P);`,
   });
@@ -234,7 +256,7 @@ export function groundCover(low, scene) {
     tus.push([x, z, 0.8 + r() * 0.9, 0.8 + r() * 0.5, 0, 0.75 + r() * 0.45]);
   }
   const tg = [tussockGeo(1, 14, 1, 0.5), tussockGeo(2, 10, 1.3, 0.35), tussockGeo(3, 18, 0.7, 0.7)];
-  [0, 1, 2].forEach(k => place(tg[k], grassMat, tus.filter((_, i) => i % 3 === k)));
+  [0, 1, 2].forEach(k => { place(tg[k], grassMat, tus.filter((_, i) => i % 3 === k)).userData.scar = 'grass'; });
   // Reeds along the creek.
   const reeds = [];
   for (let i = 0; i < CREEK.length - 1; i++) { const [ax, az] = CREEK[i], [bx, bz] = CREEK[i + 1], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L; for (let k = 0; k < L / (low ? 2.6 : 1.1); k++) { const t = r(), side = r() < 0.5 ? -1 : 1, off = 4.5 + r() * 4; const x = lerp(ax, bx, t) + nx * off * side, z = lerp(az, bz, t) + nz * off * side; if (Math.abs(x) > 600 || Math.abs(z) > 500 || nearRoad(x, z, 6)) continue; reeds.push([x, z, 1 + r() * 0.8, 1.6 + r() * 0.8, 0, 0.7 + r() * 0.4]); } }
@@ -264,7 +286,7 @@ export function groundCover(low, scene) {
   }
   // A few silvery saltbush mounds; the rest become leafy scrub (built by the world, which owns the leaf material).
   const shrubMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { key: 'shrub', fHead: 'uniform float uGreen;', fColor: 'diffuseColor.rgb *= 0.9 + uGreen * 0.15;' });
-  place(shrubGeo(6, '#8a917c', '#b1b39f'), shrubMat, shrubs.filter((_, i) => i % 4 === 0), true);
+  place(shrubGeo(6, '#8a917c', '#b1b39f'), shrubMat, shrubs.filter((_, i) => i % 4 === 0), true).userData.scar = 'grass';
   out.scrub = shrubs.filter((_, i) => i % 4 !== 0);
   // Fallen limbs near the big gums by the creek.
   const logs = [];
@@ -272,7 +294,7 @@ export function groundCover(low, scene) {
   const lg = new THREE.CylinderGeometry(0.28, 0.42, 7, 6, 3); lg.translate(0, 0, 0);
   const lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) lp.setX(i, lp.getX(i) + Math.sin(lp.getY(i) * 0.6) * 0.35);
   lg.computeVertexNormals(); const logG = tintGeo(lg, '#a59b8c'); logG.translate(0, 0, -0.32);
-  const logMesh = place(logG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), logs, true);
+  const logMesh = place(logG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), logs, true); logMesh.userData.scar = 'log';
   // Lay logs flat: their local Y is along the log, so rotate each about X and lift to the ground.
   logs.forEach(([x, z, sc], i) => { q.setFromEuler(new THREE.Euler(Math.PI / 2, r() * 6.28, 0, 'YXZ')); m4.compose(pv.set(x, heightAt(x, z) + 0.25, z), q, s.set(sc, sc, sc)); logMesh.setMatrixAt(i, m4); });
   out.counts = { tussocks: tus.length, reeds: reeds.length, rocks: rocks.length, shrubs: shrubs.length, logs: logs.length };

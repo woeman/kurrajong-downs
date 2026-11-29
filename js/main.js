@@ -15,6 +15,7 @@ import './portraits.js';
 import * as Art from './assets.js';
 import { newStory, runStory, castStory, castClassic, installStory, upgradeSaga } from './story.js';
 import { radioLine, kitchenNote, showNote, hideNote } from './moments.js';
+import { scarLook } from './gfx/firescar.js';
 installStory(UI);
 
 const $ = s => document.querySelector(s);
@@ -61,6 +62,8 @@ function applySeason(g, now = false) {
   world.setWeather(wx, now);
   world.setSeason(SEASON[m], green, dryness, Math.min(1, last / 1.6), m);
   world.sync(g);
+  // Story mode: the January fire's scar along the northern boundary, and its regrowth. Classic mode has none.
+  world.setFireScar?.(g.S.saga ? scarLook(g.S.t - (g.S.saga.lastFire ?? -2), m) : null);
   sound.setScene({ month: m, dry: dryness, arid, drought: g.S.mods.drought > g.S.t, wind: Math.max(wx.wind, last > 1.6 ? 0.9 : 0.4 + dryness * 0.4), dust: wx.dust, storm: wx.storm, heat: wx.heat });
   announce(g.S, m, arid);
 }
