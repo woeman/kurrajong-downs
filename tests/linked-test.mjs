@@ -135,6 +135,15 @@ test('grows cotton: priced off the hub, sold in bales, and added to an older sav
   const again = loadFarm(old); run(again, 122, 24); assert.ok(again.S.silo.cotton && again.S.px.cotton.base > 0, 'a save from before cotton gains it');
 });
 
+test('two farms in one program do not share anything', () => {
+  // The hub can hold more than one game at once (a reloaded save beside the running one).
+  const a = openFarm({ seed: 77, economy: eco(2) }), b = openFarm({ seed: 77, economy: eco(2) });
+  for (const [i, p] of a.S.paddocks.entries()) assert.notEqual(p.last, b.S.paddocks[i].last, 'paddock history is its own array');
+  run(a, 2, 40);
+  const fresh = openFarm({ seed: 77, economy: eco(2) }); run(b, 2, 40); run(fresh, 2, 40);
+  assert.equal(hash(b.S), hash(a.S)); assert.equal(hash(fresh.S), hash(a.S), 'a farm opened later plays the same');
+});
+
 test('refuses a farm saved before the move', () => {
   const farm = openFarm({ seed: 3, economy: eco(2) }), old = JSON.parse(JSON.stringify(farm.S)); old.link.v = 1;
   assert.throws(() => loadFarm(old), /Darling Downs/);

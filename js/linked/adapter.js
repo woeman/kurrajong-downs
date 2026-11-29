@@ -279,7 +279,7 @@ export function openFarm({ seed = 20270301, name = 'Kurrajong Downs', economy })
   M.cash = economy.cash; M.infl = economy.cpi; M.gap = economy.gap; M.conf = economy.conf; M.fx = clamp(economy.aud, 0.4, 1.1);
   for (const k in S.px) { S.link.local[k] = 1; S.px[k].base = PX_BASE[k] * hubIndex(economy, k); }
   S.flock.ewes = S.flock.target = OPENING_COWS;
-  for (const id in OPENING_CROPPED) { const p = S.paddocks.find(x => x.id === id); if (p) Object.assign(p, { use: 'fallow' }, OPENING_CROPPED[id]); }
+  for (const id in OPENING_CROPPED) { const p = S.paddocks.find(x => x.id === id); if (p) Object.assign(p, { use: 'fallow' }, structuredClone(OPENING_CROPPED[id])); }
   g.openingBooks(); g.setEnso(); S.newConcepts = [];
   for (const id of [...HUB_OWNED_EVENTS, ...REGION_BLOCKED_EVENTS]) S.ev.cooldown[id] = NEVER;
   S.tut = { on: false, i: 0, tips: {}, tour: false };
