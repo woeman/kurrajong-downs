@@ -8,8 +8,11 @@
 // out moves the listener up and away; a walk brings everything close. The weather mood (dust, storm, heat, from
 // js/country.js) adds its own layers: a dust storm's roar and sand hiss, wind singing in the fence wire, cicadas
 // in the heat, crows in dry country, frogs after rain, and thunder that arrives after the lightning by distance.
+// The farm's own sounds (windmill, gates, mobs, the ute, crickets, the iron roof, the brigade siren) and the
+// time-of-day and seasonal mix live in js/audio-land.js.
 import * as Art from './assets.js';
 import { Music } from './music.js';
+import { LandMethods } from './audio-land.js';
 
 const R = Math.random;
 export class Sound {
@@ -94,7 +97,18 @@ export class Sound {
   toggle() { this.on ? this.stop() : this.start(); return this.on; }
   setRain(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.rainGain.gain.setTargetAtTime(0.2 * k, t, 0.4); this.rumbleGain.gain.setTargetAtTime(0.12 * k, t, 0.6); this.rainK = k; }
   setWind(k) { if (!this.ctx) return; const t = this.ctx.currentTime; this.windGain.gain.setTargetAtTime((0.1 + 0.15 * k + 0.12 * (this.scene.dust || 0)) * (1 + Math.max(0, this.far) * 1.2), t, 0.8); }
-  machinery(on) { if (!this.ctx) return; this.dieselGain.gain.setTargetAtTime(on ? 0.05 : 0, this.ctx.currentTime, on ? 0.8 : 0.5); }
+  // A tractor at work during the month: a diesel pulling hard, out in a paddock, its revs wandering with the load.
+  machinery(on, x, z, after = 0) {
+    if (!this.ctx) return;
+    this.dieselGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.5);
+    clearInterval(this.tracT); clearTimeout(this.tracW);
+    if (on && after) { this.tracW = setTimeout(() => this.machinery(true, x, z), after * 1000); return; }
+    if (!on) { this.tractor?.stop(2); this.tractor = null; return; }
+    if (!this.on) return;
+    const p = x === undefined ? { dist: 0.55, pan: 0 } : this.at(x, z, 500), e = this.tractor ||= this.diesel(this.fx, p.dist, p.pan);
+    const go = () => { const q = x === undefined ? p : this.at(x, z, 500), lv = e.put(Math.min(1.2, q.dist), q.pan), t = this.ctx.currentTime; e.set(1550 + 180 * Math.sin(t * 0.7) + R() * 60, 0.85, 0.05 * lv, 0.6); };
+    go(); this.tracT = setInterval(go, 700);
+  }
 
   // Once a second: decide what the land is doing.
   tick() {
@@ -113,7 +127,9 @@ export class Sound {
     // Cicadas come and go in waves through a hot day.
     const chorus = 0.5 + 0.5 * Math.sin(t * 0.11) * Math.sin(t * 0.037 + 2);
     this.cicadaGain.gain.setTargetAtTime(heat > 0.25 && dust < 0.3 && !this.rainK ? heat * day * 0.032 * chorus : 0, t, 1.6);
-    this.cricketGain.gain.setTargetAtTime(night && dust < 0.3 ? (warm ? 0.012 : 0.004) * (1 - high * 0.7) : 0, t, 2);
+    const mix = this.mixNow();
+    // A soft bed of distant insects under the chirping crickets (audio-land.js), only on a warm night.
+    this.cricketGain.gain.setTargetAtTime(night && dust < 0.3 ? (warm ? 0.006 : 0.001) * mix.crickets * (1 - high * 0.7) : 0, t, 2);
     if (this.crg) this.crg.gain.value = 0.5;
     if (this.rainK > 0.3 && R() < 0.12 * this.rainK) this.thunderAt(0.15 + R() * 0.6);
     if (this.rainK > 0.15) this.ticks(this.rainK);
@@ -121,20 +137,19 @@ export class Sound {
     if (storm > 0.3 && !this.rainK && R() < 0.035 * storm) this.thunderAt(0.75 + R() * 0.25);
     // A dust storm keeps the birds down.
     const quiet = 1 - Math.min(0.85, dust * 1.1);
+    this.land(t, mix);
     if (night) {
       if (R() < 0.02) this.owl();
       // Frogs after rain, in wet country: pobblebonks down on the creek.
       if (arid < 0.5 && (this.scene.dry < 0.3 || this.rainK) && R() < 0.35 * (0.5 - arid) * 2 + (this.rainK ? 0.3 : 0)) this.frog();
       return;
     }
-    if (R() < (dawn ? 0.3 : S.drought ? 0.08 : 0.15) * quiet) this.magpie();
+    if (R() < (S.drought ? 0.09 : 0.15) * mix.birds * quiet) this.magpie();
     // Neighbours' kookaburras and cockatoos, far off down the creek (the farm's own call from where they are).
     if ((dawn || (h > 17 && h < 19.7)) && R() < 0.012 * quiet) this.kookaburra(0.75 + R() * 0.2, R() * 1.6 - 0.8, R() < 0.4 ? 2 : 1);
     if (R() < 0.012 * quiet) this.cockatoo(0.7 + R() * 0.25, R() * 1.6 - 0.8, 1);
     // Crows in dry country: the long, falling call of the outback.
     if (arid > 0.5 && R() < (0.015 + 0.05 * (arid - 0.5)) * quiet) this.crow();
-    if (R() < (S.drought ? 0.05 : 0.03)) this.sheep();
-    if (R() < 0.02 + 0.03 * w) this.windmill();
   }
   crow() {
     if (this.playBuf('crow', this.amb, 0.4, R() * 1.4 - 0.7, 0.55)) return;
@@ -163,7 +178,8 @@ export class Sound {
   // Put a sound out on the land at a distance (0 close, 1 far off). Distance and wind make it quieter and duller,
   // and send more of it into the open-air reverb.
   place(node, dist = 0.4, pan = 0, bus = this.amb) {
-    const c = this.ctx, far = Math.max(0, Math.min(1, dist + this.far)), w = this.scene.wind || 0.4;
+    // Still night air carries sound further; the camera's height takes it further off.
+    const c = this.ctx, far = Math.max(0, Math.min(1, dist * (1 - 0.3 * (this.mix?.carry || 0)) + this.far)), w = this.scene.wind || 0.4;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600 + 13000 * Math.exp(-far * 2.4);
     const g = c.createGain(); g.gain.value = (1 / (1 + far * 2.6)) * (1 - Math.min(0.7, w * 0.5 * far + (this.scene.dust || 0) * 0.4 * far));
     let out = node.connect(lp).connect(g);
@@ -256,11 +272,6 @@ export class Sound {
     this.env(g, t, 0.016, 0.06, d); o.connect(f1).connect(mix); o.connect(f2).connect(mix); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; mix.connect(lp).connect(g);
     this.place(g, 0.3 + R() * 0.6, R() * 1.2 - 0.6); o.start(t); vib.start(t); o.stop(t + d + 0.2); vib.stop(t + d + 0.2);
   }
-  windmill() {
-    if (this.playBuf('windmill', this.amb, 0.25, -0.3)) return;
-    const c = this.ctx, t = c.currentTime + 0.05, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = 'square'; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 8;
-    o.frequency.setValueAtTime(380, t); o.frequency.linearRampToValueAtTime(520 + R() * 120, t + 0.35); this.env(g, t, 0.006, 0.08, 0.35); o.connect(f).connect(g); this.place(g, 0.45, -0.3); o.start(t); o.stop(t + 0.6);
-  }
   owl() {
     const c = this.ctx, t = c.currentTime + 0.05; for (let i = 0; i < 2; i++) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(420, t + i * 0.6); o.frequency.linearRampToValueAtTime(380, t + i * 0.6 + 0.35); this.env(g, t + i * 0.6, 0.02, 0.05, 0.35); o.connect(g); this.place(g, 0.5, 0.5); o.start(t + i * 0.6); o.stop(t + i * 0.6 + 0.5); }
   }
@@ -268,15 +279,9 @@ export class Sound {
     const c = this.ctx, n = Math.floor(4 + 18 * k);
     for (let i = 0; i < n; i++) { const t = c.currentTime + R() * 1, s = this.src(this.white, false), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.frequency.value = 3000 + R() * 4000; f.Q.value = 12; this.env(g, t, 0.05 * k, 0.001, 0.04); s.connect(f).connect(g).connect(this.amb); s.start(t, R()); s.stop(t + 0.06); }
   }
-  // A steel gate: inharmonic partials with a slow decay.
-  gate() {
-    if (!this.on || !this.ctx) return; if (this.playBuf('gate', this.fx, 0.5)) return;
-    const c = this.ctx, t = c.currentTime + 0.02;
-    for (const [f, a] of [[210, 0.03], [553, 0.02], [1170, 0.012], [1840, 0.008]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * (0.98 + R() * 0.04); this.env(g, t, a, 0.003, 1.4); o.connect(g).connect(this.fx); o.start(t); o.stop(t + 1.6); }
-  }
   // Thunder: a close strike cracks before it rolls; a far one is only a long, low grumble.
   thunder(k = 1, dist = 0.4) {
-    if (!this.on || !this.ctx) return; if (this.playBuf('thunder', this.fx, 0.6 * k, R() - 0.5)) return;
+    if (!this.on || !this.ctx) return; if (dist < 0.35 && k > 0.7) this.music.duckFor(5, 0.6); if (this.playBuf('thunder', this.fx, 0.6 * k, R() - 0.5)) return;
     const c = this.ctx, t = c.currentTime, len = 3 + dist * 3, b = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0); let l = 0;
     const crack = Math.max(0, 0.5 - dist) * 2, rolls = 14 + R() * 18;
     for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (R() * 2 - 1)) / 1.02; const e = i / d.length; d[i] = l * 6 * Math.pow(1 - e, 1.4 + dist) * (0.55 + 0.45 * Math.sin(e * rolls)) * Math.min(1, e * (4 + 30 * crack)) + (crack && e < 0.04 ? (R() * 2 - 1) * crack * 0.6 * (1 - e / 0.04) : 0); }
@@ -331,22 +336,21 @@ export class Sound {
     }
     v.start(t); v.stop(t + sec + 0.1);
   }
-  // A vehicle on the road: engine and gravel, by how close it is (0 to 1).
+  // A vehicle on the road: a diesel and the gravel under it, by how close it is (0 to 1). Through the Effects slider.
   setEngine(k, pan = 0) {
     if (!this.on || !this.ctx) return;
-    const c = this.ctx, t = c.currentTime;
-    if (!this.engG) {
-      const o1 = c.createOscillator(), o2 = c.createOscillator(), lp = c.createBiquadFilter(); o1.type = o2.type = 'sawtooth'; o1.frequency.value = 41; o2.frequency.value = 61.5; lp.type = 'lowpass'; lp.frequency.value = 240;
-      this.engG = c.createGain(); this.engG.gain.value = 0; o1.connect(lp); o2.connect(lp); lp.connect(this.engG); o1.start(); o2.start(); this.engOsc = [o1, o2];
+    const c = this.ctx, t = c.currentTime, q = Math.max(0, Math.min(1, k)) * (1 - Math.min(0.6, Math.max(0, this.far)));
+    if (!this.eng) {
+      if (q <= 0.001) return;
+      this.eng = this.diesel(this.fx, 0.5, pan);
       const gn = this.src(this.brown), gf = c.createBiquadFilter(); gf.type = 'bandpass'; gf.frequency.value = 1100; gf.Q.value = 0.8;
-      this.gravelG = c.createGain(); this.gravelG.gain.value = 0; gn.connect(gf).connect(this.gravelG); gn.start();
-      const mix = c.createGain(); this.engG.connect(mix); this.gravelG.connect(mix); this.engPan = c.createStereoPanner ? c.createStereoPanner() : null;
-      (this.engPan ? mix.connect(this.engPan) : mix).connect(this.amb);
+      this.gravelG = c.createGain(); this.gravelG.gain.value = 0; gn.connect(gf).connect(this.gravelG).connect(this.eng.out); gn.start(); this.gravelSrc = gn;
     }
-    const q = Math.max(0, Math.min(1, k)) * (1 - Math.min(0.6, Math.max(0, this.far)));
-    this.engG.gain.setTargetAtTime(0.05 * q, t, 0.3); this.gravelG.gain.setTargetAtTime(0.03 * q, t, 0.3);
-    for (const [i, o] of this.engOsc.entries()) o.frequency.setTargetAtTime((i ? 61.5 : 41) * (0.9 + 0.2 * q), t, 0.5);
-    if (this.engPan) this.engPan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, pan)), t, 0.3);
+    // Cruising in a high gear: revs rise a touch as it comes closer (and the gravel louder under it).
+    this.eng.set(1500 + 500 * q, 0.5, 0.06 * q, 0.3); this.eng.put(1 - q, pan);
+    this.gravelG.gain.setTargetAtTime(0.5 * q, t, 0.3);
+    clearTimeout(this.engOff);
+    if (q <= 0.001) this.engOff = setTimeout(() => { if (!this.eng) return; this.eng.stop(0.5); try { this.gravelSrc.stop(); } catch { /* gone */ } this.eng = null; }, 1500);
   }
   // Two short toots as someone pulls up at the house.
   toot(dist = 0.35) {
@@ -368,6 +372,7 @@ export class Sound {
   swell(k = 1) { if (!this.on || !this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = 'sine'; o.frequency.value = 55; o2.type = 'sine'; o2.frequency.value = 82.4; f.type = 'lowpass'; f.frequency.value = 300; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * k, t + 1.6); g.gain.linearRampToValueAtTime(0.0001, t + 5.5); o.connect(f); o2.connect(f); f.connect(g).connect(this.fx); o.start(t); o2.start(t); o.stop(t + 6); o2.stop(t + 6); }
   cue(kind, id) {
     if (!this.on) return;
+    if (id === 'fire') this.brigade();
     if (kind === 'major') { this.swell(1); this.paper(0.8); if (id === 'fire' || id === 'flood') this.thunder(0.4); }
     else if (kind === 'minor') this.paper(1);
     else if (kind === 'paper') this.paper(1.2);
@@ -377,3 +382,4 @@ export class Sound {
   monthStart(R) { if (R.weather.storm || R.weather.hail) setTimeout(() => this.thunder(0.8), 1800); }
   titleAmbience(on) { /* audio needs a user gesture; ambience starts with the first farm */ }
 }
+Object.assign(Sound.prototype, LandMethods);

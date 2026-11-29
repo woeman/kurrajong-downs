@@ -18,6 +18,7 @@ import * as Art from './assets.js';
 import { newStory, runStory, castStory, castClassic, installStory, upgradeSaga } from './story.js';
 import { radioLine, kitchenNote, showNote, hideNote } from './moments.js';
 import { scarLook } from './gfx/firescar.js';
+import { PAD_GEO } from './gfx/layout.js';
 import { installTouch } from './touch.js';
 import * as Saves from './saves.js';
 installStory(UI);
@@ -140,7 +141,20 @@ world.onPick = id => { if (!titleOpen && !ui.busy && !observer.on && id) ui.sele
 world.onFrame = () => { ui.placeLabels(); sound.setTod(world.tod); sound.setListener?.(world.camera.position.y - (world.controls.target.y || 0), !!world.walkState); };
 world.onFlash = d => sound.lightning?.(d);
 // Small moments out on the land: a dog barking at the mob, and the engine and horn of a passing vehicle.
-world.onBark = (x, z) => { const c = world.camera.position; sound.bark?.(Math.min(1, Math.hypot(c.x - x, c.z - z) / 700), 0); };
+world.onBark = (x, z) => { const c = world.camera.position; sound.bark?.(Math.min(1, Math.hypot(c.x - x, c.z - z) / 700), 0); sound.stir?.(x, z); };
+// The ear for the farm's placed sounds (js/audio-land.js): where you stand on a walk, otherwise mostly where the camera
+// looks. Four times a second, with the windmill's speed; the mobs (where they are, how many, how many lambs) every two.
+let earN = 0;
+setInterval(() => {
+  if (!sound.on) return;
+  const c = world.camera.position, t = world.controls.target, w = !!world.walkState, k = w ? 0 : 0.75;
+  sound.setEar(c.x + (t.x - c.x) * k, c.z + (t.z - c.z) * k, t.x - c.x, t.z - c.z);
+  sound.setMill?.(2.2 + (world.U?.wind?.value ?? 0.7) * 2.4);
+  if (earN++ % 8) return;
+  const mobs = new Map();
+  for (const sh of world.sheep || []) { let m = mobs.get(sh.mob); if (!m) mobs.set(sh.mob, m = { x: 0, z: 0, n: 0, l: 0 }); const [x, z] = world.sheepPos(sh); m.x += x; m.z += z; m.n++; if (sh.lamb) m.l++; }
+  sound.setMobs?.([...mobs.values()].map(m => ({ x: m.x / m.n, z: m.z / m.n, n: m.n, lambs: m.l / m.n })));
+}, 250);
 // Wildlife calls from where the birds are: kookaburras carry furthest, galahs least. Panned by where they sit in view.
 world.onWild = (kind, x, z, n) => {
   const c = world.camera.position, t = world.controls.target, fx = t.x - c.x, fz = t.z - c.z, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz) || 1, fl = Math.hypot(fx, fz) || 1;
@@ -324,7 +338,8 @@ function advance(force) {
   let radioT = 0;
   if (!world.reduced) { try { capR.textContent = radioLine(game, R); } catch (e) { console.warn('radio', e); } radioT = setTimeout(() => { capR.classList.add('on'); sound.wireless?.(5.5); }, 700); }
   world.onRain = k => sound.setRain(k);
-  world.onJob = j => { $('#capT').textContent = `${j.kind === 'harvest' ? 'Harvesting' : 'Sowing'} ${game.meta(j.id).name}`; sound.machinery?.(true); };
+  // A job in a paddock: the gate opened for the tractor, then the diesel at work out there.
+  world.onJob = j => { $('#capT').textContent = `${j.kind === 'harvest' ? 'Harvesting' : 'Sowing'} ${game.meta(j.id).name}`; const g = PAD_GEO[j.id], [x, z] = g ? [g.reduce((a, p) => a + p[0], 0) / g.length, g.reduce((a, p) => a + p[1], 0) / g.length] : [undefined, undefined]; if (x !== undefined) sound.gateAt?.(x, z); sound.machinery?.(true, x, z, 1.8); };
   $('#scene').addEventListener('pointerdown', skipOnce, { once: true });
   sound.monthStart?.(R);
   world.playMonth(R, game, () => {
