@@ -140,7 +140,11 @@ export const ModelMethods = {
       kangaroo: () => (this.rooMesh ? [this.rooMesh] : []),
       emu: () => (this.emuMesh ? [this.emuMesh] : []),
     };
-    return Promise.all(Object.keys(MODELS).map(async id => {
+    // Phones and tablets keep the procedural saltbush and boulders: those are planted in their hundreds, and the
+    // sculpted versions (thousands of triangles each) would put millions of triangles on a phone's GPU each frame.
+    // The red gums, kangaroos and emus, which are few and close to the eye, still get their models.
+    const skip = this.touch || this.low ? ['saltbush', 'boulders'] : [];
+    return Promise.all(Object.keys(MODELS).filter(id => !skip.includes(id)).map(async id => {
       try {
         const md = await loadModel(id); if (!md) return;
         const mat = materialFor(id, md.map);

@@ -97,8 +97,11 @@ const CROP_BEGIN = `#include <begin_vertex>
 export class World {
   constructor(canvas, { low = false } = {}) {
     this.low = low;
+    // A tablet on High starts a little lighter than a desktop (resolution and shadow detail); adapt() steps
+    // down further if it still struggles.
+    this.touch = matchMedia('(pointer: coarse)').matches;
     const R = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: low, powerPreference: 'high-performance' });
-    R.setPixelRatio(Math.min(window.devicePixelRatio, low ? 1 : 1.5));
+    R.setPixelRatio(Math.min(window.devicePixelRatio, low ? 1 : this.touch ? 1.25 : 1.5));
     R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
     this.scene = new THREE.Scene();
@@ -109,6 +112,9 @@ export class World {
     ctl.target.set(0, 0, 10); ctl.enableDamping = true; ctl.dampingFactor = 0.08;
     ctl.minDistance = 40; ctl.maxDistance = 950; ctl.minPolarAngle = 0.28; ctl.maxPolarAngle = 1.4; ctl.screenSpacePanning = false;
     ctl.zoomSpeed = 0.8; ctl.rotateSpeed = 0.55;
+    // On a touch screen: one finger turns, two pinch to zoom and slide. Fingers cover less ground than a mouse.
+    ctl.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+    if (matchMedia('(pointer: coarse)').matches) { ctl.rotateSpeed = 0.8; ctl.panSpeed = 1.2; }
     this.U = { time: WU.uTime, wind: WU.uWind };
     this.clock = new THREE.Clock();
     this.tod = 16.2; this.rain = 0; this.dryness = 0; this.arid = 0.5; this.aridTarget = null; this.green = 0.4; this.cloud = 0.2; this.season = 'Autumn';
@@ -149,7 +155,7 @@ export class World {
   buildLights() {
     this.hemi = new THREE.HemisphereLight(0xbfd4e6, 0x8a7350, 0.6); this.scene.add(this.hemi);
     const s = this.sun = new THREE.DirectionalLight(0xffe2b0, 2.6);
-    s.castShadow = true; const sm = this.low ? 1024 : 4096; s.shadow.mapSize.set(sm, sm);
+    s.castShadow = true; const sm = this.low ? 1024 : this.touch ? 2048 : 4096; s.shadow.mapSize.set(sm, sm);
     const sc = s.shadow.camera; sc.left = -280; sc.right = 280; sc.top = 280; sc.bottom = -280; sc.near = 10; sc.far = 1500;
     s.shadow.bias = -0.0006; s.shadow.normalBias = this.low ? 2.2 : 1.1; s.shadow.radius = 2;
     this.scene.add(s); this.scene.add(s.target);
@@ -683,16 +689,33 @@ export class World {
     this.adapt(raw);
     if (this.onFrame) this.onFrame();
   }
-  // If the first seconds run slowly, step the cost down: resolution first, then bloom and shadow detail.
+  // If the first seconds run slowly, step the cost down: resolution first, then bloom and shadow detail. A
+  // desktop settles once it runs well. A phone or tablet keeps watching (they slow down as they warm up) and
+  // has two more steps: the post-processing (the Low look), then lower resolution and softer shadows.
   adapt(raw) {
     const P = this._perf ||= { n: 0, t: 0, stage: 0 };
-    if (P.stage > 2 || document.hidden || raw > 0.5) return;
-    P.n++; P.t += raw; if (P.n < 90) return;
+    if (P.stage > 4 || document.hidden || raw > 0.5) return;
+    P.n++; P.t += raw; if (P.n < (this.touch ? 120 : 90)) return;
     const avg = P.t / P.n; P.n = 0; P.t = 0;
-    if (avg < 0.026) { P.stage = 3; return; }
+    if (!this.touch) {
+      if (P.stage > 2) return;
+      if (avg < 0.026) { P.stage = 3; return; }
+      P.stage++;
+      if (P.stage === 1 && this.renderer.getPixelRatio() > 1) { this.renderer.setPixelRatio(1); this.resize(); }
+      else if (P.stage <= 2) { this.lighten(2048); P.stage = 3; }
+      return;
+    }
+    if (avg < 0.036) return; // about 28 frames a second or better: leave it be
     P.stage++;
-    if (P.stage === 1 && this.renderer.getPixelRatio() > 1) { this.renderer.setPixelRatio(1); this.resize(); }
-    else if (P.stage <= 2) { if (this.bloom) this.bloom.enabled = false; this.sun.shadow.mapSize.set(2048, 2048); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } P.stage = 3; }
+    if (P.stage === 1) { if (this.renderer.getPixelRatio() > 1) { this.renderer.setPixelRatio(1); this.resize(); } else P.stage++; }
+    if (P.stage === 2) { if (this.bloom?.enabled) this.lighten(1024); else P.stage++; }
+    if (P.stage === 3) { if (this.composer) { this.composer.dispose?.(); this.composer = null; this.bloom = null; } else P.stage++; }
+    if (P.stage === 4) { this.renderer.setPixelRatio(0.8); this.resize(); this.lighten(512); P.stage = 5; }
+    this.perfStage = P.stage;
+  }
+  lighten(shadow) {
+    if (this.bloom) this.bloom.enabled = false;
+    if (this.sun.shadow.mapSize.x > shadow) { this.sun.shadow.mapSize.set(shadow, shadow); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
   }
   emitDust(x, y, z, dt, n = 6) {
     this.dust.visible = true;
@@ -714,8 +737,18 @@ export class World {
   bindPointer(canvas) {
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
     const hit = e => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, this.camera); const hs = ray.intersectObjects(Object.values(this.pads).map(p => p.mesh)); return hs.length ? hs[0].object.userData.pad : null; };
-    canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; this.orbit = false; });
-    canvas.addEventListener('pointerup', e => { if (!down) return; if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) { const id = hit(e); this.onPick && this.onPick(id); } down = null; });
+    // A tap picks a paddock; a drag turns the farm. Fingers wobble more than a mouse, and a second finger
+    // (a pinch or a two-finger slide) means the touch was never a tap.
+    const fingers = new Set(); let multi = false;
+    canvas.addEventListener('pointerdown', e => { fingers.add(e.pointerId); if (fingers.size > 1) multi = true; down = [e.clientX, e.clientY, performance.now()]; this.orbit = false; });
+    const lift = e => { fingers.delete(e.pointerId); if (!fingers.size) setTimeout(() => { if (!fingers.size) multi = false; }, 0); };
+    canvas.addEventListener('pointerup', e => {
+      const was = multi; lift(e); if (!down || was) { if (!fingers.size) down = null; return; }
+      const touch = e.pointerType !== 'mouse', slop = touch ? 12 : 6;
+      if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) < slop && (!touch || performance.now() - down[2] < 600)) { const id = hit(e); this.onPick && this.onPick(id); }
+      down = null;
+    });
+    canvas.addEventListener('pointercancel', e => { lift(e); down = null; });
     canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || down) return; const id = hit(e); if (id !== this.hoverId) { if (this.hoverId && this.pads[this.hoverId] !== this.selected) this.pads[this.hoverId].outline.visible = false; this.hoverId = id; if (id && this.pads[id] !== this.selected) { const o = this.pads[id].outline; o.material.color.set(0xffffff); o.material.opacity = 0.5; o.visible = true; } canvas.style.cursor = id ? 'pointer' : 'grab'; } });
   }
   select(id) {
