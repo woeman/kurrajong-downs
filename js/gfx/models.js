@@ -12,14 +12,17 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { patch } from './shaderlib.js';
+import { patch, rng } from './shaderlib.js';
+import { leafCrown } from './trees.js';
 
 // h: height to scale to (in the procedural shape's own units, before each instance's scale); size: instead of
 // height, the largest dimension; yaw: turn so the model faces +z like the procedural shapes; sink: push down
 // into the ground so it sits rather than perches.
 export const MODELS = {
-  redgum: { file: 'models/redgum.glb', h: 12, yaw: 0, sink: 0.25, smooth: true },
-  // Saltbush was tried (three Meshy takes) but read as crumpled foil; the procedural bush stays until a better one.
+  // The red gum is a bare sculpted trunk and limbs; its foliage is the game's own drooping leaf cards, hung at the
+  // model's branch tips (crown), so it sways in the wind and follows the season like every other gum.
+  redgum: { file: 'models/redgum.glb', h: 12.5, yaw: 0, sink: 0.25, smooth: true, crown: { tips: 46, size: 2.5, n: 10 } },
+  saltbush: { file: 'models/saltbush.glb', h: 1.0, yaw: 0, sink: 0.08, smooth: true },
   boulders: { file: 'models/boulders.glb', size: 2.3, yaw: 0, sink: 0.28, smooth: true },
   kangaroo: { file: 'models/kangaroo.glb', h: 2.05, yaw: 0, sink: 0 },
   emu: { file: 'models/emu.glb', h: 1.75, yaw: 0, sink: 0 },
@@ -50,6 +53,28 @@ function smoothNormals(g) {
   const out = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const v = acc.get(key(i)); if (v) { v.normalize(); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; } }
   g.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+}
+
+// Branch tips of a bare tree: points out at the ends of the limbs, spread evenly through the crown.
+// Candidates are vertices high and far from the trunk; then farthest-point sampling picks `count` of them.
+export function crownTips(g, h, count, seed = 7) {
+  const p = g.attributes.position, cand = [], v = new THREE.Vector3();
+  let rMax = 0; for (let i = 0; i < p.count; i++) rMax = Math.max(rMax, Math.hypot(p.getX(i), p.getZ(i)));
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); if (v.y < h * 0.42) continue;
+    const score = v.y / h + 0.9 * Math.hypot(v.x, v.z) / (rMax || 1);
+    cand.push([score, v.clone()]);
+  }
+  cand.sort((a, b) => b[0] - a[0]);
+  const pool = cand.slice(0, Math.max(count, Math.ceil(cand.length * 0.35))).map(c => c[1]);
+  if (!pool.length) return [];
+  const r = rng(seed), tips = [pool[Math.floor(r() * pool.length)]], d = pool.map(q => q.distanceToSquared(tips[0]));
+  while (tips.length < count && tips.length < pool.length) {
+    let bi = 0; for (let i = 1; i < pool.length; i++) if (d[i] > d[bi]) bi = i;
+    tips.push(pool[bi]); for (let i = 0; i < pool.length; i++) d[i] = Math.min(d[i], pool[i].distanceToSquared(pool[bi]));
+  }
+  // Hang each clump a little out and down from the tip, as gum leaves droop from the twig ends.
+  return tips.map(t => t.clone().add(new THREE.Vector3(t.x, 0, t.z).setLength(0.6)).add(new THREE.Vector3(0, -0.4, 0)));
 }
 
 // One geometry and one textured material from a GLB, normalised: base at y = 0, centred, facing +z.
@@ -83,7 +108,8 @@ async function loadModel(id) {
   if (!g.attributes.normal || M.smooth) smoothNormals(g);
   g.computeBoundingSphere();
   if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; }
-  return { geometry: g, map };
+  const crown = M.crown ? leafCrown(crownTips(g, M.h, M.crown.tips), M.h, { size: M.crown.size, n: M.crown.n }) : null;
+  return { geometry: g, map, crown };
 }
 
 // The material each model wears: its own texture, matte, with the same seasonal shifts the procedural shape had.
@@ -109,7 +135,7 @@ export const ModelMethods = {
     if (!enabled()) return Promise.resolve(this.modelsLoaded);
     const targets = {
       redgum: () => (this.redgumMeshes || []),
-      saltbush: () => (this.saltbushMeshes || []), // ready for a saltbush model
+      saltbush: () => (this.saltbushMeshes || []),
       boulders: () => (this.torMeshes || []).slice(0, 1),
       kangaroo: () => (this.rooMesh ? [this.rooMesh] : []),
       emu: () => (this.emuMesh ? [this.emuMesh] : []),
@@ -120,7 +146,9 @@ export const ModelMethods = {
         const mat = materialFor(id, md.map);
         for (const im of targets[id]()) {
           im.geometry = md.geometry; im.material = mat;
-          if (im.userData.leaves) im.userData.leaves.visible = false; // the model carries its own foliage
+          const lv = im.userData.leaves;
+          if (lv && md.crown) lv.geometry = md.crown; // leaf cards hung on the model's own limbs
+          else if (lv) lv.visible = false; // the model carries its own foliage
           im.customDepthMaterial = undefined;
         }
         this.modelsLoaded[id] = md.geometry.index.count / 3;

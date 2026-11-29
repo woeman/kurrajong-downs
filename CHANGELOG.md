@@ -1,5 +1,10 @@
 # Changelog
 
+## Red gums that hold up close, and saltbush (29 November 2026)
+
+- **River red gums, round two.** The near creek gums are now a gnarled Meshy trunk and limbs (a bare tree, bark-textured, 11,500 triangles, 390 KB) wearing the game's own drooping eucalypt leaf cards, hung at the model's branch tips (`crownTips` in `js/gfx/models.js`, `leafCrown` in `js/gfx/trees.js`). The leaves sway in the wind, cast dappled shadows and follow the season like every other gum, which the solid canopy of the first try could not.
+- **Saltbush** is in: a dense rounded Meshy bush, cut from 260,000 triangles to 2,700 with Meshy's remesh, softly shaded and tinted with the dryness dial. It replaces both procedural saltbush shapes out in the edge country.
+- Same fallback as before: without the models the procedural shapes stay. The simulation is untouched.
 ## Gran's promise and the Sydney backstory (29 November 2026)
 
 - **Story mode: Gran's promise is written in.** On the verandah in the first March, Gran puts the agent's listing papers on the rail and makes her offer: "Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me." The player answers in one of three spirits (a real go, the farm first, or "teach me how you hold it together"), and all three accept the year.

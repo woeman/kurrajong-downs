@@ -86,6 +86,28 @@ export function gumGeometry(seed, kindName, lod = 0) {
   return { wood: W, leaves: L };
 }
 
+// Gum foliage for a sculpted trunk (gfx/models.js): the same drooping leaf cards gumGeometry hangs on its own
+// limbs, clumped round the given branch-tip points, with normals out from the crown so it shades as a volume.
+// h is the tree's height (for the sway weight aTop); size and n set each clump's card size and count.
+export function leafCrown(tips, h, { seed = 1, size = 2.6, n = 10 } = {}) {
+  const r = rng(seed), pos = [], uv = [], top = [];
+  for (const c of tips) for (let i = 0; i < n; i++) {
+    const s = size * (0.75 + r() * 0.55);
+    const cen = c.clone().add(new V((r() - 0.5) * size * 1.2, (r() - 0.7) * size * 0.8, (r() - 0.5) * size * 1.2));
+    const yaw = r() * Math.PI * 2, tilt = (r() - 0.5) * 0.8, right = new V(Math.cos(yaw), 0, Math.sin(yaw)), upv = new V(0, 1, 0).applyAxisAngle(right, tilt);
+    const q = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => cen.clone().addScaledVector(right, a * s * 0.55).addScaledVector(upv, b * s * 0.55));
+    const cell = Math.floor(r() * 4), u0 = (cell % 2) * 0.5, v0 = 1 - Math.floor(cell / 2) * 0.5, uvs = [[u0, v0], [u0 + 0.5, v0], [u0 + 0.5, v0 - 0.5], [u0, v0 - 0.5]];
+    for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(q[k].x, q[k].y, q[k].z); uv.push(...uvs[k]); top.push(Math.max(0, q[k].y / h)); }
+  }
+  const cc = tips.reduce((a, c) => a.add(c), new V()).multiplyScalar(1 / Math.max(1, tips.length)); cc.y -= h * 0.08;
+  const nrm = new Float32Array(pos.length);
+  for (let i = 0; i < pos.length; i += 3) { const v = new V(pos[i] - cc.x, (pos[i + 1] - cc.y) * 1.4 + 2, pos[i + 2] - cc.z).normalize(); nrm.set([v.x, v.y, v.z], i); }
+  const L = new THREE.BufferGeometry(); L.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); L.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  L.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); L.setAttribute('aTop', new THREE.Float32BufferAttribute(top, 1));
+  L.computeBoundingSphere();
+  return L;
+}
+
 // A bushy shrub (wattle, young eucalypt, saltbush) built from the same leaf cards: base at y = 0, about 1.6 m tall.
 export function shrubGeometry(seed, n = 16, size = 1.3, h = 1.6) {
   const r = rng(seed), pos = [], uv = [], top = [], nrm = [];
