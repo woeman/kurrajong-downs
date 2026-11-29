@@ -1,4 +1,5 @@
 // Interface: HUD, dock, drawer tabs, paddock labels, charts, month reports and event cards.
+import { farmMapSVG } from './farm-map.js';
 import { CROPS, GRAINS, PADDOCKS, STAFF, CASUAL_WAGE, INVEST, CONCEPTS, CATS, MONTHS, MONTHS_LONG, SEASON, RAIN_MEAN, POLICIES, PERILS, COSMETICS, ACHIEVEMENTS } from './data.js';
 import { annuity, npv, irr, HARVEST_MONTH } from './sim.js';
 import { EVENTS } from './events.js';
@@ -58,6 +59,7 @@ export class UI {
     $('#menuBtn').onclick = () => this.menu();
     document.addEventListener('keydown', e => {
       if (e.target.matches('input, textarea, select')) return;
+      if ((e.code === 'Enter' || e.code === 'Space') && !this.busy && e.target.closest?.('.fm-pad')) { e.preventDefault(); const el = e.target.closest('.fm-pad'); this.act('pad', el.dataset, el); return; }
       if (e.code === 'Space' && !this.busy && $('#modal').classList.contains('hidden') && !this.encOpenNow() && !$('#title').offsetParent && !document.body.classList.contains('observing')) { e.preventDefault(); this.hooks.advance(); }
       if (/^[1-4]$/.test(e.key) && (this.encOpenNow() || !$('#modal').classList.contains('hidden')) && this.onChoice) { const b = document.querySelector(`#encounter:not(.hidden) .choice[data-i="${+e.key - 1}"], #modal:not(.hidden) .choice[data-i="${+e.key - 1}"]`); if (b) { e.preventDefault(); b.click(); } return; }
       if (e.code === 'Enter' && this.encOpenNow() && this.onNext && !e.target.closest('button')) { e.preventDefault(); this.onNext(); return; }
@@ -176,7 +178,8 @@ export class UI {
     if (this.sel) return this.paddockDetail(g.pad(this.sel));
     const items = g.S.paddocks.map(p => { const m = g.meta(p.id), [st, c] = this.padStatus(p); return `<button class="item" data-act="pad" data-id="${p.id}"><div><div class="t">${esc(m.name)} <span class="s">${m.ha} ha</span></div><div class="s"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${c};margin-right:6px"></i>${esc(st)}</div></div><div class="x" title="Soil health">${(p.owned || p.leased) ? Math.round(p.soil) : ''}<div class="s" style="font:12px var(--body)">${(p.owned || p.leased) ? 'soil' : ''}</div></div></button>`; }).join('');
     const ha = g.farmedHa(), crop = g.croppedHa();
-    return ['Paddocks', `${ha.toLocaleString()} ha farmed, ${crop.toLocaleString()} ha cropping country`, `<div class="list">${items}</div><p class="cap">Soil health is out of 100. It rises under pasture and falls with continuous cropping. It never appears on the balance sheet, but it drives every yield.</p>`];
+    const map = farmMapSVG({ S: g.S, CROPS, meta: id => g.meta(id), status: p => this.padStatus(p), saga: g.S.saga });
+    return ['Paddocks', `${ha.toLocaleString()} ha farmed, ${crop.toLocaleString()} ha cropping country`, `<figure class="farm-map-wrap">${map}<figcaption class="cap">Choose a paddock on the plan to see it and plan it. Hatching shows what is in the ground; the bar under each name is soil health.</figcaption></figure><details class="fm-register"><summary>Register of paddocks</summary><div class="list">${items}</div></details><p class="cap">Soil health is out of 100. It rises under pasture and falls with continuous cropping. It never appears on the balance sheet, but it drives every yield.</p>`];
   }
   paddockDetail(p) {
     const g = this.g, m = g.meta(p.id), farmed = p.owned || p.leased;
