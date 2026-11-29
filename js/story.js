@@ -115,20 +115,22 @@ export function installStory(UI) {
   // A conversation. `leave(to)` returning true closes it early and hands on (used by optional scenes).
   P.converse = function (id, done, node = 'start', leave) {
     const g = this.g, conv = C[id]; if (!conv) return done();
-    let face = val(conv.expr, g) || 'neutral';
+    let face = val(conv.expr, g) || 'neutral', scene = val(conv.nodes[node].env, g) || val(conv.env, g) || CAST[conv.cast]?.env || 'verandah';
     const show = (key, first) => {
       const n = conv.nodes[key], lines = val(n.lines, g) || [];
       // A node can change the speaker's face (Gran tired, Gran stern): swap the portrait, falling back to the
       // nearest picture there is (see chainCharacter in assets.js).
       const want = val(n.expr, g);
       if (want && want !== face) { face = want; if (!first) this.setFace(conv.cast, face); }
+      // A node can also move the scene (the endings do): swap the painting behind it.
+      const place = val(n.env, g); if (place && !first && place !== scene) { scene = place; this.setScene(place); }
       (n.pay || []).forEach(([d, x, a]) => g.pay(d, x, a)); n.act && n.act(g);
       const chs = n.end ? [] : (n.choices || []).filter(c => !c.if || c.if(g)).map(c => ({ ...c, label: val(c.label, g), sub: val(c.sub, g) }));
       const body = lines.filter(([, t]) => t).map(([who, t]) => who ? `<p class="line"><b>${esc(CAST[who]?.name.split(' ')[0] || '')}</b> ${esc(t)}</p>` : `<p class="narr">${esc(t)}</p>`).join('');
       const v = conv.cast !== 'marg' ? standing(g.S, conv.cast) : 0, opener = !first || conv.open === false ? '' : typeof conv.open === 'string' ? conv.open : CAST[conv.cast]?.open ? CAST[conv.cast].open[v >= 2 ? 0 : v <= -2 ? 2 : 1] : '';
-      const dossier = `<div class="scene"><span>${esc(conv.place)}</span><span>${g.label()}</span></div><h1 id="encTitle">${esc(conv.title)}</h1>${opener ? `<p class="opener">${esc(opener)}</p>` : ''}<div class="body talk">${body}</div>${chs.length ? this.choicesHtml(chs) : `<div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div>`}`;
+      const dossier = `<div class="scene"><span>${esc(val(n.place, g) || val(conv.place, g))}</span><span>${g.label()}</span></div><h1 id="encTitle">${esc(val(n.title, g) || val(conv.title, g))}</h1>${opener ? `<p class="opener">${esc(opener)}</p>` : ''}<div class="body talk">${body}</div>${chs.length ? this.choicesHtml(chs) : `<div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div>`}`;
       if (first) {
-        const html = `<div class="backdrop"><div class="art" data-art-keys="env:${conv.env || CAST[conv.cast]?.env || 'verandah'}"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol(conv.cast, face)}<div class="dossier paper">${dossier}</div></div>`;
+        const html = `<div class="backdrop"><div class="art" data-art-keys="env:${scene}"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol(conv.cast, face)}<div class="dossier paper">${dossier}</div></div>`;
         this.encOpen(html, { cls: 'minor story' });
       } else this.encSwap(dossier);
       this.refresh();
@@ -152,6 +154,10 @@ export function installStory(UI) {
     show(node, true);
   };
 
+  P.setScene = function (env) {
+    const el = document.querySelector('#encounter .backdrop .art'); if (!el) return;
+    el.dataset.artKeys = 'env:' + env; Art.fill(el, ['env:' + env]);
+  };
   // Swap the big portrait in an open conversation to another expression of the same person.
   P.setFace = function (id, expr) {
     const el = document.querySelector('#encounter .who-col .portrait'); if (!el) return;

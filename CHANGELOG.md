@@ -1,5 +1,15 @@
 # Changelog
 
+## Proper endings for the story (29 November 2026)
+
+- **A closing scene before the last year-end card** (`C.ending` in `js/story-script.js`), four pages long:
+  1. **Christmas at the hall.** Who turns up, and how, depends on the district: the Delaneys staying or saying goodbye, the Royal's glasses either way, Mel's bread if the store is open, the Bluebush crew thanked by name if you asked them in, Gus with the shiraz or by the door, and the December fire.
+  2. **What becomes of the place.** If you stayed: the new year on the verandah, your name on the papers, Gran standing down and Rhonda putting you forward, and whether Tom stays. If you left at the second summer: the drive out past the crossing, and a family from Orange. If you sold to the neighbours: Gus's ewes on Top Hill and Hannah's fences on the creek flats. If you sold to the fund: carbon rows on the hill and the last trucks for the sheep.
+  3. **Years later.** The district pulls through, holds on or thins out, depending on how many shared things held: the trail, the crossing, the Royal, the store, the bank, the Delaneys and the brigade (`districtFate`).
+  4. **A last word from Gran**, on the verandah or on the phone to Sydney.
+- Conversations can now change the painting behind them, the place and the title partway through (`env`, `place` and `title` on a node).
+- `npm test` passes. The smoke test now checks that every ending (stay, leaving, sold to the neighbours, sold to the fund) is reached with each district outcome (pulling through, holding on, thinning out). The books are unchanged and classic mode is untouched.
+
 ## A burnt fire trail, Gran's harder looks, and a second year that follows your choice (29 November 2026)
 
 - **The fire trail looks burnt.** In story mode the country along the northern boundary now shows the January fire: black and ash-grey ground with orange scorched earth, trees with their crowns burnt off and their bark blackened, grass, saltbush and shrubs burnt to stubs, standing dead trunks, ash beds where logs burnt out, black stumps, and the boundary fence's wire slack and sagging between the charcoal posts. The scar reaches past the Pappas shed to the north and only a little way south of the trail, with ragged edges and a few unburnt islands (`scarAt` in `js/gfx/layout.js`; `js/gfx/firescar.js`).
