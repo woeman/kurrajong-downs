@@ -1,5 +1,15 @@
 # Changelog
 
+## A living title screen, title music and an easy reset (29 November 2026)
+
+- **The title painting is alive.** The ChatGPT title panorama now moves: clouds drift and billow, the gum canopies sway, gusts run through the grass and saltbush, the windmill turns, cloud shadows slide over the paddocks, the low sun brightens and dims as cloud crosses it, and the dam shimmers. A loose flock of birds crosses now and then, a hawk circles over the gums, and dust motes drift in the low light. It is the real painting, warped gently by a small shader (`js/title-scene.js`), not new art.
+- **The title follows your farm's mood.** With a saved farm, the title shows its country: dry and dusty in a drought, the after-rain painting (with its rain shafts falling) in a wet run. A new player sees the first autumn.
+- **Title music.** The Suno title theme ("Title A", already in the game) now plays on the title screen, comes round again after a short rest, and fades out when a farm begins (the land then gets about a minute before the in-game score). Browsers hold back sound until the first click or key press, so a **Sound on / Tap for sound** button sits in the top corner. The Music slider and the Sound setting apply: Music at zero or Sound off means a silent title.
+- **Reset progress.** A **Reset Progress** item on the title (shown when there is a save), and **Reset progress** in the in-game menu, delete the saved farm after a confirm step. Story and classic share the one save slot, so this covers both. A tick box also puts settings, graphics and sound back to their defaults.
+- **No silent overwrites.** Starting Come Home or a new enterprise while a farm is saved now asks first, because the new farm takes the save slot.
+- On phones the title frames the homestead, windmill and silos. With reduced motion, or without WebGL, the still painting stays as before. While the moving painting is up, the 3D farm behind it stops drawing, so the title costs less than before.
+- Classic mode's rules and the simulation are untouched (`npm test` passes).
+
 ## Newcomer playtest fixes for story mode (29 November 2026)
 
 Played the first five months of Come Home as a stranger in a real browser, then fixed what got in the way.

@@ -3,13 +3,14 @@ import { World } from './world.js';
 import { Game } from './sim.js';
 import { UI } from './ui.js';
 import { SEASON, RAIN_MEAN } from './data.js';
-import { aridityOf, announce, weatherOf } from './country.js';
+import { aridityOf, announce, weatherOf, wetShare } from './country.js';
 import { Sound } from './audio.js';
 import { Coach } from './tutorial.js';
 import { Guide } from './guide.js';
 import { Observer } from './observe.js';
 import { settings, apply as applySettings, settingsHtml } from './settings.js';
-import { sheet, almanacHtml, newEnterpriseHtml } from './title.js';
+import { sheet, almanacHtml, newEnterpriseHtml, resetHtml, replaceHtml } from './title.js';
+import { LivingTitle } from './title-scene.js';
 import { ensure as ensureStory, snapshot, reviewMonth } from './narrative.js';
 import './portraits.js';
 import * as Art from './assets.js';
@@ -34,7 +35,7 @@ let world;
 try { world = new World($('#scene'), { low }); }
 catch (e) { $('#loading').innerHTML = '<b>Kurrajong Downs</b><span>This device could not start 3D graphics (WebGL). Try another browser.</span>'; throw e; }
 world.reduced = settings.reduced();
-settings.on(k => { if (k === 'motion') world.reduced = settings.reduced(); });
+settings.on(k => { if (k === 'motion') { world.reduced = settings.reduced(); if (titleOpen) liveTitle(); } });
 const setOffset = () => { world.panelOffset = innerWidth > 820 ? 0.16 : 0; }; setOffset(); addEventListener('resize', setOffset);
 Art.applyTextures();
 
@@ -72,7 +73,7 @@ function openSettings(after) {
       const k = b.dataset.set, v = b.dataset.v;
       if (k === 'close') { close(); after && after(); return; }
       if (k === 'quality') { if ((v === 'low') !== world.low) { save(); store.set(QKEY, v); location.reload(); } return; }
-      if (k === 'sound') { store.set(SKEY, v); if (v === 'on' && !sound.on && !titleOpen) sound.start(); if (v === 'off' && sound.on) sound.stop(); }
+      if (k === 'sound') { store.set(SKEY, v); if (v === 'on' && titleOpen) titleSound(); else if (v === 'on' && !sound.on) sound.start(); if (v === 'off' && sound.on) sound.stop(); syncSoundPill(); }
       else settings.set(k, k === 'scale' ? +v : k === 'contrast' ? v === 'true' : v);
       b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
       sound.click(false);
@@ -106,6 +107,7 @@ const hooks = {
       ui.showModal(`<div class="from">Start again</div><h1>Leave ${game.S.farmName.replace(/[<>&"]/g, '')}?</h1><div class="body">Your saved farm will be deleted.</div><div class="choices"><button class="choice" data-act="choice" data-i="0"><b>Yes, start a new farm</b></button><button class="choice" data-act="choice" data-i="1"><b>Keep farming</b></button></div>`);
       ui.onChoice = i => { ui.hideModal(); if (i === 0) { store.del(KEY); showTitle(); } };
     }
+    else if (v === 'reset') { ui.hideModal(); resetProgress(); }
   },
 };
 const ui = new UI(game, world, hooks);
@@ -137,22 +139,90 @@ function savedSummary() {
 function showTitle() {
   titleOpen = true; hideNote(true); ui.closeDrawer(); setGameUI(false); observer.exit(); castClassic(); ui.encClose?.(true);
   game = Game.create(20270301, 'Kurrajong Downs'); ui.setGame(game); applySeason(game, true);
-  const sum = savedSummary();
-  $('#contBtn').classList.toggle('hidden', !sum); $('#contSub').textContent = sum || '';
+  const sum = savedSummary(); refreshTitleMenu();
   $('#tName').textContent = 'Kurrajong Downs'; world.setSign('Kurrajong Downs');
   $('#title').classList.remove('hidden');
   world.camera.position.set(300, 58, 330); world.controls.target.set(0, 0, 0); world.orbit = !world.reduced; world.setTime(17.4);
   $('#qLabel').textContent = `Graphics: ${world.low ? 'low' : 'high'}`;
   const tall = innerHeight > innerWidth * 1.15;
-  Art.fill($('#tArt'), tall ? ['branding:title-mobile', 'branding:title'] : ['branding:title'], { alt: '' });
-  sound.titleAmbience?.(wantSound());
+  if (!$('#tArt').classList.contains('has-art')) Art.fill($('#tArt'), tall ? ['branding:title-mobile', 'branding:title'] : ['branding:title'], { alt: '' });
+  liveTitle();
+  titleSound();
   setTimeout(() => (sum ? $('#contBtn') : $('#storyBtn')).focus({ preventScroll: true }), 50);
+}
+function refreshTitleMenu() {
+  const sum = savedSummary();
+  $('#contBtn').classList.toggle('hidden', !sum); $('#contSub').textContent = sum || '';
+  $('#resetBtn').classList.toggle('hidden', !sum);
+}
+
+// The living title painting. Its mood follows the saved farm (dry or after rain), or a new farm's first autumn.
+let living = null, livingInit = null;
+function titleMood() {
+  let S = null; try { S = JSON.parse(store.get(KEY)); } catch { /* no save */ }
+  if (!S || ![1, 2].includes(S.v) || !S.climate) S = game.S;
+  const arid = aridityOf(S, (2 + S.t) % 12);
+  return { wet: wetShare(arid), dust: Math.max(0, Math.min(1, arid * 1.4 - 0.25)) };
+}
+function liveTitle() {
+  const want = titleOpen && !world.reduced;
+  if (!want) { living?.stop(); $('#tArt').classList.remove('live'); world.hold = false; return; }
+  const mood = titleMood();
+  document.documentElement.style.setProperty('--kd-wet', mood.wet.toFixed(3));
+  if (!livingInit) { living = new LivingTitle($('#tArt'), { low: world.low }); livingInit = living.init().catch(e => { console.warn('Living title', e); return false; }); }
+  livingInit.then(ok => {
+    if (!ok || !titleOpen || world.reduced) { if (!ok) world.hold = false; return; }
+    living.setMood(mood); living.start();
+    // The painting covers the farm, so the 3D world can rest until a game begins.
+    world.hold = true;
+  });
+}
+
+// Title sound: the title theme and the land's ambience, once the browser allows sound (after a click or key).
+function titleSound() {
+  if (!titleOpen || !wantSound()) { syncSoundPill(); return; }
+  sound.start(); sound.music.startTitle(); syncSoundPill();
+}
+const audioBlocked = () => sound.music.blocked || (sound.ctx && sound.ctx.state === 'suspended');
+function unlockSound() { if (!titleOpen || !wantSound()) return; try { sound.ctx?.resume(); } catch { /* not yet */ } sound.music.unlock(); setTimeout(syncSoundPill, 300); }
+addEventListener('pointerdown', unlockSound, true); addEventListener('keydown', unlockSound, true);
+function syncSoundPill() {
+  const b = $('#tSound'); if (!b) return;
+  const on = wantSound(), wait = on && audioBlocked();
+  b.setAttribute('aria-pressed', String(on));
+  b.querySelector('span').textContent = !on ? 'Sound off' : wait ? 'Tap for sound' : 'Sound on';
+  b.classList.toggle('wait', wait);
+}
+setInterval(() => { if (titleOpen) syncSoundPill(); }, 1500);
+
+// Starting over. Progress lives in one save slot (story and classic share it); settings are kept apart.
+const SETTING_KEYS = ['kurrajong-settings', 'kurrajong-cinematic', SKEY, QKEY];
+function resetProgress() {
+  const sum = savedSummary();
+  sheet(resetHtml(sum), {
+    onClick(e, close, el) {
+      if (e.target.closest('[data-close]')) { close(); return; }
+      if (!e.target.closest('[data-reset]')) return;
+      const all = el.querySelector('#resetAll')?.checked;
+      clearTimeout(saveTimer); store.del(KEY); close(); sound.click?.(false);
+      if (all) { SETTING_KEYS.forEach(k => store.del(k)); location.reload(); return; }
+      if (titleOpen) { refreshTitleMenu(); $('#storyBtn').focus({ preventScroll: true }); } else showTitle();
+      ui.toast('Progress reset. The farm is waiting for you.');
+    },
+  });
+}
+// Starting a new farm over a saved one: say so first, because the new farm takes the save slot.
+function confirmReplace(go) {
+  const sum = savedSummary(); if (!sum) { go(); return; }
+  sheet(replaceHtml(sum), { onClick(e, close) { if (e.target.closest('[data-close]')) close(); else if (e.target.closest('[data-go]')) { close(); go(); } } });
 }
 function start(g, fresh) {
   if (wantSound()) sound.start();
   if (g.S.saga) { upgradeSaga(g.S); castStory(); } else castClassic();
   ensureStory(g.S);
+  sound.music.stopTitle();
   game = g; titleOpen = false; world.orbit = false; world.setTime(16.2);
+  liveTitle(); syncSoundPill();
   $('#title').classList.add('hidden'); setGameUI(true);
   ui.setGame(game); applySeason(game, true);
   world.focusAnim = null; world.controls.target.set(0, 0, 10);
@@ -216,8 +286,10 @@ function continueFarm() {
     start(new Game(S), false);
   } catch (err) { console.warn('Save could not be loaded', err); store.del(KEY); $('#contBtn').classList.add('hidden'); ui.toast('That save could not be read, so it was cleared.', true); }
 }
-$('#newBtn').onclick = newEnterprise;
-$('#storyBtn').onclick = () => start(newStory('Kurrajong Downs'), true);
+$('#newBtn').onclick = () => confirmReplace(newEnterprise);
+$('#storyBtn').onclick = () => confirmReplace(() => start(newStory('Kurrajong Downs'), true));
+$('#resetBtn').onclick = resetProgress;
+$('#tSound').onclick = () => { const on = !wantSound(); store.set(SKEY, on ? 'on' : 'off'); if (on) { titleSound(); unlockSound(); } else sound.stop(); syncSoundPill(); };
 $('#contBtn').onclick = continueFarm;
 $('#almBtn').onclick = openAlmanac;
 $('#setBtn').onclick = () => openSettings(() => { $('#qLabel').textContent = `Graphics: ${world.low ? 'low' : 'high'}`; });
