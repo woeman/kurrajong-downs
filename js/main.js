@@ -20,6 +20,9 @@ import { radioLine, kitchenNote, showNote, hideNote } from './moments.js';
 import { scarLook } from './gfx/firescar.js';
 import { installTouch } from './touch.js';
 import * as Saves from './saves.js';
+import { installKeys } from './a11y.js';
+import { installCaptions } from './captions.js';
+import { openHowTo } from './howto.js';
 installStory(UI);
 
 const $ = s => document.querySelector(s);
@@ -43,8 +46,11 @@ loadStep(0.45, 'Building the farm');
 let world;
 try { world = new World($('#scene'), { low }); }
 catch (e) { $('#loading').innerHTML = '<b>Kurrajong Downs</b><span>This device could not start 3D graphics (WebGL). Try another browser.</span>'; throw e; }
-world.reduced = settings.reduced();
-settings.on(k => { if (k === 'motion') { world.reduced = settings.reduced(); if (titleOpen) liveTitle(); } });
+// Reduce motion: the world reads world.reduced for flights, pans, walks and lightning; the camera stops gliding
+// on after a drag, too. Colours: the paddock labels and records redraw in the colour-blind palette.
+const motion = () => { world.reduced = settings.reduced(); world.controls.enableDamping = !world.reduced; };
+motion();
+settings.on(k => { if (k === 'motion') { motion(); if (titleOpen) liveTitle(); } if (k === 'colours' && !titleOpen) { ui.updateLabelText(); ui.tab && ui.render(); } });
 const setOffset = () => { world.panelOffset = innerWidth > 820 && innerHeight > 500 ? 0.16 : innerHeight <= 500 && innerWidth > innerHeight ? 0.24 : 0; }; setOffset(); addEventListener('resize', setOffset);
 Art.applyTextures();
 
@@ -93,7 +99,7 @@ function openSettings(after) {
       if (k === 'close') { close(); after && after(); return; }
       if (k === 'quality') { if ((v === 'low') !== world.low) { save(); store.set(QKEY, v); location.reload(); } return; }
       if (k === 'sound') { store.set(SKEY, v); if (v === 'on' && titleOpen) titleSound(); else if (v === 'on' && !sound.on) sound.start(); if (v === 'off' && sound.on) sound.stop(); syncSoundPill(); }
-      else settings.set(k, k === 'scale' ? +v : k === 'contrast' ? v === 'true' : v);
+      else settings.set(k, k === 'scale' ? +v : k === 'contrast' || k === 'captions' ? v === 'true' : v);
       b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
       sound.click(false);
     },
@@ -113,7 +119,7 @@ const hooks = {
   changed: saveSoon,
   menu(v) {
     if (v === 'resume') ui.hideModal();
-    else if (v === 'help') ui.help(() => {});
+    else if (v === 'help') { ui.hideModal(); ui.help(); }
     else if (v === 'tutorial') { ui.hideModal(); if (game.S.tut && game.S.tut.on) coach.skip(); else coach.start(); }
     else if (v === 'end') ui.ending(game.appraisal(), () => {});
     else if (v === 'sound') { const on = sound.toggle(); store.set(SKEY, on ? 'on' : 'off'); ui.hideModal(); ui.toast(on ? 'Sound on' : 'Sound off'); }
@@ -131,11 +137,13 @@ ui.sound = sound;
 const coach = new Coach(ui, world); ui.coach = coach;
 const guide = new Guide(ui, coach); ui.guide = guide;
 const observer = new Observer(world, {
-  canEnter: () => !titleOpen && !ui.busy && $('#modal').classList.contains('hidden') && !ui.encOpenNow(),
+  canEnter: () => !titleOpen && !ui.busy && $('#modal').classList.contains('hidden') && !ui.encOpenNow() && !document.querySelector('.t-sheet'),
   onEnter: () => { ui.closeDrawer(); hideNote(); coach.hide?.(); sound.setFocus(true); },
   onExit: () => { sound.setFocus(false); coach.sync(true); },
 });
 ui.observer = observer;
+installCaptions(sound);
+installKeys({ world, ui, isTitle: () => titleOpen, howTo: () => ui.help(), menu: () => ui.menu() });
 world.onPick = id => { if (!titleOpen && !ui.busy && !observer.on && id) ui.selectPaddock(id); };
 world.onFrame = () => { ui.placeLabels(); sound.setTod(world.tod); sound.setListener?.(world.camera.position.y - (world.controls.target.y || 0), !!world.walkState); };
 world.onFlash = d => sound.lightning?.(d);
@@ -359,6 +367,7 @@ $('#resetBtn').onclick = () => resetProgress();
 $('#tSound').onclick = () => { const on = !wantSound(); store.set(SKEY, on ? 'on' : 'off'); if (on) { titleSound(); unlockSound(); } else sound.stop(); syncSoundPill(); };
 $('#contBtn').onclick = continueFarm;
 $('#almBtn').onclick = openAlmanac;
+$('#howBtn').onclick = () => openHowTo(sheet, { story: true, at: 0 });
 $('#setBtn').onclick = () => openSettings(() => { $('#qLabel').textContent = `Graphics: ${world.low ? 'low' : 'high'}`; });
 ui.openSettings = openSettings;
 
