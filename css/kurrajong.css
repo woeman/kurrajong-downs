@@ -553,6 +553,9 @@ table.fin tr.gt td { font: 600 1rem var(--f-serif); border-bottom: 3px double va
 #loading i { width: 140px; height: 1px; background: rgba(229, 215, 186, 0.15); position: relative; overflow: hidden; }
 #loading i::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; background: var(--c-wheat); animation: load 1.6s ease-in-out infinite; }
 @keyframes load { from { left: -40%; } to { left: 100%; } }
+#loading.steps i::after { left: 0; width: calc(var(--p, 0) * 100%); animation: none; transition: width 0.45s ease-out; }
+#loading.done { opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
+@media (prefers-reduced-motion: reduce) { #loading.steps i::after, #loading.done { transition: none; } }
 
 /* ==========================================================================
    OBSERVATION MODE

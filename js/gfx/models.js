@@ -133,6 +133,9 @@ export const ModelMethods = {
   loadModels() {
     this.modelsLoaded = {};
     if (!enabled()) return Promise.resolve(this.modelsLoaded);
+    // On the hosted web version the models are separate downloads: let the title painting and the first frame
+    // have the connection, and fetch the models once the loading screen has gone (main.js sends kd:loaded).
+    if (BUILD.web && !this.modelGate) { this.modelGate = true; return new Promise(r => { const go = () => { clearTimeout(t); r(); }, t = setTimeout(go, 10000); addEventListener('kd:loaded', go, { once: true }); }).then(() => this.loadModels()); }
     const targets = {
       redgum: () => (this.redgumMeshes || []),
       saltbush: () => (this.saltbushMeshes || []),

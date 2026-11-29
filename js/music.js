@@ -68,7 +68,7 @@ export class Music {
     const urls = await Art.streamUrls(`music:${id}`);
     if (!urls.length || !(this.on || this.titleMode) || this.vol <= 0.001) { this.rest(); return; }
     if (this.el) this.kill();
-    const el = new Audio(); el.preload = 'auto'; el.volume = 0;
+    const el = new Audio(); el.preload = 'metadata'; el.volume = 0; // streams as it plays; nothing downloads ahead while the browser holds back autoplay
     let i = 0; const tryNext = () => { if (i >= urls.length) { if (this.el === el) { this.kill(); this.rest(); } return; } el.src = urls[i++]; el.play().then(() => { if (this.el === el) this.blocked = false; }).catch(e => { if (e && e.name === 'NotAllowedError' && this.el === el) this.blocked = true; }); };
     el.onerror = tryNext; el.onended = () => { if (this.el === el) { this.kill(); this.rest(); } };
     this.el = el; this.id = id; this.level = 0; this.route(el); tryNext(); this.fadeTo(1, id === 'first-rain' ? 1.5 : 6);

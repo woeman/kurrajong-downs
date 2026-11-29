@@ -6,7 +6,8 @@ Kurrajong Downs is a browser game about running a sheep and cropping farm in the
 
 ## Play it
 
-- **Online:** https://woeman.github.io/kurrajong-downs/ (rebuilt automatically from `main` by `.github/workflows/pages.yml`)
+- **Online:** https://woeman.github.io/kurrajong-downs/ (rebuilt automatically from `main` by `.github/workflows/pages.yml`). This is the fast-loading web version: a small page that opens in a few seconds, with pictures sized for the screen and music and models fetched only when needed.
+- **Single file, online:** https://woeman.github.io/kurrajong-downs/Kurrajong-Downs.html (the whole game in one ~30 MB page; save it to play offline)
 - **Also online:** https://claude.ai/artifact/Dxbjzu3zmASRqgnc26morW (a copy, updated by hand)
 - **From this repository, no install:** download [`dist/Kurrajong Downs.html`](dist/Kurrajong%20Downs.html) and double-click it. It is the whole game in one file and opens in any modern browser (Chrome, Edge, Firefox or Safari). It needs an internet connection the first time for fonts.
 
@@ -28,6 +29,7 @@ Then open http://localhost:8000. There is no build step; Three.js is loaded from
 ```sh
 npm install          # only needed for the build
 npm test             # plays five seeded games and checks the books match the baseline
+npm run build:web    # the fast-loading web version in _site/ (what GitHub Pages serves)
 npm run scan         # lists artwork in assets/ and warns about misnamed files
 npm run build        # rebuilds dist/Kurrajong Downs.html with everything in assets/ embedded
 npm run spec         # regenerates ART_ASSET_SPEC.md from the artwork manifest
