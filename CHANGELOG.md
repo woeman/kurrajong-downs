@@ -1,5 +1,10 @@
 # Changelog
 
+## Gran's tired and stern portraits (29 November 2026)
+
+- `characters/expressions/marg-tired.webp` and `marg-stern.webp` from Will's ChatGPT batch, in the slots the harder scenes already ask for (succession papers, the Sydney job, the folder at the second summer, signing the listing, packing the house, the year-end card).
+- `js/faces.js` regenerated with `tools/face-landmarks.py`, so both new looks blink and talk, and so do the eight portraits added since the last run (Craig, Diane, Fiona, Leanne, Mel, Priya, Ray, Sunil).
+
 ## Proper endings for the story (29 November 2026)
 
 - **A closing scene before the last year-end card** (`C.ending` in `js/story-script.js`), four pages long:
