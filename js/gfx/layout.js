@@ -72,6 +72,18 @@ export const inAnyPad = (x, z, margin = 0) => Object.values(PAD_GEO).some(c => i
 // The story's two shared tracks: the fire trail along the northern boundary and the track west over the creek crossing.
 export const FIRE_TRAIL = [[-232, -194], [-170, -196], [-120, -203], [-55, -201], [0, -199], [40, -203], [110, -206], [190, -200], [250, -196]];
 export const CROSSING_TRACK = [[-30, 20], [-44, 73], [-100, 79], [-160, 78], [-184, 76], [-197, 76], [-214, 78], [-260, 86], [-330, 100]];
+// The January fire's scar along the northern boundary, 0 (untouched) to 1 (burnt to the ground). It ran in on a
+// northerly, so it reaches far north of the fire trail (past the Pappas shed) and only a little way south of it,
+// with ragged edges and a few unburnt islands. The terrain shader (gfx/ground.js) draws the same shape.
+export function trailZ(x) { const T = FIRE_TRAIL; if (x <= T[0][0]) return T[0][1]; for (let i = 0; i < T.length - 1; i++) if (x <= T[i + 1][0]) return lerp(T[i][1], T[i + 1][1], (x - T[i][0]) / (T[i + 1][0] - T[i][0])); return T[T.length - 1][1]; }
+export function scarAt(x, z) {
+  const dz = z - trailZ(x);
+  const north = 215 + 30 * Math.sin(x * 0.021 + 1.3) + 16 * Math.sin(x * 0.057 + 0.4), south = 24 + 8 * Math.sin(x * 0.043 + 2.1);
+  const band = smooth(-north, -north + 50, dz) * (1 - smooth(south - 12, south, dz));
+  const ends = smooth(-340, -262, x) * (1 - smooth(268, 345, x));
+  const islands = 1 - 0.85 * smooth(0.62, 0.86, Math.sin(x * 0.031 + 0.7) * Math.sin(z * 0.037 - 1.1) * 0.5 + 0.5);
+  return band * ends * islands;
+}
 export function nearRoad(x, z, w = 6) { if (distPoly(x, z, ROAD) < w) return true; return TRACKS.some(t => distPoly(x, z, t) < w * 0.6) || distPoly(x, z, FIRE_TRAIL) < w * 0.75 || distPoly(x, z, CROSSING_TRACK) < w * 0.6; }
 export function inYard(x, z, k = 1) { return Math.hypot((x - YARD[0]) / YARD[2], (z - YARD[1]) / YARD[3]) < k; }
 // Footprints of buildings and yard clutter (x, z, radius), kept clear of grass, rocks and trees.

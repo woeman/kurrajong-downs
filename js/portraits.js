@@ -133,9 +133,9 @@ function mix(a, b, t) {
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
-// Every person without a commissioned portrait gets a stand-in. Those with one (art batches 01 and 02)
+// Every person without a commissioned portrait gets a stand-in. Those with one (every portrait from the brief has now arrived)
 // are left out, to avoid a flash of the stand-in before the real painting loads.
-const HAS_ART = new Set(['marg', 'gus', 'tom', 'hannah', 'kyle', 'rhonda', 'col', 'shaz']);
+const HAS_ART = new Set(['marg', 'gus', 'tom', 'hannah', 'kyle', 'rhonda', 'col', 'shaz', 'diane', 'sunil', 'leanne', 'fiona', 'craig', 'ray', 'priya', 'mel']);
 export const STAND_INS = Object.keys(P).filter(id => !HAS_ART.has(id));
 export function standInSvg(id) { return P[id] ? build(id, P[id]) : ''; }
 for (const id of STAND_INS) {

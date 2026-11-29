@@ -19,6 +19,7 @@ import { WalkMethods } from './gfx/walk.js';
 import { ModelMethods } from './gfx/models.js';
 import { MomentMethods } from './gfx/moments.js';
 import { WildlifeMethods } from './gfx/wildlife.js';
+import { FireScarMethods } from './gfx/firescar.js';
 import { PAD_GEO, CREEK, ROAD, outbackAt, creekWater, heightAt, lerp, smooth, distPoly, bilin, inAnyPad, nearRoad, inYard, inBuilding } from './gfx/layout.js';
 export { PAD_GEO, heightAt };
 // A stable 0..1 hash of a position, for thinning scenery without touching any random stream.
@@ -120,7 +121,7 @@ export class World {
     step('lights', () => this.buildLights()); step('sky', () => this.buildSky()); step('terrain', () => this.buildTerrain()); step('water', () => this.buildWater()); step('roads', () => this.buildRoads());
     step('neighbours', () => this.buildNeighbours()); step('paddocks', () => this.buildPaddocks()); step('trees', () => this.buildTrees()); step('yard', () => this.buildYard()); step('fences', () => this.buildFences());
     step('animals', () => { this.buildSheep(); this.buildRoos(); this.buildVehicles(); this.buildWeather(); this.buildBirds(); }); step('cosmetics', () => this.buildCosmetics()); step('moments', () => { this.buildDogs(); this.buildPassers(); });
-    step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); }); step('outback', () => this.buildOutback()); step('scenery', () => this.buildScenery()); step('sites', () => this.buildSites()); step('atmos', () => { this.buildAtmos(); this.buildWeatherMoods(); });
+    step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); }); step('outback', () => this.buildOutback()); step('scenery', () => this.buildScenery()); step('sites', () => this.buildSites()); step('scar', () => this.buildFireScar()); step('atmos', () => { this.buildAtmos(); this.buildWeatherMoods(); });
     // Sculpted models replace their procedural stand-ins as they load; the world is complete without them.
     this.modelsReady = this.loadModels();
     this.setTime(this.tod);
@@ -425,7 +426,7 @@ export class World {
     for (let i = 0; i < this.boundary.length - 1; i++) { const a = this.boundary[i], b = this.boundary[i + 1]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 8) edge(a, b, 6); }
     const pm = this.M.post, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
     const pg = new THREE.BoxGeometry(0.14, 1.55, 0.12); pg.translate(0, 0.72, 0);
-    const im = new THREE.InstancedMesh(pg, pm, posts.length);
+    const im = new THREE.InstancedMesh(pg, pm, posts.length); im.userData.scar = 'post';
     // Post tops are kept for the birds that sit on them (gfx/wildlife.js).
     this.postTops = [];
     posts.forEach(([x, z], i) => { e.set((r() - 0.5) * 0.08, r() * 3, (r() - 0.5) * 0.08); q.setFromEuler(e); m4.compose(v.set(x, heightAt(x, z) - 0.05, z), q, s.set(0.85 + r() * 0.35, 0.9 + r() * 0.2, 0.85 + r() * 0.35)); im.setMatrixAt(i, m4); this.postTops.push([x, heightAt(x, z) - 0.05 + 1.495 * s.y, z]); });
@@ -433,7 +434,7 @@ export class World {
     // Strainer: a thick post with a diagonal stay.
     const sg = mergeGeos([tintGeo((() => { const g = new THREE.CylinderGeometry(0.17, 0.2, 1.9, 7); g.translate(0, 0.85, 0); return g; })(), '#ffffff'), tintGeo((() => { const g = new THREE.CylinderGeometry(0.08, 0.09, 2.3, 5); g.translate(0, 1.15, 0); g.rotateX(0.95); g.translate(0, 0.05, 0); return g; })(), '#ffffff')]);
     sg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(sg.attributes.position.count * 2).map((_, i) => (i % 2 ? sg.attributes.position.getY(i >> 1) / 2 : (i >> 1) % 7 / 7)), 2));
-    const sm = new THREE.InstancedMesh(sg, pm, strain.length);
+    const sm = new THREE.InstancedMesh(sg, pm, strain.length); sm.userData.scar = 'post';
     strain.forEach(([x, z, a], i) => { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); m4.compose(v.set(x, heightAt(x, z) - 0.05, z), q, s.set(1, 1, 1)); sm.setMatrixAt(i, m4); });
     sm.castShadow = true; sm.receiveShadow = true; this.scene.add(sm);
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
@@ -739,4 +740,4 @@ export class World {
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
   }
 }
-Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, WeatherMethods, SceneryMethods, OutbackMethods, SiteMethods, WalkMethods, ModelMethods, MomentMethods, WildlifeMethods);
+Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, WeatherMethods, SceneryMethods, OutbackMethods, SiteMethods, WalkMethods, ModelMethods, MomentMethods, WildlifeMethods, FireScarMethods);

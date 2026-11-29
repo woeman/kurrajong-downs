@@ -4,7 +4,7 @@ This is the list of artwork and sound the game is ready to receive. Every item b
 
 This file is generated from the manifest in `js/assets.js` by `node tools/gen-art-spec.mjs`. Edit the manifest, not this file.
 
-159 items: 26 essential, 59 strong, 74 nice to have.
+207 items: 26 essential, 59 strong, 122 nice to have.
 
 ## How to deliver
 
@@ -434,12 +434,60 @@ Every file the game will look for, one line each, for checking off a delivery. T
 | 148 | `events/tariff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Barley stockpile under tarps at a receival site. |
 | 149 | `events/trader.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Grain trader at a laptop in a ute cab, silo bags behind. |
 | 150 | `events/writeoff.webp` | 2400 × 1350 | 16:9 | P3 nice to have | Accountant's office: tax return, depreciation schedule, budget papers. |
-| 151 | `seasons/autumn-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Autumn after big rain: puddles in the track, full dam, heavy cloud. |
-| 152 | `seasons/spring-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Spring after big rain: puddles in the track, full dam, heavy cloud. |
-| 153 | `seasons/summer-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Summer after big rain: puddles in the track, full dam, heavy cloud. |
-| 154 | `seasons/winter-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Winter after big rain: puddles in the track, full dam, heavy cloud. |
-| 155 | `textures/ledger.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Ledger paper with ruled columns, tileable. Low contrast so text stays readable. |
-| 156 | `textures/manila.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Manila folder card, tileable. Low contrast so text stays readable. |
-| 157 | `textures/newsprint.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Newsprint, tileable. Low contrast so text stays readable. |
-| 158 | `textures/paper.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Aged parchment, tileable. Low contrast so text stays readable. |
-| 159 | `textures/survey.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Survey map paper with faint grid, tileable. Low contrast so text stays readable. |
+| 151 | `characters/layers/col-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Col Fraser, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 152 | `characters/layers/col-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Col Fraser, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 153 | `characters/layers/col-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Col Fraser, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 154 | `characters/layers/craig-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Craig, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 155 | `characters/layers/craig-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Craig, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 156 | `characters/layers/craig-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Craig, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 157 | `characters/layers/diane-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 158 | `characters/layers/diane-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 159 | `characters/layers/diane-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Diane Kowalski, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 160 | `characters/layers/fiona-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Fiona, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 161 | `characters/layers/fiona-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Fiona, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 162 | `characters/layers/fiona-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Fiona, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 163 | `characters/layers/gus-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 164 | `characters/layers/gus-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 165 | `characters/layers/gus-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Gus Pappas, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 166 | `characters/layers/hannah-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Hannah Delaney, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 167 | `characters/layers/hannah-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Hannah Delaney, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 168 | `characters/layers/hannah-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Hannah Delaney, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 169 | `characters/layers/kyle-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Kyle Hall, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 170 | `characters/layers/kyle-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Kyle Hall, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 171 | `characters/layers/kyle-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Kyle Hall, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 172 | `characters/layers/leanne-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 173 | `characters/layers/leanne-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 174 | `characters/layers/leanne-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Leanne Ho, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 175 | `characters/layers/marg-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 176 | `characters/layers/marg-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 177 | `characters/layers/marg-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Marg Kelly, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 178 | `characters/layers/mel-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 179 | `characters/layers/mel-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 180 | `characters/layers/mel-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Mel, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 181 | `characters/layers/priya-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Priya, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 182 | `characters/layers/priya-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Priya, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 183 | `characters/layers/priya-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Priya, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 184 | `characters/layers/ray-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 185 | `characters/layers/ray-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 186 | `characters/layers/ray-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Ray, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 187 | `characters/layers/rhonda-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Rhonda Hall, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 188 | `characters/layers/rhonda-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Rhonda Hall, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 189 | `characters/layers/rhonda-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Rhonda Hall, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 190 | `characters/layers/shaz-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Shaz Doherty, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 191 | `characters/layers/shaz-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Shaz Doherty, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 192 | `characters/layers/shaz-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Shaz Doherty, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 193 | `characters/layers/sunil-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 194 | `characters/layers/sunil-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 195 | `characters/layers/sunil-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Sunil, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 196 | `characters/layers/tom-blink.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, the base portrait pixel-for-pixel except eyes closed, as in a natural blink. |
+| 197 | `characters/layers/tom-mouth-half.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, the base portrait pixel-for-pixel except lips slightly parted, mid-word. |
+| 198 | `characters/layers/tom-mouth-open.webp` | 1200 × 1600 | 3:4 | P3 nice to have | Tom, the base portrait pixel-for-pixel except mouth open on an open vowel, not a shout. |
+| 199 | `seasons/autumn-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Autumn after big rain: puddles in the track, full dam, heavy cloud. |
+| 200 | `seasons/spring-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Spring after big rain: puddles in the track, full dam, heavy cloud. |
+| 201 | `seasons/summer-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Summer after big rain: puddles in the track, full dam, heavy cloud. |
+| 202 | `seasons/winter-wet.webp` | 2400 × 900 | 8:3 | P3 nice to have | Winter after big rain: puddles in the track, full dam, heavy cloud. |
+| 203 | `textures/ledger.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Ledger paper with ruled columns, tileable. Low contrast so text stays readable. |
+| 204 | `textures/manila.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Manila folder card, tileable. Low contrast so text stays readable. |
+| 205 | `textures/newsprint.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Newsprint, tileable. Low contrast so text stays readable. |
+| 206 | `textures/paper.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Aged parchment, tileable. Low contrast so text stays readable. |
+| 207 | `textures/survey.webp` | 1024 × 1024 | 1:1 | P3 nice to have | Survey map paper with faint grid, tileable. Low contrast so text stays readable. |

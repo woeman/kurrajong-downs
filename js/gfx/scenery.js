@@ -131,7 +131,7 @@ export const SceneryMethods = {
     }
     const tg = [tussockGeo(21, 9, 1.1, 0.5), tussockGeo(22, 7, 1.4, 0.4)];
     tg.forEach((g, gi) => {
-      const b = tus.filter((_, i) => i % 2 === gi), im = new THREE.InstancedMesh(g, grassMat, b.length);
+      const b = tus.filter((_, i) => i % 2 === gi), im = new THREE.InstancedMesh(g, grassMat, b.length); im.userData.scar = 'grass';
       b.forEach(([x, z, s], i) => { q.setFromAxisAngle(up, hash(x, z, 0, 9) * 6.28); m4.compose(v.set(x, heightAt(x, z) - 0.05, z), q, sc.set(s, s * (0.8 + hash(z, x, 1, 4) * 0.5), s)); im.setMatrixAt(i, m4); });
       im.receiveShadow = true; im.computeBoundingSphere(); this.scene.add(im);
     });
@@ -157,7 +157,7 @@ export const SceneryMethods = {
     lg.computeVertexNormals(); const logGeo = tintGeo(lg, '#a39a8d');
     const logIm = new THREE.InstancedMesh(logGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 }), logs.length);
     logs.forEach(([x, z, s], i) => { q.setFromEuler(new THREE.Euler(Math.PI / 2 - 0.04, r() * 6.28, 0, 'YXZ')); m4.compose(v.set(x, heightAt(x, z) + 0.25 * s, z), q, sc.setScalar(s)); logIm.setMatrixAt(i, m4); });
-    logIm.castShadow = !low; logIm.receiveShadow = true; logIm.computeBoundingSphere(); this.scene.add(logIm);
+    logIm.userData.scar = 'log'; logIm.castShadow = !low; logIm.receiveShadow = true; logIm.computeBoundingSphere(); this.scene.add(logIm);
     Object.assign(this.sceneryCounts, { tussocks: tus.length, shrubs: shrubs.length, logs: logs.length });
 
     // ---------- Ranges on the horizon ----------

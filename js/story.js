@@ -9,12 +9,13 @@
 import { Game } from './sim.js';
 import { EVENTS } from './events.js';
 import { PADDOCKS } from './data.js';
+import * as Art from './assets.js';
 import { CAST, portraitHtml, standing, adjust, record, standingText, standingPips, esc } from './narrative.js';
 import { full, paras, trust, F, remember, sites } from './story-util.js';
-import { PEOPLE, GRAN, DISTRICT_PEOPLE, EVENT_TEXT, PAD_NAMES, C, CHAT, PLACES, WALKS, BEATS, districtMonth, fireOdds, fireText, yearEndRows, granLine } from './story-script.js';
+import { PEOPLE, GRAN, DISTRICT_PEOPLE, EVENT_TEXT, PAD_NAMES, C, CHAT, CHAT_EXPR, PLACES, WALKS, BEATS, districtMonth, fireOdds, fireText, yearEndRows, granLine, yearEndLook } from './story-script.js';
 export { FIRE_TRAIL, CROSSING_TRACK } from './gfx/sites.js';
 
-const SAGA_V = 3;
+const SAGA_V = 4;
 const money = n => '$' + Math.round(n).toLocaleString('en-AU');
 
 // ---------- Cast and text: story mode on and off ----------
@@ -49,7 +50,7 @@ export function newStory(name) {
   S.saga = {
     v: SAGA_V, beat: 'home', done: {}, flags: {}, mem: Object.fromEntries(['marg', ...DISTRICT_PEOPLE, 'diane', 'mel'].map(id => [id, []])),
     trail: 'blocked', crossing: 'undercut', pub: 0.5, pubOpen: true, brigade: 0.4, store: 'shut', bank: null, hannah: null, hazard: null,
-    promise: null, chats: {}, spent: { district: 0 },
+    promise: null, chats: {}, spent: { district: 0 }, lastFire: -2,
   };
   // The fire came through in January: burnt country for a while yet, and the clean-up already paid for.
   S.mods.burnt = 5;
@@ -57,13 +58,16 @@ export function newStory(name) {
   record(S, { kind: 'setback', h: 'Home after the fire', b: 'The January fire burnt the hill paddocks and the boundary fences. Gran asked you to come home.' });
   return g;
 }
-// A story save from before the second year was written: keep what happened, and don't replay every new scene
-// from the months already past at once.
+// A story save from an earlier version: keep what happened, and don't replay every new scene from the months
+// already past at once.
 export function upgradeSaga(S) {
   const s = S && S.saga; if (!s || s.v >= SAGA_V) return;
   if (s.done.firetest) { s.done.fire1 = 1; s.done.year1 = 1; }
   for (const b of BEATS) if (b.t < S.t) s.done[b.id] = 1;
   if (s.store === undefined) s.store = 'shut';
+  // Version 4: the fire scar's age, and selling at next summer now leads into a last year instead of ending.
+  if (s.lastFire === undefined) s.lastFire = (S.mods.burnt || 0) > 5 ? S.mods.burnt - 4 : -2;
+  if (s.ending === 'sold' && s.complete && S.t < 21 && !s.done.finale) s.complete = 0;
   s.v = SAGA_V;
 }
 
@@ -75,7 +79,6 @@ export function runStory(g, ui, done) {
   const s = g.S.saga;
   if (g.S.t > 0 && s.lastMonth !== g.S.t) { s.lastMonth = g.S.t; districtMonth(g); ui.w.setSites?.(sites(s)); }
   const next = () => {
-    // Selling at the end of the first year ends the story there.
     const b = !s.complete && BEATS.find(b => !s.done[b.id] && g.S.t >= b.t);
     if (!b) { ui.hooks.changed(); ui.refresh(); return done(); }
     s.done[b.id] = 1;
@@ -94,7 +97,7 @@ export function installStory(UI) {
   const P = UI.prototype;
 
   P.playBeat = function (b, done) {
-    const runs = [].concat(b.run), step = () => {
+    const runs = [].concat(val(b.run, this.g)), step = () => {
       const r = runs.shift(); if (!r) return done();
       if (r.startsWith('fire:')) return this.fireTest(+r.slice(5), step);
       if (r.startsWith('yearEnd:')) return this.yearEnd(+r.slice(8), step);
@@ -112,15 +115,22 @@ export function installStory(UI) {
   // A conversation. `leave(to)` returning true closes it early and hands on (used by optional scenes).
   P.converse = function (id, done, node = 'start', leave) {
     const g = this.g, conv = C[id]; if (!conv) return done();
+    let face = val(conv.expr, g) || 'neutral', scene = val(conv.nodes[node].env, g) || val(conv.env, g) || CAST[conv.cast]?.env || 'verandah';
     const show = (key, first) => {
       const n = conv.nodes[key], lines = val(n.lines, g) || [];
+      // A node can change the speaker's face (Gran tired, Gran stern): swap the portrait, falling back to the
+      // nearest picture there is (see chainCharacter in assets.js).
+      const want = val(n.expr, g);
+      if (want && want !== face) { face = want; if (!first) this.setFace(conv.cast, face); }
+      // A node can also move the scene (the endings do): swap the painting behind it.
+      const place = val(n.env, g); if (place && !first && place !== scene) { scene = place; this.setScene(place); }
       (n.pay || []).forEach(([d, x, a]) => g.pay(d, x, a)); n.act && n.act(g);
       const chs = n.end ? [] : (n.choices || []).filter(c => !c.if || c.if(g)).map(c => ({ ...c, label: val(c.label, g), sub: val(c.sub, g) }));
       const body = lines.filter(([, t]) => t).map(([who, t]) => who ? `<p class="line"><b>${esc(CAST[who]?.name.split(' ')[0] || '')}</b> ${esc(t)}</p>` : `<p class="narr">${esc(t)}</p>`).join('');
       const v = conv.cast !== 'marg' ? standing(g.S, conv.cast) : 0, opener = !first || conv.open === false ? '' : typeof conv.open === 'string' ? conv.open : CAST[conv.cast]?.open ? CAST[conv.cast].open[v >= 2 ? 0 : v <= -2 ? 2 : 1] : '';
-      const dossier = `<div class="scene"><span>${esc(conv.place)}</span><span>${g.label()}</span></div><h1 id="encTitle">${esc(conv.title)}</h1>${opener ? `<p class="opener">${esc(opener)}</p>` : ''}<div class="body talk">${body}</div>${chs.length ? this.choicesHtml(chs) : `<div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div>`}`;
+      const dossier = `<div class="scene"><span>${esc(val(n.place, g) || val(conv.place, g))}</span><span>${g.label()}</span></div><h1 id="encTitle">${esc(val(n.title, g) || val(conv.title, g))}</h1>${opener ? `<p class="opener">${esc(opener)}</p>` : ''}<div class="body talk">${body}</div>${chs.length ? this.choicesHtml(chs) : `<div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div>`}`;
       if (first) {
-        const html = `<div class="backdrop"><div class="art" data-art-keys="env:${conv.env || CAST[conv.cast]?.env || 'verandah'}"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol(conv.cast, conv.expr)}<div class="dossier paper">${dossier}</div></div>`;
+        const html = `<div class="backdrop"><div class="art" data-art-keys="env:${scene}"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol(conv.cast, face)}<div class="dossier paper">${dossier}</div></div>`;
         this.encOpen(html, { cls: 'minor story' });
       } else this.encSwap(dossier);
       this.refresh();
@@ -142,6 +152,18 @@ export function installStory(UI) {
       };
     };
     show(node, true);
+  };
+
+  P.setScene = function (env) {
+    const el = document.querySelector('#encounter .backdrop .art'); if (!el) return;
+    el.dataset.artKeys = 'env:' + env; Art.fill(el, ['env:' + env]);
+  };
+  // Swap the big portrait in an open conversation to another expression of the same person.
+  P.setFace = function (id, expr) {
+    const el = document.querySelector('#encounter .who-col .portrait'); if (!el) return;
+    const keys = Art.chainCharacter(id, expr).filter(Boolean); el.dataset.artKeys = keys.join('|');
+    if (el.dataset.art === keys[0]) return;
+    Art.fill(el, keys, { alt: el.dataset.alt || '' });
   };
 
   P.walkScene = function (id, done) {
@@ -179,7 +201,7 @@ export function installStory(UI) {
     } else {
       const k = s.trail === 'patched' ? 0.6 : s.trail === 'repaired' ? 0.4 : 1, amt = (70000 + g.rand() * 90000) * k;
       g.addLoss('property', 'fire', 'Fire through the northern boundary', 'The fire crossed the trail and ran through Top Hill and Windmill paddocks before the brigade held it at the yards. Fences, the hay stack and a run of troughs are gone.', amt, { cat: 0.04 });
-      S.mods.burnt = Math.max(S.mods.burnt || 0, S.t + 4);
+      S.mods.burnt = Math.max(S.mods.burnt || 0, S.t + 4); s.lastFire = S.t;
       remember(S, 'col', 'The fire crossed the trail in December.');
       record(S, { kind: 'setback', h: 'The fire crossed the trail', b: 'December. The hill paddocks burnt again.' });
     }
@@ -190,10 +212,14 @@ export function installStory(UI) {
 
   // The verandah at the end of each year: Gran's view, and where everyone stands.
   P.yearEnd = function (year, done) {
-    const g = this.g, S = g.S, s = S.saga, rows = yearEndRows(g, year), sold = s.ending === 'sold', last = year === 2 || sold;
-    const html = `<div class="backdrop"><div class="art" data-art-keys="env:verandah"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol('marg', sold ? 'thoughtful' : 'smiling')}<div class="dossier paper"><div class="scene"><span>The verandah</span><span>${g.label()}</span></div><h1 id="encTitle">${year === 2 ? 'Two years home' : 'The end of the first year'}</h1><p class="line"><b>Marg</b> ${esc(granLine(g, year))}</p><div class="facts rows">${rows.map(([l, v]) => `<div><span class="l">${esc(l)}</span><span class="v" style="font-weight:400">${esc(v)}</span></div>`).join('')}</div><p class="cap">${sold ? 'The story ends here. Kurrajong Downs goes on the market in March. Until it settles the farm is yours to run, and everything you did stays in the District record.' : last ? 'The story ends here. The farm and the district carry on, and everything you did stays in the District record.' : 'The story carries on in March. People will remember this year.'}</p><div class="btns" style="margin-top:14px"><button class="btn primary" data-act="modalNext">${last ? 'Back to the farm' : 'On to the second year'}</button></div></div></div>`;
+    const g = this.g, S = g.S, s = S.saga, rows = yearEndRows(g, year), last = year === 2, gone = s.ending === 'sold' || s.ending === 'leaving';
+    const title = year === 1 ? 'The end of the first year' : gone ? 'The last summer' : 'Two years home';
+    const cap = !last ? (s.ending === 'sold' ? 'The story carries on in March, with the place on the market. Until it settles the farm is yours to run.' : 'The story carries on in March. People will remember this year.')
+      : gone ? 'The story ends here. Kurrajong Downs changes hands in March. Until it settles the farm is yours to run, and everything you did stays in the District record.'
+        : 'The story ends here. The farm and the district carry on, and everything you did stays in the District record.';
+    const html = `<div class="backdrop"><div class="art" data-art-keys="env:verandah"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol('marg', yearEndLook(g, year))}<div class="dossier paper"><div class="scene"><span>The verandah</span><span>${g.label()}</span></div><h1 id="encTitle">${title}</h1><p class="line"><b>Marg</b> ${esc(granLine(g, year))}</p><div class="facts rows">${rows.map(([l, v]) => `<div><span class="l">${esc(l)}</span><span class="v" style="font-weight:400">${esc(v)}</span></div>`).join('')}</div><p class="cap">${cap}</p><div class="btns" style="margin-top:14px"><button class="btn primary" data-act="modalNext">${last ? 'Back to the farm' : s.ending === 'sold' ? 'On to the last year' : 'On to the second year'}</button></div></div></div>`;
     if (last) s.complete = 1;
-    record(S, { kind: 'milestone', h: year === 2 ? 'Two years home' : 'A year home', b: rows[rows.length - 1][1] });
+    record(S, { kind: 'milestone', h: year === 2 ? (gone ? 'The last summer' : 'Two years home') : 'A year home', b: rows[rows.length - 1][1] });
     this.encOpen(html, { cls: 'minor story' });
     this.onNext = () => { this.encClose(); this.hooks.changed(); done(); };
   };
@@ -231,7 +257,7 @@ export function installStory(UI) {
     if (a === 'storyChat') {
       const id = d.id; if (!CHAT[id]) return; s.chats[id] = g.S.t;
       const lines = CHAT[id](g).filter(([, t]) => t);
-      C._chat = { cast: id, expr: 'neutral', place: PLACES[id][0], title: PLACES[id][1], nodes: { start: { lines: () => lines, end: true } } };
+      C._chat = { cast: id, expr: CHAT_EXPR[id]?.(g) || 'neutral', place: PLACES[id][0], title: PLACES[id][1], nodes: { start: { lines: () => lines, end: true } } };
       this.converse('_chat', () => { if (this.tab === 'district') this.render(); else this.openTab('district'); });
       if (id !== 'marg' && trust(g.S, id) < 1 && !(s.mem[id] || []).some(m => m.text.startsWith('Called in'))) { adjust(g.S, [[id, 1]]); remember(g.S, id, 'Called in to see how they were going.'); }
       return;

@@ -1,5 +1,53 @@
 # Changelog
 
+## Proper endings for the story (29 November 2026)
+
+- **A closing scene before the last year-end card** (`C.ending` in `js/story-script.js`), four pages long:
+  1. **Christmas at the hall.** Who turns up, and how, depends on the district: the Delaneys staying or saying goodbye, the Royal's glasses either way, Mel's bread if the store is open, the Bluebush crew thanked by name if you asked them in, Gus with the shiraz or by the door, and the December fire.
+  2. **What becomes of the place.** If you stayed: the new year on the verandah, your name on the papers, Gran standing down and Rhonda putting you forward, and whether Tom stays. If you left at the second summer: the drive out past the crossing, and a family from Orange. If you sold to the neighbours: Gus's ewes on Top Hill and Hannah's fences on the creek flats. If you sold to the fund: carbon rows on the hill and the last trucks for the sheep.
+  3. **Years later.** The district pulls through, holds on or thins out, depending on how many shared things held: the trail, the crossing, the Royal, the store, the bank, the Delaneys and the brigade (`districtFate`).
+  4. **A last word from Gran**, on the verandah or on the phone to Sydney.
+- Conversations can now change the painting behind them, the place and the title partway through (`env`, `place` and `title` on a node).
+- `npm test` passes. The smoke test now checks that every ending (stay, leaving, sold to the neighbours, sold to the fund) is reached with each district outcome (pulling through, holding on, thinning out). The books are unchanged and classic mode is untouched.
+
+## Mel's portrait: the whole cast has faces (29 November 2026)
+
+- New portrait of Mel, the farm shop manager (portrait 9 in `docs/PORTRAIT_PROMPT.md`): hair tied up in a scarf, flour on her arms and linen apron, the shop's timber shelves and stone mill behind her.
+- All sixteen people now have a commissioned portrait. The painted stand-ins in `js/portraits.js` stay in the code for anyone added to the cast later.
+
+## A hand-drawn map of the farm in the Paddocks record (29 November 2026)
+
+The Paddocks record now opens on a surveyor's plan of the farm instead of a plain list. It is drawn in code (`js/farm-map.js`, an SVG built from the same geography as the 3D farm in `js/gfx/layout.js`), so it needs no art files. Presentation only: the simulation is unchanged.
+
+- **What is on it:** every paddock with its fence line in pen, Kurrajong Creek with red gums along it, the homestead, sheds and silos, the dam, the windmill and bore, the farm tracks, the road to Yarran, the boundary track (the ridge fire trail in story mode) and the saltbush country past the northern boundary. A compass and a title cartouche finish it. The lines wobble a little, the same way every time, so it reads as hand-drawn.
+- **It is live:** each paddock is hatched by what is in it (drill rows in the crop's colour that deepen as it grows, tufts for pasture, straw for stubble, dots for fallow, grey for the neighbour's block) and carries its name, hectares, status and a soil-health bar. The dam fills and drains with the dam level, and the creek narrows in a dry spell. In story mode the burnt hill paddocks are charred, the fire trail shows where it is blocked, and the Carrow Road crossing is marked damaged until it is repaired.
+- **Click a paddock** (or Tab to it and press Enter) to open it, as before. The old list is still there under **Register of paddocks**.
+
+## Portraits 10 to 16 (29 November 2026)
+
+- New portraits from ChatGPT, painted to their briefs in `docs/PORTRAIT_PROMPT.md`: Diane Kowalski (bank manager), Sunil (accountant), Leanne Ho (insurance broker), Fiona (wool broker), Craig (stock and station agent), Ray (contractor) and Priya (agronomist). Neutral portraits only; expressions fall back to the base portrait.
+- Mel (portrait 9) is the only person still on a painted stand-in.
+
+## A burnt fire trail, Gran's harder looks, and a second year that follows your choice (29 November 2026)
+
+- **The fire trail looks burnt.** In story mode the country along the northern boundary now shows the January fire: black and ash-grey ground with orange scorched earth, trees with their crowns burnt off and their bark blackened, grass, saltbush and shrubs burnt to stubs, standing dead trunks, ash beds where logs burnt out, black stumps, and the boundary fence's wire slack and sagging between the charcoal posts. The scar reaches past the Pappas shed to the north and only a little way south of the trail, with ragged edges and a few unburnt islands (`scarAt` in `js/gfx/layout.js`; `js/gfx/firescar.js`).
+- **And it grows back.** Month by month the black fades, green shoots come through the ash with the autumn break, the burnt gums put out tufts of epicormic leaf, and the tussocks return (a little browner in summer). If the December fire crosses the trail, it all burns again. Classic mode shows none of it.
+- **Gran's tired and stern expressions are wired in.** Conversations can now change a face part-way through (`expr` on a node), so Gran looks stern when you tell her there's no hurry over the succession papers, take the Sydney job, or leave both the trail and the crossing at the district meeting, and tired when she signs the listing or packs the house. Until the new portraits arrive she falls back to her neutral picture. The ChatGPT prompt for the two portraits is in the project files (`kurrajong-portraits/MARG_TIRED_STERN_PROMPT.md`).
+- **The second year follows the next-summer choice.**
+  - *Stay:* as before (Gran's committee, the Carrow place, Tom's share, the bank, the store, Hannah, the burn, Nick), plus a new October scene, **Sunil's papers**: Gran signs the place over to you in a family company, and you can write Tom's share in (keeping the promise from "What Pat said").
+  - *One more year:* the question stays open. Tom says he can't plan around a maybe. **Sydney rings** in June: turn the job down for good, take contract work two days a week (about $2,400 a month, and the brigade feels it), or take the job from February. Hannah asks you straight, and you can answer her before you answer Gran. At the second summer **the folder comes out again** (Gran stern this time) unless you've already decided.
+  - *Sell:* no longer ends the story at the first year-end. The second year is **the last year**: Craig's listing (offer it to the neighbours first, or the open market), **what happens to Tom** (write him into the sale, a bonus and a reference, or "talk to the new owners"), **the offers** in August (Gus and Hannah together, if they trust you, or Meridian, a Melbourne fund), and **packing the house** with Gran. Who buys changes whether the Delaneys stay.
+  - The year-end card, Gran's lines, her chats, her kitchen notes and the District record follow the path. Old saves keep what happened; a save that sold at next summer picks the story up again for the last year.
+- Also fixed: a player who asked for one more year got the first year's line from Gran on the two-years card.
+- Classic mode's rules and the simulation are untouched: `npm test` passes (identical books for all seeds; all 116 story scenes reachable; every second-year path reached).
+
+## Portraits that blink, breathe and talk (29 November 2026)
+
+- **People in conversations now look alive.** The big portrait in a conversation, and Gran's face on her coach card, blink every few seconds (now and then twice), breathe with a very slight rise and sway, and part their lips in a speaking rhythm while their own lines are on the page. A line takes about as long to "say" as to read.
+- It is all faked from the single painted portrait (`js/portrait-life.js`): the skin above each lid is drawn down over the eye, and the lower lip and chin slide a fraction with a soft dark gap between the lips. `tools/face-landmarks.py` finds the eyes and mouth in every portrait with MediaPipe and writes `js/faces.js`. Run it again after adding or replacing a portrait; a portrait it doesn't know just breathes.
+- **Real layers win.** When `characters/layers/<id>-blink`, `-mouth-half` and `-mouth-open` exist (the layer files in `docs/PORTRAIT_PROMPT.md`, now slots `layer:<id>:<name>` in `js/assets.js`), they are used for the neutral portrait instead of the fake.
+- Reduce motion turns it all off. Presentation only.
+
 ## Edge-country paintings: images 02 to 15 (29 November 2026)
 
 Ten new ChatGPT paintings from `docs/ART_DIRECTION_PROMPT.md` are in the game (art and wiring only; the story text and the simulation are unchanged).
