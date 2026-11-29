@@ -9,7 +9,7 @@ import { Coach } from './tutorial.js';
 import { Guide } from './guide.js';
 import { Observer } from './observe.js';
 import { settings, apply as applySettings, settingsHtml } from './settings.js';
-import { sheet, almanacHtml, newEnterpriseHtml, resetHtml, replaceHtml } from './title.js';
+import { sheet, almanacHtml, newEnterpriseHtml, resetHtml, slotsHtml, pickSlotHtml, damagedHtml } from './title.js';
 import { LivingTitle } from './title-scene.js';
 import { ensure as ensureStory, snapshot, reviewMonth } from './narrative.js';
 import './portraits.js';
@@ -18,16 +18,18 @@ import * as Art from './assets.js';
 import { newStory, runStory, castStory, castClassic, installStory, upgradeSaga } from './story.js';
 import { radioLine, kitchenNote, showNote, hideNote } from './moments.js';
 import { scarLook } from './gfx/firescar.js';
+import * as Saves from './saves.js';
 installStory(UI);
 
 const $ = s => document.querySelector(s);
-const KEY = 'kurrajong-save-v1', QKEY = 'kurrajong-quality';
+const QKEY = 'kurrajong-quality';
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
   del(k) { try { localStorage.removeItem(k); } catch { /* storage unavailable */ } },
 };
 applySettings();
+Saves.migrate();
 
 const q = store.get(QKEY);
 const low = q ? q === 'low' : (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
@@ -48,9 +50,16 @@ window.__kdWorld = world; // for checking the 3D world (scenery models: __kdWorl
 const wantSound = () => store.get(SKEY) !== 'off';
 sound.setVolumes(settings.all());
 settings.on(() => sound.setVolumes(settings.all()));
-let titleOpen = true, saveTimer = null;
-const save = () => { if (!titleOpen) store.set(KEY, JSON.stringify(game.S)); };
+// The farm being played lives in save slot `slot`. Saving is quiet; if the browser refuses it (storage full or
+// blocked), say so once, because a farm that isn't being saved shouldn't look as if it is.
+let titleOpen = true, saveTimer = null, slot = null, saveWarned = false;
+const saveFailed = () => { if (saveWarned) return; saveWarned = true; ui.toast("This browser isn't letting the game save, so progress may be lost if the page closes.", true); };
+const save = () => { clearTimeout(saveTimer); if (titleOpen || !slot) return; if (Saves.save(slot, game.S)) saveWarned = false; else saveFailed(); };
 const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); };
+const autosave = () => { if (!titleOpen && slot && !Saves.autosave(slot, game.S)) saveFailed(); };
+// Closing the tab or switching away mid-month: write the farm straight away rather than waiting on the timer.
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 
 function applySeason(g, now = false) {
   const m = g.moy(), base = [0.22, 0.18, 0.25, 0.35, 0.48, 0.62, 0.72, 0.82, 0.88, 0.74, 0.5, 0.3][m];
@@ -88,7 +97,7 @@ function openSettings(after) {
 }
 function openAlmanac() {
   let known = {};
-  try { known = JSON.parse(store.get(KEY) || '{}').concepts || {}; } catch { /* no save */ }
+  const c = Saves.current(); if (c) known = Saves.read(c).S?.concepts || {};
   if (!titleOpen) known = game.S.concepts;
   sheet(almanacHtml(known), { wide: true, onClick(e, close) { if (e.target.closest('[data-close]')) close(); } });
 }
@@ -107,11 +116,7 @@ const hooks = {
     else if (v === 'observe') { ui.hideModal(); observer.enter(); }
     else if (v === 'almanac') { ui.hideModal(); ui.openTab('almanac'); }
     else if (v === 'title') { save(); ui.hideModal(); showTitle(); }
-    else if (v === 'new') {
-      ui.showModal(`<div class="from">Start again</div><h1>Leave ${game.S.farmName.replace(/[<>&"]/g, '')}?</h1><div class="body">Your saved farm will be deleted.</div><div class="choices"><button class="choice" data-act="choice" data-i="0"><b>Yes, start a new farm</b></button><button class="choice" data-act="choice" data-i="1"><b>Keep farming</b></button></div>`);
-      ui.onChoice = i => { ui.hideModal(); if (i === 0) { store.del(KEY); showTitle(); } };
-    }
-    else if (v === 'reset') { ui.hideModal(); resetProgress(); }
+    else if (v === 'reset') { ui.hideModal(); resetProgress(slot); }
   },
 };
 const ui = new UI(game, world, hooks);
@@ -144,11 +149,9 @@ function setGameUI(show) {
   for (const id of ['#hud', '#dock', '#advance', '#ticker', '#observeBtn']) $(id).classList.toggle('hidden', !show);
   $('#labels').classList.toggle('hidden', !show);
 }
-function savedSummary() {
-  try { const S = JSON.parse(store.get(KEY)); if (!S || ![1, 2].includes(S.v)) return null; const t = S.t, m = (2 + t) % 12, y = 2027 + Math.floor((2 + t) / 12); return `${S.saga ? 'Story: ' : ''}${S.farmName}, ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m]} ${y}`; } catch { return null; }
-}
+function savedSummary() { const c = Saves.current(); return c ? Saves.read(c).sum : null; }
 function showTitle() {
-  titleOpen = true; hideNote(true); ui.closeDrawer(); setGameUI(false); observer.exit(); castClassic(); ui.encClose?.(true);
+  save(); titleOpen = true; slot = null; hideNote(true); ui.closeDrawer(); setGameUI(false); observer.exit(); castClassic(); ui.encClose?.(true);
   game = Game.create(20270301, 'Kurrajong Downs'); ui.setGame(game); applySeason(game, true);
   const sum = savedSummary(); refreshTitleMenu();
   $('#tName').textContent = 'Kurrajong Downs'; world.setSign('Kurrajong Downs');
@@ -162,16 +165,17 @@ function showTitle() {
   setTimeout(() => (sum ? $('#contBtn') : $('#storyBtn')).focus({ preventScroll: true }), 50);
 }
 function refreshTitleMenu() {
-  const sum = savedSummary();
+  const sum = savedSummary(), all = Saves.list(), n = all.filter(s => s.S).length, any = all.some(s => s.S || s.autos.length || s.damaged);
   $('#contBtn').classList.toggle('hidden', !sum); $('#contSub').textContent = sum || '';
-  $('#resetBtn').classList.toggle('hidden', !sum);
+  $('#loadBtn').classList.toggle('hidden', !any); $('#loadSub').textContent = `${n} of ${Saves.SLOTS} slots used`;
+  $('#resetBtn').classList.toggle('hidden', !any);
 }
 
 // The living title painting. Its mood follows the saved farm (dry or after rain), or a new farm's first autumn.
 let living = null, livingInit = null;
 function titleMood() {
-  let S = null; try { S = JSON.parse(store.get(KEY)); } catch { /* no save */ }
-  if (!S || ![1, 2].includes(S.v) || !S.climate) S = game.S;
+  const c = Saves.current(); let S = c ? Saves.read(c).S : null;
+  if (!S || !S.climate) S = game.S;
   const arid = aridityOf(S, (2 + S.t) % 12);
   return { wet: wetShare(arid), dust: Math.max(0, Math.min(1, arid * 1.4 - 0.25)) };
 }
@@ -206,33 +210,82 @@ function syncSoundPill() {
 }
 setInterval(() => { if (titleOpen) syncSoundPill(); }, 1500);
 
-// Starting over. Progress lives in one save slot (story and classic share it); settings are kept apart.
+// Starting over. Each farm has its own slot, so deleting one leaves the others; settings are kept apart.
+// From inside a farm, reset deletes that farm only. From the title it can clear every slot, and optionally settings.
 const SETTING_KEYS = ['kurrajong-settings', 'kurrajong-cinematic', SKEY, QKEY];
-function resetProgress() {
-  const sum = savedSummary();
-  sheet(resetHtml(sum), {
+function resetProgress(only = null) {
+  const sums = only ? [Saves.read(only).sum].filter(Boolean) : Saves.list().map(s => s.sum || s.autos[0]?.sum).filter(Boolean);
+  sheet(resetHtml(sums, !!only), {
     onClick(e, close, el) {
       if (e.target.closest('[data-close]')) { close(); return; }
       if (!e.target.closest('[data-reset]')) return;
       const all = el.querySelector('#resetAll')?.checked;
-      clearTimeout(saveTimer); store.del(KEY); close(); sound.click?.(false);
+      clearTimeout(saveTimer);
+      if (only) { slot = null; Saves.remove(only); } else Saves.removeAll();
+      close(); sound.click?.(false);
       if (all) { SETTING_KEYS.forEach(k => store.del(k)); location.reload(); return; }
       if (titleOpen) { refreshTitleMenu(); $('#storyBtn').focus({ preventScroll: true }); } else showTitle();
-      ui.toast('Progress reset. The farm is waiting for you.');
+      ui.toast(only ? 'That farm has been deleted. Any other farms are still saved.' : 'Progress reset. The farm is waiting for you.');
     },
   });
 }
-// Starting a new farm over a saved one: say so first, because the new farm takes the save slot.
-function confirmReplace(go) {
-  const sum = savedSummary(); if (!sum) { go(); return; }
-  sheet(replaceHtml(sum), { onClick(e, close) { if (e.target.closest('[data-close]')) close(); else if (e.target.closest('[data-go]')) { close(); go(); } } });
+// A new farm goes into the first empty slot. If all are full, the player picks which farm it replaces.
+function withSlot(go) {
+  const free = Saves.firstFree(); if (free) { go(free); return; }
+  sheet(pickSlotHtml(Saves.list()), {
+    onClick(e, close, el) {
+      if (e.target.closest('[data-close]')) { close(); return; }
+      const pick = e.target.closest('[data-pick]');
+      if (pick) { el.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', String(b === pick))); const go2 = el.querySelector('[data-go]'); go2.disabled = false; go2.dataset.n = pick.dataset.pick; go2.textContent = `Replace ${pick.dataset.name}`; return; }
+      const b = e.target.closest('[data-go]'); if (b && b.dataset.n) { const n = +b.dataset.n; close(); Saves.remove(n); go(n); }
+    },
+  });
 }
-function start(g, fresh) {
+// The load screen: every slot, with its earlier months. Deleting asks twice, in place.
+function openSlots() {
+  const s = sheet(slotsHtml(Saves.list(), Saves.current()), {
+    wide: true,
+    onClick(e, close, el) {
+      if (e.target.closest('[data-close]')) { close(); return; }
+      const b = e.target.closest('[data-slot]'); if (!b) return;
+      const n = +b.dataset.slot, act = b.dataset.do;
+      sound.click?.(false);
+      if (act === 'play') { close(); loadSlot(n); }
+      else if (act === 'restore') { close(); restoreAuto(n, b.dataset.key); }
+      else if (act === 'earlier') { el.querySelector(`#earlier${n}`)?.classList.toggle('hidden'); b.setAttribute('aria-expanded', String(!el.querySelector(`#earlier${n}`)?.classList.contains('hidden'))); }
+      else if (act === 'delete') { el.querySelector(`#del${n}`)?.classList.remove('hidden'); b.classList.add('hidden'); el.querySelector(`#del${n} [data-do=sure]`)?.focus(); }
+      else if (act === 'keep') { el.querySelector(`#del${n}`)?.classList.add('hidden'); el.querySelector(`[data-slot="${n}"][data-do=delete]`)?.classList.remove('hidden'); }
+      else if (act === 'sure') { Saves.remove(n); close(); refreshTitleMenu(); liveTitle(); ui.toast('That farm has been deleted.'); if (Saves.any()) openSlots(); }
+    },
+  });
+  return s;
+}
+function loadSlot(n) {
+  const r = Saves.read(n);
+  if (r.S) { try { start(new Game(r.S), false, n); return; } catch (err) { console.warn('Save could not be loaded', err); } }
+  // The slot is damaged (or failed to start). Never delete it here: offer the newest autosave instead.
+  const back = r.autos[0];
+  sheet(damagedHtml(back), {
+    onClick(e, close) {
+      if (e.target.closest('[data-close]')) { close(); return; }
+      if (e.target.closest('[data-go]') && back) { close(); restoreAuto(n, back.key); }
+    },
+  });
+}
+function restoreAuto(n, key) {
+  const A = Saves.readAuto(key);
+  if (!A) { ui.toast('That earlier month could not be read.', true); return; }
+  // Keep the farm as it stands among the earlier months first, so going back can itself be undone.
+  const cur = Saves.read(n).S; if (cur) Saves.autosave(n, cur);
+  Saves.save(n, A);
+  try { start(new Game(A), false, n); ui.toast(`Back to ${Saves.dateOf(A.t)}.`); } catch (err) { console.warn('Autosave could not be loaded', err); ui.toast('That earlier month could not be loaded.', true); }
+}
+function start(g, fresh, n) {
   if (wantSound()) sound.start();
   if (g.S.saga) { upgradeSaga(g.S); castStory(); } else castClassic();
   ensureStory(g.S);
   sound.music.stopTitle();
-  game = g; titleOpen = false; world.orbit = false; world.setTime(16.2);
+  game = g; titleOpen = false; slot = n; Saves.setLast(n); world.orbit = false; world.setTime(16.2);
   liveTitle(); syncSoundPill();
   $('#title').classList.add('hidden'); setGameUI(true);
   ui.setGame(game); applySeason(game, true);
@@ -240,6 +293,8 @@ function start(g, fresh) {
   world.camera.position.set(235, 140, 330);
   world.setSites?.(g.S.saga ? { trail: g.S.saga.trail === 'grant' ? 'blocked' : g.S.saga.trail, crossing: g.S.saga.crossing } : { trail: 'repaired', crossing: 'repaired' });
   save();
+  // A fresh farm, or one brought over from the old single save, gets its first autosave straight away.
+  if (fresh || !Saves.read(n).autos.length) autosave();
   hideNote(true);
   const begin = () => { if (fresh) coach.start(false); ui.flushConcepts(); coach.sync(true); const n = g.S.saga?.notes?.find(x => x.t === g.S.t); if (n && !fresh) showNote(n, sound); };
   if (g.S.saga && !g.S.saga.done.home) { ui.busy = true; setTimeout(() => runStory(game, ui, () => { ui.busy = false; ui.refresh(); save(); begin(); }), 900); }
@@ -273,7 +328,7 @@ function advance(force) {
     ui.moment(story.moment, () => ui.report(R, () => ui.runClaims(() => runEvents(R.events.slice(), () => runStory(game, ui, () => {
       ui.busy = false;
       if (game.S.saga && !game.S.over) { try { showNote(kitchenNote(game, R), sound); } catch (e) { console.warn('note', e); } }
-      ui.refresh(); save();
+      ui.refresh(); save(); autosave();
       ui.flushConcepts(); coach.sync(true);
       if (game.S.over) ui.ending(game.appraisal(), () => {});
     })))));
@@ -285,21 +340,16 @@ function newEnterprise() {
   sheet(newEnterpriseHtml(pendingName), {
     onClick(e, close) {
       if (e.target.closest('[data-close]')) { close(); return; }
-      if (e.target.closest('[data-start]')) { close(); const name = ($('#nameIn')?.value || pendingName).trim() || 'Kurrajong Downs'; start(Game.create((Date.now() ^ (Math.random() * 1e9)) & 0x7fffffff, name), true); }
+      if (e.target.closest('[data-start]')) { close(); const name = ($('#nameIn')?.value || pendingName).trim() || 'Kurrajong Downs'; withSlot(n => start(Game.create((Date.now() ^ (Math.random() * 1e9)) & 0x7fffffff, name), true, n)); }
     },
     onInput(e) { if (e.target.id === 'nameIn') { const v = e.target.value.trim() || 'Kurrajong Downs'; pendingName = v; $('#tName').textContent = v; game.S.farmName = v; world.setSign(v); } },
   }).el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nameIn') { e.preventDefault(); e.currentTarget.querySelector('[data-start]').click(); } });
 }
-function continueFarm() {
-  try {
-    const S = JSON.parse(store.get(KEY));
-    if (!S || ![1, 2].includes(S.v)) throw new Error('old save');
-    start(new Game(S), false);
-  } catch (err) { console.warn('Save could not be loaded', err); store.del(KEY); $('#contBtn').classList.add('hidden'); ui.toast('That save could not be read, so it was cleared.', true); }
-}
-$('#newBtn').onclick = () => confirmReplace(newEnterprise);
-$('#storyBtn').onclick = () => confirmReplace(() => start(newStory('Kurrajong Downs'), true));
-$('#resetBtn').onclick = resetProgress;
+function continueFarm() { const c = Saves.current(); if (c) loadSlot(c); else openSlots(); }
+$('#newBtn').onclick = newEnterprise;
+$('#storyBtn').onclick = () => withSlot(n => start(newStory('Kurrajong Downs'), true, n));
+$('#loadBtn').onclick = openSlots;
+$('#resetBtn').onclick = () => resetProgress();
 $('#tSound').onclick = () => { const on = !wantSound(); store.set(SKEY, on ? 'on' : 'off'); if (on) { titleSound(); unlockSound(); } else sound.stop(); syncSoundPill(); };
 $('#contBtn').onclick = continueFarm;
 $('#almBtn').onclick = openAlmanac;
