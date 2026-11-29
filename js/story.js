@@ -102,7 +102,7 @@ export function installStory(UI) {
     };
     if (!b.optional) return step();
     // A scene the player can choose to go to, or not.
-    C._opt = { cast: C[b.run]?.cast || 'marg', expr: 'neutral', place: C[b.run]?.place || '', title: C[b.run]?.title || '',
+    C._opt = { cast: C[b.run]?.cast || 'marg', expr: 'neutral', open: false, place: C[b.run]?.place || '', title: C[b.run]?.title || '',
       nodes: { start: { lines: () => [['', b.optional.sub]], choices: [{ label: b.optional.label, to: 'go' }, { label: b.optional.skip, set: { ['skipped_' + b.id]: 1 }, to: 'end' }] }, go: { lines: () => [], to: 'end' } } };
     let go = false;
     this.converse('_opt', () => (go ? step() : done()), 'start', to => (go = to === 'go'));
@@ -116,7 +116,7 @@ export function installStory(UI) {
       (n.pay || []).forEach(([d, x, a]) => g.pay(d, x, a)); n.act && n.act(g);
       const chs = n.end ? [] : (n.choices || []).filter(c => !c.if || c.if(g)).map(c => ({ ...c, label: val(c.label, g), sub: val(c.sub, g) }));
       const body = lines.filter(([, t]) => t).map(([who, t]) => who ? `<p class="line"><b>${esc(CAST[who]?.name.split(' ')[0] || '')}</b> ${esc(t)}</p>` : `<p class="narr">${esc(t)}</p>`).join('');
-      const v = conv.cast !== 'marg' ? standing(g.S, conv.cast) : 0, opener = first && CAST[conv.cast]?.open ? CAST[conv.cast].open[v >= 2 ? 0 : v <= -2 ? 2 : 1] : '';
+      const v = conv.cast !== 'marg' ? standing(g.S, conv.cast) : 0, opener = !first || conv.open === false ? '' : typeof conv.open === 'string' ? conv.open : CAST[conv.cast]?.open ? CAST[conv.cast].open[v >= 2 ? 0 : v <= -2 ? 2 : 1] : '';
       const dossier = `<div class="scene"><span>${esc(conv.place)}</span><span>${g.label()}</span></div><h1 id="encTitle">${esc(conv.title)}</h1>${opener ? `<p class="opener">${esc(opener)}</p>` : ''}<div class="body talk">${body}</div>${chs.length ? this.choicesHtml(chs) : `<div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div>`}`;
       if (first) {
         const html = `<div class="backdrop"><div class="art" data-art-keys="env:${conv.env || CAST[conv.cast]?.env || 'verandah'}"></div></div><div class="veil"></div><div class="bars"></div><div class="stage">${this.whoCol(conv.cast, conv.expr)}<div class="dossier paper">${dossier}</div></div>`;
@@ -146,7 +146,11 @@ export function installStory(UI) {
   P.walkScene = function (id, done) {
     const W = WALKS[id], g = this.g;
     const card = document.createElement('div'); card.id = 'walkCard'; card.className = 'paper'; document.body.appendChild(card);
-    const hint = document.createElement('div'); hint.id = 'walkHint'; hint.textContent = 'Walking. Drag to look around.'; document.body.appendChild(hint);
+    const hint = document.createElement('div'); hint.id = 'walkHint'; hint.innerHTML = '<span>Walking. Drag to look around.</span><button type="button" class="btn small">Skip ahead</button>'; document.body.appendChild(hint);
+    // A newcomer should never have to sit through the walking: Skip ahead, or Space, goes straight to the next stop.
+    hint.querySelector('button').onclick = () => this.w.walkHurry?.();
+    const hurryKey = e => { if ((e.code === 'Space' || e.key === 'Enter') && !card.classList.contains('show')) { e.preventDefault(); e.stopPropagation(); this.w.walkHurry?.(); } };
+    addEventListener('keydown', hurryKey, true);
     this.closeDrawer();
     this.w.walkStart(W.path, W.stops, (i, last, resume) => {
       const st = W.stops[i];
@@ -155,7 +159,7 @@ export function installStory(UI) {
       const b = card.querySelector('#walkOn'); b.focus({ preventScroll: true });
       b.onclick = () => { card.classList.remove('show'); this.sound?.click?.(false); resume(); };
     }).then(() => {
-      card.remove(); hint.remove();
+      card.remove(); hint.remove(); removeEventListener('keydown', hurryKey, true);
       F(g.S)['walked_' + id] = 1; remember(g.S, W.with, id === 'trail' ? 'Walked the fire trail together.' : 'Walked down to the crossing together.');
       adjust(g.S, [[W.with, 1]]); this.hooks.changed(); this.refresh();
       if (id === 'crossing') this.converse('crossingAfter', done); else done();

@@ -1,5 +1,21 @@
 # Changelog
 
+## Newcomer playtest fixes for story mode (29 November 2026)
+
+Played the first five months of Come Home as a stranger in a real browser, then fixed what got in the way.
+
+- **Title:** Come Home is now the highlighted choice for a first visit, and its line reads "Story mode. Start here" (the old line ran past the menu and said one year; the story is two).
+- **Header:** story mode says "your first year home" or "your second year home" instead of classic mode's "60 months to go". Same in the pause menu.
+- **Gran's coach card** showed "Neighbour" under her portrait in story mode. It now shows her story role.
+- **Records no longer slam shut.** When Gran asked you to open Insurance, District or Sheep, the next step closed the panel straight away, so you never saw it. It now stays open until you close it or finish the month.
+- **The overdraft.** Following Gran's April sowing put the farm about $190k into the overdraft with no word from anyone. In May Gran now says why, and that it is normal.
+- **Red Gum after the sorghum.** Once Red Gum came off it sat bare and turned up as Due, while Gran said nothing needed doing. In May (and June, the last sowing month) she now points it out: sow it, sow it to pasture, or leave it.
+- **Walks can be skipped ahead.** A Skip ahead button (or Space) jumps to the next stop on the fire trail and crossing walks.
+- **Month playback** says "Click or tap to skip ahead" after a moment.
+- **Scene openers that contradicted the scene** are gone: "Marg drops by" on her own verandah, "Kyle hears you out" before you have arrived, "Hannah rings" just after walking the crossing with her (Hannah then says "most people just ring"), and Gus "talking before the engine stops" in a scene where he never speaks. Conversations can now set their own opener (`open: false` or a line).
+- **Small story fixes:** Gus no longer "drives off without waving" when he counts you a friend; his crutching line no longer repeats the "Nick's insufferable" joke from April; backing the crossing repair says it is a promise, not a payment; Gran no longer promises the sorghum "next month" when it can take two.
+- Classic mode's rules and the simulation are untouched: `npm test` passes (identical books for all seeds, all 85 story scenes reachable).
+
 ## Sculpted scenery models from Meshy (28 November 2026)
 
 - **New:** realistic models made with Meshy (text to 3D, realistic style) replace four procedural shapes: the **kangaroos** (a red kangaroo, standing tall, dusted down from Meshy's bright orange), the **emus**, a third of the **granite tor boulders** (a weathered pile with iron staining and lichen) and the **near river red gums** along the creek (a broad spreading canopy on a pale trunk). Far trees stay procedural to keep the frame rate.
