@@ -102,6 +102,12 @@ const ENV = {
   hall: ['The district hall on the edge of town: weatherboard, a honour board through the open door, a tank stand, a few utes. Late afternoon.', 2],
 };
 for (const [id, [use, pr]] of Object.entries(ENV)) add(`env:${id}`, `environments/${id}`, { w: 2400, h: 1350, ratio: '16:9', pr, use, where: 'Encounter backdrop when there is no event image; month reports' });
+// Story-mode ending paintings. They are scene backdrops like the ones above (so a node names them with env:), but
+// they live in their own folder because each is painted for one page of the ending.
+const END = {
+  'verandah-farewell': ['The homestead verandah at last light on a summer evening: two old chairs, one mug on the rail, a ute packed with boxes at the gate, a flat red horizon. Bittersweet, not sad.', 1, 'Ending, when you leave the farm'],
+};
+for (const [id, [use, pr, where]] of Object.entries(END)) add(`env:${id}`, `endings/${id}`, { w: 2400, h: 1350, ratio: '16:9', pr, use, where });
 const SEA = {
   summer: 'Summer: bleached stubble, heat haze, gums in hard light.', autumn: 'Autumn: freshly worked red-brown paddocks, low gold sun, dust behind a seeder.',
   winter: 'Winter: green crop, frost on the fence line, mist in the creek gully.', spring: 'Spring: canola in flower, green wheat, lambs, blue sky.',
