@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T04:33:12.936Z",
+ "generated": "2026-11-29T04:57:40.038Z",
  "probe": true,
  "files": [
   "audio/music/empty-country.mp3",
@@ -13,7 +13,9 @@
   "characters/craig.webp",
   "characters/diane.webp",
   "characters/expressions/marg-smiling.webp",
+  "characters/expressions/marg-stern.webp",
   "characters/expressions/marg-thoughtful.webp",
+  "characters/expressions/marg-tired.webp",
   "characters/fiona.webp",
   "characters/gus.webp",
   "characters/hannah.webp",

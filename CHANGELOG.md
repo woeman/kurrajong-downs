@@ -10,6 +10,11 @@
 - **Old saves carry over.** The single save (`kurrajong-save-v1`) moves into slot 1 on first load, and the old key is removed only once slot 1 reads back identically.
 - `npm test` now also runs `tests/saves-test.mjs` (migration, slots, the autosave history, deleting, damaged saves and full storage). The books are unchanged.
 
+## Gran's tired and stern portraits (29 November 2026)
+
+- `characters/expressions/marg-tired.webp` and `marg-stern.webp` from Will's ChatGPT batch, in the slots the harder scenes already ask for (succession papers, the Sydney job, the folder at the second summer, signing the listing, packing the house, the year-end card).
+- `js/faces.js` regenerated with `tools/face-landmarks.py`, so both new looks blink and talk, and so do the eight portraits added since the last run (Craig, Diane, Fiona, Leanne, Mel, Priya, Ray, Sunil).
+
 ## Proper endings for the story (29 November 2026)
 
 - **A closing scene before the last year-end card** (`C.ending` in `js/story-script.js`), four pages long:
