@@ -19,7 +19,6 @@
 
 - New portraits of Kyle Hall and Rhonda Hall that follow their briefs in `docs/PORTRAIT_PROMPT.md`: both Aboriginal Australian, with a family likeness (Kyle is Rhonda's nephew); Kyle in a felt hat with a belt radio on a saltbush fire break, Rhonda in a cardigan over a floral blouse with her glasses on a beaded cord, at the hall with the school bus behind. Cultural review is still wanted before release, as `docs/CAST.md` notes.
 
-
 ## Faces for the cast: art batches 01 and 02 (29 November 2026)
 
 - **New: art batch 01 from ChatGPT is installed.** Marg's portrait with her smiling and thoughtful expressions, Gus's portrait, the four season bands (month report headers) and the title painting with its after-rain twin. The after-rain painting is saved as `assets/branding/title-panorama-wet.webp`, the name the game already looks for, so it fades in over the dry title as the country greens.
