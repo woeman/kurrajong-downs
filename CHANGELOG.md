@@ -15,6 +15,11 @@
 - **New (story mode): Gran's notes on the kitchen table.** After most months a handwritten note from Gran is pinned at the side of the farm until you click it away or finish the next month. It follows what is going on: rain in the gauge, frost, dust, a heatwave, the trail and the crossing, the Royal, the store, the bank, Hannah, Gus, the anniversary of the fire, and the year going round. There is no note in a month when she talks to you herself. The last four are kept in the District tab under "On the kitchen table". Handwriting font: Caveat (Google Fonts, falls back to the system's script font).
 - None of this changes the game: no money, standing or random draws. `tests/story-smoke.mjs` now checks that the wireless and the notes leave the saved state untouched, and `node tests/sim-regression.mjs --story` still passes.
 
+## Kyle and Rhonda repainted (29 November 2026)
+
+- New portraits of Kyle Hall and Rhonda Hall that follow their briefs in `docs/PORTRAIT_PROMPT.md`: both Aboriginal Australian, with a family likeness (Kyle is Rhonda's nephew); Kyle in a felt hat with a belt radio on a saltbush fire break, Rhonda in a cardigan over a floral blouse with her glasses on a beaded cord, at the hall with the school bus behind. Cultural review is still wanted before release, as `docs/CAST.md` notes.
+
+
 ## Faces for the cast: art batches 01 and 02 (29 November 2026)
 
 - **New: art batch 01 from ChatGPT is installed.** Marg's portrait with her smiling and thoughtful expressions, Gus's portrait, the four season bands (month report headers) and the title painting with its after-rain twin. The after-rain painting is saved as `assets/branding/title-panorama-wet.webp`, the name the game already looks for, so it fades in over the dry title as the country greens.
