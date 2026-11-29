@@ -46,7 +46,7 @@ wPos4 = modelMatrix * wPos4; vWP = wPos4.xyz;`;
 
 // Shared uniforms the whole scene reads: time, wind, season colours and cloud cover.
 export const WU = {
-  uTime: { value: 0 }, uWind: { value: 1 }, uCloud: { value: 0.3 }, uGreen: { value: 0.4 },
+  uTime: { value: 0 }, uWind: { value: 1 }, uScar: { value: 0 }, uRegrow: { value: 0 }, uCloud: { value: 0.3 }, uGreen: { value: 0.4 },
   uDry: { value: new THREE.Color('#bda46c') }, uLush: { value: new THREE.Color('#7f9450') }, uSoil: { value: new THREE.Color('#8b6143') }, uFlower: { value: 0 }, uFrost: { value: 0 }, uWet: { value: 0 },
   uArid: { value: 0.5 }, uRed: { value: new THREE.Color('#a2593b') }, uSalt: { value: new THREE.Color('#8e9886') }, uSand: { value: new THREE.Color('#c79b6b') },
 };

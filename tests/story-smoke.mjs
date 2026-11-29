@@ -9,7 +9,7 @@ const { EVENTS } = await import('../js/events.js');
 const { PADDOCKS } = await import('../js/data.js');
 const before = JSON.stringify({ cast: CAST, ev: EVENTS.find(e => e.id === 'kelly').title, pad: PADDOCKS.find(p => p.id === 'kelly').name });
 const story = await import('../js/story.js');
-const { C, BEATS, WALKS, districtMonth } = await import('../js/story-script.js');
+const { C, BEATS, WALKS, CHAT, CHAT_EXPR, districtMonth, yearEndRows, granLine, yearEndLook, pathOf } = await import('../js/story-script.js');
 const { radioLine, kitchenNote } = await import('../js/moments.js');
 
 const runs = +(process.argv[2] || 60);
@@ -47,7 +47,7 @@ function converse(g, id) {
   problems.push(`${id}: conversation did not end`);
 }
 
-const notes = new Set(); let quiet = 0;
+const notes = new Set(), paths = {}; let quiet = 0;
 const outcomes = { ending: {}, trail: {}, crossing: {}, bank: {}, hannah: {}, store: {}, pubOpen: {} };
 for (let r = 0; r < runs; r++) {
   const g = story.newStory('Test');
@@ -55,12 +55,22 @@ for (let r = 0; r < runs; r++) {
   for (let m = 0; m < 23; m++) {
     if (g.S.t > 0 && s.lastMonth !== g.S.t) { s.lastMonth = g.S.t; districtMonth(g); }
     for (const b of BEATS) {
-      if (s.complete) break; // selling at next summer ends the story
+      if (s.complete) break; // the story is over
       if (s.done[b.id] || g.S.t < b.t) continue; s.done[b.id] = 1;
       if (b.if && !b.if(g)) continue;
       if (b.optional && rand() < 0.3) continue;
-      for (const run of [].concat(b.run)) if (!/^(fire:|yearEnd:|finale)/.test(run)) converse(g, run);
+      for (const run of [].concat(val(b.run, g))) {
+        if (!/^(fire:|yearEnd:|finale)/.test(run)) { converse(g, run); continue; }
+        // The year-end cards: every row and Gran's line must be words, and her face one she has.
+        const y = run === 'finale' ? 2 : run.startsWith('yearEnd:') ? +run.slice(8) : 0; if (!y) continue;
+        for (const [l, v] of yearEndRows(g, y)) if (typeof l !== 'string' || typeof v !== 'string' || !v) problems.push(`year ${y} card: bad row ${l}`);
+        if (typeof granLine(g, y) !== 'string' || !granLine(g, y)) problems.push(`year ${y}: no line from Gran`);
+        if (!CAST.marg.exprs?.includes?.(yearEndLook(g, y)) && !['neutral', 'smiling', 'thoughtful', 'tired', 'stern'].includes(yearEndLook(g, y))) problems.push(`year ${y}: unknown face ${yearEndLook(g, y)}`);
+        if (y === 2) { const p = pathOf(g); paths[p] = (paths[p] || 0) + 1; }
+      }
     }
+    // Visits from the District record read the game without throwing.
+    for (const [id, f] of Object.entries(CHAT)) { try { for (const [w, t] of f(g)) if (w && !CAST[w]) problems.push('chat: unknown speaker ' + w); CHAT_EXPR[id]?.(g); } catch (e) { problems.push(`chat ${id} threw: ${e.message}`); } }
     g.S.ins.queue.length = 0;
     try { g.advance(); } catch (e) { problems.push('advance threw: ' + e.message); break; }
     for (const ev of g.report?.events || []) void ev;
@@ -86,6 +96,8 @@ const unseen = allNodes.filter(k => !seen.has(k));
 console.log(`${runs} runs. Scenes reached: ${allNodes.length - unseen.length} of ${allNodes.length}.`);
 if (unseen.length) console.log('Not reached:', unseen.join(', '));
 console.log('Outcomes:', JSON.stringify(outcomes));
+console.log('Second-year paths at the finale:', JSON.stringify(paths));
+for (const p of ['stay', 'leaving', 'sold']) if (!paths[p] && runs >= 60) problems.push(`no run ended the second year on the ${p} path`);
 console.log(`Gran's notes: ${notes.size} different notes written; ${quiet} months she spoke to you herself instead.`);
 if (problems.length) { console.log('PROBLEMS:\n' + [...new Set(problems)].join('\n')); process.exit(1); }
 console.log('PASS');
