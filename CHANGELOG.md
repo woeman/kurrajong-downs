@@ -1,5 +1,14 @@
 # Changelog
 
+## Edge-country paintings: images 02 to 15 (29 November 2026)
+
+Ten new ChatGPT paintings from `docs/ART_DIRECTION_PROMPT.md` are in the game (art and wiring only; the story text and the simulation are unchanged).
+
+- **After-rain title (image 02):** `branding/title-panorama-wet.webp`, pixel-aligned with the dry title panorama. The living title fades into it when the saved farm is having a wet run. The old rain-shaft effect is gone (this painting has a clearing storm, not falling rain), the dam ripple covers the full wet dam, and the sunset glow is softer in the wet.
+- **Conversation places:** `environments/verandah.webp` (Gran), `woolshed.webp` (Fiona), `boundary-fence.webp` (Gus).
+- **Story moments:** `events/fire.webp`, `drought.webp`, `drought-breaks.webp`, `flood.webp`. They fill the existing event backdrops and the drought and first-rain moments.
+- **Fire trail and abandoned homestead:** `environments/fire-trail.webp` sits behind Col's and Kyle's scenes and the summer fire card. `environments/abandoned-homestead.webp` is now the backdrop of the year-two "Carrow place" conversation (`env: 'abandoned-homestead'` on `C.carrow`).
+
 ## A living title screen, title music and an easy reset (29 November 2026)
 
 - **The title painting is alive.** The ChatGPT title panorama now moves: clouds drift and billow, the gum canopies sway, gusts run through the grass and saltbush, the windmill turns, cloud shadows slide over the paddocks, the low sun brightens and dims as cloud crosses it, and the dam shimmers. A loose flock of birds crosses now and then, a hawk circles over the gums, and dust motes drift in the low light. It is the real painting, warped gently by a small shader (`js/title-scene.js`), not new art.

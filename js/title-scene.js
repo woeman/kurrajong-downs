@@ -5,7 +5,7 @@
 //   ground   gusts run through the grass and saltbush; cloud shadows slide across the paddocks
 //   water    the dam shimmers
 //   light    the low sun breathes as cloud crosses it; dust hangs over the plain in dry country,
-//            rain shafts fall in the wet
+//            the after-rain painting fades in over the dry one in a wet run
 // On top, a 2D layer flies the odd flock of birds and a hawk, and floats dust motes in the low light.
 // The mood (dry or after-rain) follows the saved farm. With no WebGL, or with reduced motion, the plain
 // painting stays as it was. Regions (gums, windmill, dam, horizon, sun) are hand-placed for the current
@@ -37,13 +37,6 @@ void main() {
   float lift = clamp(1.0 - uv.y / 0.4, 0.0, 1.0);
   vec2 flow = vec2(-0.016, 0.0015) * lift + 0.004 * (vec2(fbm(uv * 3.0 + t * 0.01), fbm(uv * 3.0 + 9.0)) - 0.5);
   vec3 sky = mix(paint(uv + flow * (p1 - 0.5)), paint(uv + flow * (p2 - 0.5)), w);
-  // Rain shafts in the wet twin: the same trick, falling.
-  float rainM = ell(uv, vec2(0.35, 0.32), vec2(0.22, 0.09), 0.6) * wetK;
-  if (rainM > 0.01) {
-    vec2 fall = vec2(0.002, -0.03);
-    vec3 r = mix(paint(uv + fall * (fract(t / 5.0) - 0.5)), paint(uv + fall * (fract(t / 5.0 + 0.5) - 0.5)), abs(fract(t / 5.0) - 0.5) * 2.0);
-    sky = mix(sky, r, rainM * m.r);
-  }
   vec2 q = uv;
   // Gum canopies: a slow sway with quicker flutter on top, stronger toward the crowns.
   float gust = fbm(vec2(uv.x * 2.2 - t * 0.09, t * 0.05));
@@ -54,7 +47,7 @@ void main() {
   float shiver = sin(t * 3.1 + uv.x * 120.0 + uv.y * 260.0) * 0.35;
   q += vec2((g2 - 0.45) * 0.9 + shiver * g2, 0.0) * 0.0016 * m.b * depth;
   // The dam: a fine ripple in the reflection.
-  float water = mix(ell(uv, vec2(0.592, 0.615), vec2(0.068, 0.019), 0.5), ell(uv, vec2(0.59, 0.62), vec2(0.085, 0.028), 0.4), wetK);
+  float water = mix(ell(uv, vec2(0.592, 0.615), vec2(0.068, 0.019), 0.5), ell(uv, vec2(0.575, 0.618), vec2(0.118, 0.033), 0.4), wetK);
   q += water * vec2(sin(uv.y * 700.0 - t * 1.4) * 0.0011 + sin(uv.y * 1300.0 + t * 0.7) * 0.0004, sin(uv.x * 260.0 + t * 0.9) * 0.0005);
   // The windmill turns (not the tail vane, and not the tower seen behind the lower blades).
   vec2 wc = vec2(0.6198, 0.3796), wp = (uv - wc) * vec2(16.0 / 9.0, 1.0);
@@ -70,7 +63,7 @@ void main() {
   float breathe = 0.6 + 0.4 * fbm(vec2(t * 0.05, 3.0));
   vec2 sun = vec2(0.8, 0.37);
   float glow = exp(-length((uv - sun) * vec2(1.0, 1.7)) * 4.5);
-  c += vec3(1.0, 0.62, 0.3) * glow * 0.16 * breathe;
+  c += vec3(1.0, 0.62, 0.3) * glow * 0.16 * breathe * (1.0 - 0.6 * wetK);
   c *= 0.97 + 0.05 * breathe;
   // Dust over the plain in dry country, drifting with the wind.
   float band = smoothstep(0.34, 0.4, uv.y) * (1.0 - smoothstep(0.45, 0.62, uv.y));
