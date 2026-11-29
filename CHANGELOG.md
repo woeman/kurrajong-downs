@@ -9,6 +9,21 @@
 - **Graphics:** tablets start a little lighter than a desktop. Phones and tablets keep checking the frame rate and step down (resolution, bloom and shadows, then the post-processing, then lower resolution). They keep the procedural saltbush and boulders, which are planted in the hundreds: on a phone that cuts the triangles drawn each frame from about 5.6 million to 3.2 million. The red gums, roos and emus keep their sculpted models.
 - New `js/touch.js`. Presentation and input only; `npm test` passes and the books are unchanged.
 
+## Save slots and autosave (29 November 2026)
+
+- **Three save slots.** Keep up to three farms at once, story or classic in any mix (`js/saves.js`). A new farm goes into the first empty slot; when all three are full, the game asks which farm makes way and names it on the button.
+- **Load a Farm** on the title opens the load screen: each slot shows the farm, the month and the year, with Play, Earlier months and Delete (which asks again in place). Continue Your Farm still picks up the farm played last.
+- **Monthly autosave.** The start of every month is kept for each farm, the last three of them, so a bad month or a crash mid-month can be undone from Earlier months. Going back first keeps the farm as it stood, so that can be undone too.
+- **Never lose a farm without warning.** The farm is written straight away when the tab is closed or hidden. A save that can't be read is no longer deleted: the game offers its newest earlier month instead. If the browser's storage is full, older autosaves make room so the farm itself still saves, and if saving fails anyway the game says so.
+- **Reset is per farm.** In the game menu, Delete this farm removes only that farm and its earlier months. Reset Progress on the title still clears every farm, with settings kept unless the box is ticked.
+- **Old saves carry over.** The single save (`kurrajong-save-v1`) moves into slot 1 on first load, and the old key is removed only once slot 1 reads back identically.
+- `npm test` now also runs `tests/saves-test.mjs` (migration, slots, the autosave history, deleting, damaged saves and full storage). The books are unchanged.
+
+## Gran's tired and stern portraits (29 November 2026)
+
+- `characters/expressions/marg-tired.webp` and `marg-stern.webp` from Will's ChatGPT batch, in the slots the harder scenes already ask for (succession papers, the Sydney job, the folder at the second summer, signing the listing, packing the house, the year-end card).
+- `js/faces.js` regenerated with `tools/face-landmarks.py`, so both new looks blink and talk, and so do the eight portraits added since the last run (Craig, Diane, Fiona, Leanne, Mel, Priya, Ray, Sunil).
+
 ## Proper endings for the story (29 November 2026)
 
 - **A closing scene before the last year-end card** (`C.ending` in `js/story-script.js`), four pages long:

@@ -128,8 +128,9 @@ export class Sound {
       return;
     }
     if (R() < (dawn ? 0.3 : S.drought ? 0.08 : 0.15) * quiet) this.magpie();
-    if (dawn && R() < 0.03 * quiet) this.kookaburra();
-    if (R() < 0.025 * quiet) this.cockatoo();
+    // Neighbours' kookaburras and cockatoos, far off down the creek (the farm's own call from where they are).
+    if ((dawn || (h > 17 && h < 19.7)) && R() < 0.012 * quiet) this.kookaburra(0.75 + R() * 0.2, R() * 1.6 - 0.8, R() < 0.4 ? 2 : 1);
+    if (R() < 0.012 * quiet) this.cockatoo(0.7 + R() * 0.25, R() * 1.6 - 0.8, 1);
     // Crows in dry country: the long, falling call of the outback.
     if (arid > 0.5 && R() < (0.015 + 0.05 * (arid - 0.5)) * quiet) this.crow();
     if (R() < (S.drought ? 0.05 : 0.03)) this.sheep();
@@ -183,16 +184,68 @@ export class Sound {
     for (let i = 0; i < n; i++) { const fr = base * [1, 1.5, 1.25, 2, 1.68, 1.12, 2.5][Math.floor(R() * 7)], d = 0.08 + R() * 0.16; o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(fr * (0.82 + R() * 0.4), t + d); o2.frequency.setValueAtTime(fr * 2.01, t); o2.frequency.exponentialRampToValueAtTime(fr * 2 * (0.82 + R() * 0.4), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.03, t + 0.02); g.gain.linearRampToValueAtTime(0.018, t + d * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + d); t += d + 0.02 + R() * 0.07; }
     o.connect(g); o2.connect(g2).connect(g); this.place(g.connect(f), 0.25 + R() * 0.6, pv); o.start(t0); o2.start(t0); o.stop(t + 0.1); o2.stop(t + 0.1);
   }
-  kookaburra() {
-    if (this.playBuf('kookaburra', this.amb, 0.4, R() - 0.5)) return;
-    const c = this.ctx, t0 = c.currentTime + 0.05, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 2; g.gain.value = 0;
-    let t = t0; for (let i = 0; i < 14; i++) { const fr = 700 + 500 * Math.sin(i / 14 * Math.PI) + R() * 120; o.frequency.setValueAtTime(fr, t); o.frequency.linearRampToValueAtTime(fr * 1.35, t + 0.05); this.env(g, t, 0.025, 0.01, 0.09); t += 0.11 + R() * 0.04; }
-    o.connect(f).connect(g); this.place(g, 0.35 + R() * 0.55, R() * 1.4 - 0.7); o.start(t0); o.stop(t + 0.2);
+  // Birds the world can see (gfx/wildlife.js) call from where they are: dist 0 close to 1 far off, pan -1 to 1.
+  wild(kind, dist, pan, n = 1) {
+    if (!this.on || !this.ctx) return;
+    const q = 1 - Math.min(0.85, (this.scene.dust || 0) * 1.1);
+    if (q < 0.4) return;
+    if (kind === 'kookaburra') this.kookaburra(dist, pan, n);
+    else if (kind === 'cockatoos') this.cockatoo(dist, pan, n);
+    else if (kind === 'galahs') this.galahs(dist, pan, n);
   }
-  cockatoo() {
-    if (this.playBuf('cockatoos', this.amb, 0.35, R() * 1.6 - 0.8)) return;
-    const c = this.ctx, t = c.currentTime + 0.05, s = this.src(this.white, false), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.frequency.setValueAtTime(2200, t); f.frequency.linearRampToValueAtTime(3200, t + 0.35); f.Q.value = 5;
-    this.env(g, t, 0.05, 0.03, 0.4); s.connect(f).connect(g); this.place(g, 0.3 + R() * 0.6, R() * 1.6 - 0.8); s.start(t); s.stop(t + 0.6);
+  // The laugh: a few low chuckles, a rising, rolling "koo-koo-kaa-kaa" in waves, then chuckles falling away.
+  // n birds join in, each a little later, a touch higher or lower and placed a little apart.
+  kookaburra(dist = 0.35 + R() * 0.55, pan = R() * 1.4 - 0.7, n = 1) {
+    if (this.playBuf('kookaburra', this.amb, 0.4, pan, dist)) return;
+    const t0 = this.ctx.currentTime + 0.05;
+    for (let b = 0; b < Math.min(3, Math.max(1, n)); b++) this.laugh(t0 + (b ? 0.5 + b * 0.45 + R() * 0.5 : 0), Math.min(1, dist + (b ? R() * 0.1 : 0)), Math.max(-1, Math.min(1, pan + (b ? (R() - 0.5) * 0.7 : 0))), 1 + (b ? (R() - 0.5) * 0.16 : 0));
+  }
+  laugh(t0, dist, pan, k) {
+    const c = this.ctx, o = c.createOscillator(), nz = this.src(this.white), ng = c.createGain(), env = c.createGain(), rough = c.createOscillator(), rg = c.createGain(), am = c.createGain();
+    const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), out = c.createGain();
+    o.type = 'sawtooth'; ng.gain.value = 0.35; env.gain.value = 0; am.gain.value = 0.65; rough.frequency.value = 58 + R() * 24; rg.gain.value = 0.35;
+    f1.type = 'bandpass'; f1.Q.value = 2.4; f2.type = 'bandpass'; f2.frequency.value = 2700; f2.Q.value = 2.5;
+    rough.connect(rg).connect(am.gain); o.connect(am); nz.connect(ng).connect(am); am.connect(env);
+    env.connect(f1).connect(out); env.connect(f2); f2.connect(out); out.gain.value = 1.6;
+    let t = t0;
+    const syl = (f, d, peak, glide = 1.3) => {
+      o.frequency.setValueAtTime(f * k, t); o.frequency.linearRampToValueAtTime(f * k * glide, t + d * 0.4); o.frequency.linearRampToValueAtTime(f * k * 0.9, t + d);
+      f1.frequency.setValueAtTime(f * k * 1.8, t);
+      env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(peak, t + d * 0.25); env.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    };
+    for (let i = 0, n = 3 + Math.floor(R() * 3); i < n; i++) { syl(430 + R() * 70, 0.1, 0.012 + i * 0.002, 1.15); t += 0.17 + R() * 0.05; }
+    for (let i = 0; i < 6; i++) { syl(i % 2 ? 1100 : 680, 0.11, 0.02 + i * 0.003); t += 0.13; }
+    const n = 12 + Math.floor(R() * 8), waves = 2 + Math.floor(R() * 2);
+    for (let i = 0; i < n; i++) { const w = Math.sin((i / n) * Math.PI * waves); syl(950 + 450 * w + R() * 90, 0.085, 0.034 + 0.01 * w, 1.35); t += 0.088 + R() * 0.018; }
+    for (let i = 0, m = 4 + Math.floor(R() * 3); i < m; i++) { syl(720 - i * 60, 0.11, 0.024 - i * 0.003, 1.1); t += 0.15 + i * 0.02; }
+    this.place(out, dist, pan); o.start(t0); nz.start(t0); rough.start(t0); o.stop(t + 0.2); nz.stop(t + 0.2); rough.stop(t + 0.2);
+  }
+  // Sulphur-crested cockatoos: harsh, raspy screeches, several at once when the mob goes up.
+  cockatoo(dist = 0.3 + R() * 0.6, pan = R() * 1.6 - 0.8, n = 1) {
+    if (this.playBuf('cockatoos', this.amb, 0.35, pan, dist)) return;
+    const t0 = this.ctx.currentTime + 0.05;
+    for (let i = 0; i < Math.min(6, Math.max(1, n)); i++) this.screech(t0 + (i ? R() * 1.6 : 0), Math.min(1, dist + R() * 0.12), Math.max(-1, Math.min(1, pan + (R() - 0.5) * 0.5)));
+  }
+  screech(t, dist, pan) {
+    const c = this.ctx, d = 0.45 + R() * 0.4, f0 = 1250 + R() * 550, o = c.createOscillator(), nz = this.src(this.white, false), ng = c.createGain(), mix = c.createGain(), rough = c.createOscillator(), rg = c.createGain(), am = c.createGain();
+    const sh = c.createWaveShaper(), curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 127.5 - 1; curve[i] = Math.tanh(x * 3.2); } sh.curve = curve;
+    const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(), out = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * 0.8, t); o.frequency.linearRampToValueAtTime(f0 * 1.1, t + 0.07); o.frequency.linearRampToValueAtTime(f0 * 0.72, t + d);
+    rough.frequency.value = 95 + R() * 50; rg.gain.value = 0.6; am.gain.value = 0.5; ng.gain.value = 0.7;
+    f1.type = 'bandpass'; f1.frequency.value = 1900; f1.Q.value = 1.3; f2.type = 'bandpass'; f2.frequency.value = 3400; f2.Q.value = 2;
+    rough.connect(rg).connect(am.gain); o.connect(mix); nz.connect(ng).connect(mix); mix.connect(am).connect(sh).connect(g);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.04, t + 0.03); g.gain.linearRampToValueAtTime(0.03, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    g.connect(f1).connect(out); g.connect(f2).connect(out); out.gain.value = 0.9;
+    this.place(out, dist, pan); o.start(t); nz.start(t); rough.start(t); o.stop(t + d + 0.05); nz.stop(t + d + 0.05); rough.stop(t + d + 0.05);
+  }
+  // Galahs: a flock's high, squeaky "chet" contact calls, tumbling over one another.
+  galahs(dist = 0.5, pan = 0, n = 1) {
+    const c = this.ctx, t0 = c.currentTime + 0.05, m = 4 + Math.floor(R() * 5) * Math.max(1, Math.min(3, n));
+    for (let i = 0; i < m; i++) {
+      const t = t0 + R() * (0.8 + n * 0.4), f = 2500 + R() * 1100, d = 0.05 + R() * 0.05, o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.15, t); o.frequency.exponentialRampToValueAtTime(f * 0.78, t + d);
+      this.env(g, t, 0.012, 0.006, d); o.connect(g); this.place(g, Math.min(1, dist + R() * 0.1), Math.max(-1, Math.min(1, pan + (R() - 0.5) * 0.5))); o.start(t); o.stop(t + d + 0.05);
+    }
   }
   // A distant Merino: a bleat through two formants with a slight wobble.
   sheep() {

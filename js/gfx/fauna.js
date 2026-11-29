@@ -1,10 +1,10 @@
-// Animals: Merino sheep that graze, a mob of eastern grey kangaroos, galahs and cockatoos, and a wedge-tailed eagle.
+// Animals: Merino sheep that graze and mobs of eastern grey kangaroos. The birds live in gfx/wildlife.js.
 import * as THREE from 'three';
 import { patch, rng } from './shaderlib.js';
 import { mergeGeos, tintGeo } from './ground.js';
-import { PAD_GEO, heightAt, bilin, inAnyPad, nearRoad } from './layout.js';
+import { PAD_GEO, heightAt, bilin, inAnyPad, nearRoad, smooth } from './layout.js';
 
-function ellipsoid(rx, ry, rz, x, y, z, col, seg = 12, lumps = 0, seed = 0) {
+export function ellipsoid(rx, ry, rz, x, y, z, col, seg = 12, lumps = 0, seed = 0) {
   const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.7));
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -15,7 +15,7 @@ function ellipsoid(rx, ry, rz, x, y, z, col, seg = 12, lumps = 0, seed = 0) {
   g.computeVertexNormals();
   return tintGeo(g, col);
 }
-function limb(r0, r1, a, b, col, seg = 6) {
+export function limb(r0, r1, a, b, col, seg = 6) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
   const g = new THREE.CylinderGeometry(r1, r0, L, seg); g.translate(0, L / 2, 0);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate(A.x, A.y, A.z);
@@ -52,7 +52,7 @@ export function roo() {
   return mergeWith(parts, 'aHead');
 }
 // A bird with two wing panels flagged for flapping; colours: back/wings, chest/head, crest.
-function birdGeo(back, chest, crest, tail = 0.35) {
+export function birdGeo(back, chest, crest, tail = 0.35) {
   const parts = [ellipsoid(0.13, 0.12, 0.3, 0, 0, 0, back, 8), ellipsoid(0.1, 0.1, 0.18, 0, -0.03, 0.12, chest, 8), ellipsoid(0.09, 0.09, 0.1, 0, 0.04, 0.3, chest, 8), ellipsoid(0.03, 0.06, 0.07, 0, 0.13, 0.27, crest, 5)];
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute([-0.09, 0, -0.2, 0.09, 0, -0.2, 0, 0, -0.2 - tail], 3)); tg.computeVertexNormals(); parts.push(tintGeo(tg, back));
   for (const s of [-1, 1]) {
@@ -76,12 +76,6 @@ function grazeMat(key, pivot, amount, fleece = 0) {
       vOP = position;
       if (aHead > 0.5) { vec3 piv = vec3(0.0, ${pivot[0].toFixed(2)}, ${pivot[1].toFixed(2)}); vec3 q = transformed - piv; float ga = gz * ${amount.toFixed(2)}; float c = cos(ga), s = sin(ga); q = vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); transformed = q + piv; }`,
     uniforms: { uGrazeAll: { value: 1 } },
-  });
-}
-function birdMat(key, flapU) {
-  return patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), {
-    key, vHead: 'attribute float aWing; uniform float uTime; uniform float uFlap;', uniforms: { uFlap: flapU },
-    vBegin: 'float bph = float(gl_InstanceID) * 1.7; float fa = sin(uTime * 15.0 + bph) * 0.85 * uFlap + 0.12 * uFlap; float wy = abs(aWing) * sin(fa); transformed.y += wy * 0.62; transformed.x *= mix(1.0, cos(fa), min(1.0, abs(aWing))); float fold = (1.0 - smoothstep(0.0, 0.05, uFlap)) * min(1.0, abs(aWing) * 3.0); transformed.x *= 1.0 - fold * 0.78; transformed.z -= fold * 0.06; transformed.y += fold * 0.06;',
   });
 }
 
@@ -127,75 +121,46 @@ export const FaunaMethods = {
   },
 
   // Kangaroos: mobs at the timbered edges of the farm and out past the boundary, grazing and bounding about.
+  // In a dry year they come in at dusk: from late afternoon to first light some of the mobs bound in over the
+  // fences to graze the nearest paddock, and go back to the timber in the morning. The drier it is the more of
+  // them come, and in a real dry run (or a drought) a few extra mobs turn up from out in the edge country.
   buildRoos() {
     const r = rng(616), homes = [[-232, 40, 26], [-226, 150, 22], [232, -110, 26], [215, 150, 24], [-120, 262, 24], [-90, -300, 40], [260, -330, 36], [-330, 260, 30], [380, 60, 34]];
-    this.roos = [];
-    for (const [hx, hz, rad] of homes) for (let i = 0; i < 5 + Math.floor(r() * 4); i++) { const x = hx + (r() - 0.5) * rad, z = hz + (r() - 0.5) * rad; this.roos.push({ hx, hz, rad, x, z, a: r() * 6.28, tx: x, tz: z, hop: 0, t: r() * 12, big: r() < 0.25 ? 1.25 : 0.9 + r() * 0.2 }); }
+    const nearestPad = (x, z) => Object.keys(PAD_GEO).sort((a, b) => { const [ax, az] = bilin(PAD_GEO[a], 0.5, 0.5), [bx, bz] = bilin(PAD_GEO[b], 0.5, 0.5); return Math.hypot(ax - x, az - z) - Math.hypot(bx - x, bz - z); })[0];
+    this.roos = []; this.rooMobs = [];
+    const mob = (hx, hz, rad, dry, n, rr) => { const m = { hx, hz, rad, dry, pad: nearestPad(hx, hz), pu: 0.25 + rr() * 0.5, pv: 0.25 + rr() * 0.5, raid: dry ? 0 : rr(), in: false, show: !dry }; this.rooMobs.push(m); return m; };
+    for (const [hx, hz, rad] of homes) { const m = mob(hx, hz, rad, false, 0, () => 0.5); for (let i = 0; i < 5 + Math.floor(r() * 4); i++) { const x = hx + (r() - 0.5) * rad, z = hz + (r() - 0.5) * rad; this.roos.push({ mob: m, hx, hz, rad, x, z, a: r() * 6.28, tx: x, tz: z, hop: 0, t: r() * 12, big: r() < 0.25 ? 1.25 : 0.9 + r() * 0.2 }); } }
+    const r2 = rng(617);
+    for (const m of this.rooMobs) { m.pu = 0.25 + r2() * 0.5; m.pv = 0.25 + r2() * 0.5; m.raid = r2(); }
+    for (const [hx, hz, rad] of [[-430, -120, 32], [440, -250, 34], [-40, -460, 30]]) { const m = mob(hx, hz, rad, true, 0, r2); for (let i = 0; i < 5 + Math.floor(r2() * 4); i++) { const x = hx + (r2() - 0.5) * rad, z = hz + (r2() - 0.5) * rad; this.roos.push({ mob: m, hx, hz, rad, x, z, a: r2() * 6.28, tx: x, tz: z, hop: 0, t: r2() * 12, big: r2() < 0.25 ? 1.25 : 0.9 + r2() * 0.2 }); } }
     this.rooMat = grazeMat('roo', [1.55, 0.2], 1.25, 0.35);
     this.rooMesh = new THREE.InstancedMesh(roo(), this.rooMat, this.roos.length); this.rooMesh.castShadow = true; this.rooMesh.receiveShadow = true; this.rooMesh.frustumCulled = false; this.scene.add(this.rooMesh);
   },
+  // How dry it is for the roos, 0 to 1: the edge country's dryness dial, or a drought.
+  rooDryness() { return Math.max(smooth(0.55, 0.85, this.arid ?? 0.5), this.droughtNow ? 1 : 0); },
   updateRoos(dt, T) {
     const m4 = this._m4r ||= new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const h = ((this.tod % 24) + 24) % 24, eve = h >= 16.6 || h < 7.2, dry = this.rooDryness();
+    for (const m of this.rooMobs) { m.show = !m.dry || dry > 0.3; m.in = eve && m.show && (m.dry || m.raid < dry * 0.85); if (m.in) [m.px, m.pz] = bilin(PAD_GEO[m.pad], m.pu, m.pv); }
+    // The month timelapse races the clock, so the roos hurry too.
+    const quick = this.anim ? 3 : 1;
     this.roos.forEach((k, i) => {
+      const M = k.mob, [cx, cz, rad] = M.in ? [M.px, M.pz, 18] : [k.hx, k.hz, k.rad];
+      if (k.inside !== M.in) { k.inside = M.in; k.t = Math.random() * (M.in ? 6 : 4) / quick; k.go = true; }
       k.t -= dt;
       if (k.t < 0) {
-        if (Math.random() < 0.3) { const a = Math.random() * 6.28, d = 4 + Math.random() * 14; k.tx = k.hx + Math.cos(a) * k.rad * 0.6 + Math.cos(a) * d * 0.3; k.tz = k.hz + Math.sin(a) * k.rad * 0.6; k.t = 6 + Math.random() * 4; }
+        if (k.go || Math.random() < 0.3) { const a = Math.random() * 6.28, d = rad * (0.15 + Math.random() * 0.5); k.tx = cx + Math.cos(a) * d; k.tz = cz + Math.sin(a) * d; k.t = 6 + Math.random() * 4; k.go = false; }
         else k.t = 3 + Math.random() * 9;
       }
       const dx = k.tx - k.x, dz = k.tz - k.z, d = Math.hypot(dx, dz);
       let lift = 0, lean = 0;
-      if (d > 0.4) { k.a = Math.atan2(dx, dz); const sp = Math.min(d, 7.5 * dt); k.x += dx / d * sp; k.z += dz / d * sp; k.hop += dt * 2.6; lift = Math.abs(Math.sin(k.hop * Math.PI)) * 1.1; lean = 0.45; }
+      if (d > 0.4) { k.a = Math.atan2(dx, dz); const sp = Math.min(d, (d > 25 ? 10 : 7.5) * quick * dt); k.x += dx / d * sp; k.z += dz / d * sp; k.hop += dt * 2.6 * Math.min(2, quick); lift = Math.abs(Math.sin(k.hop * Math.PI)) * 1.1; lean = 0.45; }
+      // The extra dry-country mobs are only about in a dry run (they're far out, so they simply aren't there otherwise).
+      if (!M.show && Math.hypot(k.x - k.hx, k.z - k.hz) < k.rad * 1.5) { m4.makeScale(0, 0, 0); this.rooMesh.setMatrixAt(i, m4); return; }
       p.set(k.x, heightAt(k.x, k.z) + lift, k.z);
       q.setFromAxisAngle(up, k.a); if (lean) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), lean));
       m4.compose(p, q, s.setScalar(1.25 * k.big)); this.rooMesh.setMatrixAt(i, m4);
     });
     this.rooMesh.instanceMatrix.needsUpdate = true;
-  },
-
-  // Birds: a galah flock that flies in, feeds on the ground and leaves; cockatoos wheeling over the creek; an eagle riding the thermals.
-  buildBirds() {
-    this.flapG = { value: 1 }; this.flapC = { value: 1 }; this.flapE = { value: 0.15 };
-    const mk = (geo, key, flap, n, sc) => { const m = new THREE.InstancedMesh(geo, birdMat(key, flap), n); m.frustumCulled = false; m.castShadow = true; this.scene.add(m); m.userData.sc = sc; return m; };
-    this.galahs = mk(birdGeo('#a3a29f', '#dc6f88', '#f2c2cc'), 'galah', this.flapG, 30, 2.1);
-    this.cockies = mk(birdGeo('#f1efe8', '#f4f2ec', '#f2d23c', 0.4), 'cocky', this.flapC, 18, 2.4);
-    this.eagle = mk(birdGeo('#3a2f27', '#4a3b30', '#6b5640', 0.55), 'eagle', this.flapE, 1, 7);
-    const r = rng(5); this.birdData = Array.from({ length: 30 }, () => ({ ox: (r() - 0.5) * 34, oy: (r() - 0.5) * 8, oz: (r() - 0.5) * 22, ph: r() * 6, gx: (r() - 0.5) * 26, gz: (r() - 0.5) * 18 }));
-    this.birdT = 0;
-  },
-  updateBirds(dt) {
-    this.birdT += dt; const T = this.birdT, cyc = 70, t = T % cyc;
-    const m4 = this._m4b ||= new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler();
-    // Galahs: arrive (0-14s), feed (14-44s), leave (44-58s), gone.
-    const land = this.galahSpot || [-110, 8], from = [-520, -160], to = [520, 120];
-    let mode = 'gone', k = 0;
-    if (t < 14) { mode = 'in'; k = t / 14; } else if (t < 44) { mode = 'feed'; k = (t - 14) / 30; } else if (t < 58) { mode = 'out'; k = (t - 44) / 14; }
-    this.flapG.value = mode === 'feed' ? 0 : 1;
-    const ease = x => x * x * (3 - 2 * x);
-    this.birdData.forEach((b, i) => {
-      let x, y, z, yaw, pitch = 0, sc = mode === 'feed' ? 1.35 : this.galahs.userData.sc;
-      if (mode === 'feed') { const hopT = Math.sin(T * 0.8 + b.ph); x = land[0] + b.gx + Math.sin(T * 0.13 + b.ph) * 2; z = land[1] + b.gz + Math.cos(T * 0.11 + b.ph) * 2; y = heightAt(x, z) + 0.28 + Math.max(0, hopT - 0.85) * 2; yaw = b.ph + Math.sin(T * 0.5 + i) * 0.8; pitch = Math.max(0, Math.sin(T * 2.3 + b.ph)) * 0.6; }
-      else if (mode === 'in' || mode === 'out') {
-        const kk = mode === 'in' ? ease(k) : ease(k), A = mode === 'in' ? from : land, B = mode === 'in' ? land : to;
-        const lx = A[0] + (B[0] - A[0]) * kk, lz = A[1] + (B[1] - A[1]) * kk + Math.sin(kk * 5) * 18;
-        const alt = mode === 'in' ? 55 * (1 - kk) * (1 - kk) + 50 * Math.sin(kk * Math.PI) * 0.3 : 55 * kk * kk + 20 * Math.sin(kk * Math.PI);
-        const spread = mode === 'in' ? 1 - kk * 0.5 : 0.5 + kk * 0.5;
-        x = lx + (b.ox + Math.sin(T * 1.3 + b.ph) * 3) * spread + (mode === 'in' ? b.gx * kk : b.gx * (1 - kk)); z = lz + b.oz * spread + (mode === 'in' ? b.gz * kk : b.gz * (1 - kk));
-        y = Math.max(heightAt(x, z) + 0.3, heightAt(lx, lz) + alt + b.oy * spread + 0.4); yaw = Math.atan2(B[0] - A[0], B[1] - A[1]);
-      } else { x = 0; y = -999; z = 0; yaw = 0; }
-      e.set(pitch, yaw, Math.sin(T * 0.9 + b.ph) * 0.15, 'YXZ'); q.setFromEuler(e); m4.compose(p.set(x, y, z), q, s.setScalar(sc)); this.galahs.setMatrixAt(i, m4);
-    });
-    this.galahs.instanceMatrix.needsUpdate = true;
-    // Cockatoos wheel round the big creek gums, screeching.
-    const cc = [-205, -40];
-    for (let i = 0; i < 18; i++) {
-      const b = this.birdData[i], a = T * 0.22 + i * 0.35 + Math.sin(T * 0.4 + b.ph) * 0.3, rad = 38 + b.ox * 0.6;
-      const x = cc[0] + Math.cos(a) * rad, z = cc[1] + Math.sin(a) * rad * 0.7, y = heightAt(cc[0], cc[1]) + 24 + b.oy + Math.sin(a * 2) * 4;
-      e.set(0, -a, 0.35, 'YXZ'); q.setFromEuler(e); m4.compose(p.set(x, y, z), q, s.setScalar(this.cockies.userData.sc)); this.cockies.setMatrixAt(i, m4);
-    }
-    this.cockies.instanceMatrix.needsUpdate = true;
-    // The eagle circles high over the western hills.
-    const ea = T * 0.07, ex = -320 + Math.cos(ea) * 140, ez = -260 + Math.sin(ea) * 110;
-    e.set(0, -ea, 0.28, 'YXZ'); q.setFromEuler(e); m4.compose(p.set(ex, 150 + Math.sin(T * 0.13) * 12, ez), q, s.setScalar(this.eagle.userData.sc)); this.eagle.setMatrixAt(0, m4); this.eagle.instanceMatrix.needsUpdate = true;
-    this.flapE.value = Math.max(0, Math.sin(T * 0.21)) > 0.95 ? 0.8 : 0.04;
   },
 };
