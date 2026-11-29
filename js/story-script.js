@@ -73,7 +73,8 @@ C.home = {
   cast: 'marg', expr: 'neutral', place: 'The verandah, Kurrajong Downs', title: 'Coming home', open: false,
   nodes: {
     start: { lines: g => [['', 'The verandah still smells of smoke when the wind comes from the north. Gran has two mugs of tea on the rail, and a folder under her arm that she pretends is not for you.'],
-      ['marg', "You made good time. Sit."],
+      ['', 'It is four years since you were last here, for the funeral, and you were back in Sydney by the Tuesday. Before that it was school holidays, the summers your parents could not agree on, and the ute tray down to the crossing with Pat.'],
+      ['marg', "You made good time. Sit. You've still got the city on you. It wears off."],
       ['marg', "The hill paddocks are black to the fence. The house came through. Tom saved the woolshed and lost the machinery shed, and your grandfather's fences went the way of your grandfather."],
       ['marg', `The bank is patient for now. ${full(g.S.cash)} in the account after the clean-up, and Diane would like a plan by winter. So would I.`]],
       choices: [{ label: 'Ask what she needs from you', to: 'needs' }, { label: 'Ask about the district', to: 'district' }] },
@@ -84,13 +85,16 @@ C.home = {
       ['marg', "Hannah Delaney, down the creek, has two of the thirteen children at the school. Rhonda drives the bus and knows everything before it happens. Col Fraser has the brigade, what's left of it. Kyle Hall runs the fire breaks on Bluebush, and the district has been leaning on that crew for years without saying thank you."],
       ['marg', "The Carrows walked off in the millennium drought, owing the district money and goodwill. Their place is still sitting empty over the creek. The Hendersons went before that. You'll see their windmill from the trail. Nobody wants to be next."]],
       choices: [{ label: 'Tell her what you mean to do', to: 'promise' }] },
-    promise: { lines: () => [['', 'Gran waits. She has always been good at waiting.']],
+    promise: { lines: () => [['', 'Gran puts the folder on the rail between the mugs. Inside is a listing authority from Craig, the stock and station agent, filled in except for the signatures.'],
+      ['marg', "I know why you came. You came because I rang, and I have never rung. And I know what you mean to do: patch it up, sort the insurance, sell it, and go back to Sydney and your sensible job. Don't look like that. Your mother told me, and I'd have guessed."],
+      ['marg', "So here's my offer. Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me."],
+      ['', 'She closes the folder. She has always been good at waiting.']],
       choices: [
-        { label: "I'll stay, and see it through with you", sub: 'A promise to her, and through her to the district', set: { promise: 'stay', promised_marg: 1 }, rel: [['marg', 2]], mem: ['marg', 'Promised to stay and see it through.'], to: 'stay' },
-        { label: "I'll get the farm right first. The district can wait", sub: 'Honest, and she will hold you to it', set: { promise: 'farm' }, mem: ['marg', 'Said the farm comes first.'], to: 'farm' },
-        { label: 'Teach me how you hold it all together', sub: 'Learn the district from the person who runs it', set: { promise: 'learn' }, rel: [['marg', 1]], mem: ['marg', 'Asked to learn how the district works.'], to: 'learn' },
+        { label: 'Shake on it: until next summer, and a real go', sub: 'A promise to her, and through her to the district', set: { promise: 'stay', promised_marg: 1 }, rel: [['marg', 2]], mem: ['marg', 'Shook on it: until next summer, and a real go.'], to: 'stay' },
+        { label: 'Until next summer. But the farm comes first, not the district', sub: 'Honest, and she will hold you to it', set: { promise: 'farm', promised_marg: 1 }, mem: ['marg', 'Agreed to next summer, the farm first.'], to: 'farm' },
+        { label: 'Until next summer. And teach me how you hold it all together', sub: 'Learn the district from the person who runs it', set: { promise: 'learn', promised_marg: 1 }, rel: [['marg', 1]], mem: ['marg', 'Agreed to next summer, and asked to learn how the district works.'], to: 'learn' },
       ] },
-    stay: { lines: () => [['marg', "Then I'll hold you to it. Long enough for people to see you keep turning up. That's all trust is out here. Turning up, and then turning up again."]], end: true },
+    stay: { lines: () => [['marg', "Then I'll hold you to it. Not to staying. To trying. Long enough for people to see you keep turning up. That's all trust is out here. Turning up, and then turning up again."]], end: true },
     farm: { lines: () => [['marg', "Fair. A farm that goes under helps nobody."], ['marg', "But the fire trail is your boundary as much as Gus's, and the crossing is your road as much as Hannah's. The district will come to you whether you go to it or not."]], end: true },
     learn: { lines: () => [['marg', "Nobody holds it together. You notice what's about to break and get there first. And you keep your word, so that when you ask, people come."], ['marg', 'Start with Gus. Do what you say you will. Then do it again.']], end: true },
   },
@@ -305,13 +309,44 @@ C.workingBee = {
   },
 };
 
+// --- Next summer: Gran's promise comes due ---
+// In March she said: "Give it until next summer. If you still want to sell, I'll sign whatever you put in front
+// of me." After the first December, she brings the folder back out. Selling ends the story there.
+const heldFire = g => /held/.test(((g.S.saga.mem.col || []).slice(-1)[0] || {}).text || '');
+const friends = g => DISTRICT_PEOPLE.filter(id => id !== 'marg' && trust(g.S, id) >= 2).length;
+C.summer = {
+  cast: 'marg', expr: 'thoughtful', place: 'The verandah, Kurrajong Downs', title: 'Next summer',
+  nodes: {
+    start: { lines: g => [['', `The year is nearly out. ${heldFire(g) ? 'The hill paddocks are brown, not black, and the smoke from the ridge has cleared.' : 'The hill paddocks are black again, and the smell of smoke has got into the curtains.'} Gran comes out with two mugs of tea and the folder from March.`],
+      ['marg', "It's summer. I said I'd ask, so I'm asking."],
+      ['marg', "Craig's papers. I haven't touched them. And your old office rang the house on Tuesday. They'd have you back in February, same desk. I wrote the number down."],
+      ['marg', friends(g) >= 3 ? 'Before you say anything: Rhonda knows, so the whole district knows, and half of them have rung me to say they hope you stay. I told them it was none of their business. It is a bit their business.'
+        : friends(g) >= 1 ? "Some people would miss you. More than you'd think. I'm not going to tell you who." : "Nobody's going to beg you to stay. That's not how it works out here. They'll just notice if you go."],
+      ['marg', "If you still want to sell, I'll sign whatever you put in front of me. I meant it in March and I mean it now."]],
+      choices: [
+        { label: "Tear up Craig's papers. You're staying", sub: 'Kurrajong Downs stays in the family, and the story goes on to a second year', set: { staying: 1, kept_promise_marg: 1 }, rel: [['marg', 2], ['tom', 1]], mem: [['marg', "Tore up Craig's papers. Staying."], ['tom', "Heard they're staying on."]], act: g => record(g.S, { kind: 'milestone', h: 'Staying on', b: "Next summer came, and you tore up the agent's papers." }), to: 'stay' },
+        { label: 'Ask her for one more year before you decide', sub: 'Honest. The papers go back in the drawer, and the second year starts', set: { notYet: 1, kept_promise_marg: 1 }, mem: ['marg', 'Asked for one more year before deciding.'], to: 'notYet' },
+        { label: 'Put the papers in front of her', sub: 'She signs, as she promised. The place is sold, and the story ends here', set: { soldUp: 1, sold_up: 1 }, rel: [['marg', -1], ['tom', -2]], mem: [['marg', 'Asked her to sign. She did.'], ['tom', 'Told him the place is being sold.']], act: g => { const s = g.S.saga; s.ending = 'sold'; record(g.S, { kind: 'setback', h: 'Kurrajong Downs is for sale', b: 'Next summer came, and Gran signed the listing, as she said she would.' }); }, to: 'sell' },
+      ] },
+    stay: { lines: g => [['', 'The papers go into the stove. It is forty degrees and the stove is not lit, so Gran has to light it, which she does without a word.'],
+      ['marg', g.S.saga.promise === 'farm' ? "You said the farm first. Fine. But you'll find the district doesn't stop at our fence. It never did." : "Good. I'll ring the office in Sydney and tell them. No, I won't. You will."],
+      ['marg', "Next year I'm going to ask you for something, and you're going to say yes."]], end: true },
+    notYet: { lines: () => [['', 'Gran puts the folder back in the drawer with your grandfather\'s things, the place where things go that can wait.'],
+      ['marg', "Another year. That's fair. I gave your grandfather a year when he brought me out here, and look at me."]], end: true },
+    sell: { lines: g => [['', 'Gran takes the pen out of her cardigan pocket. She reads every page, because she always reads every page, and then she signs where Craig has put the little yellow flags.'],
+      ['marg', "There. I said I would."],
+      ['marg', trust(g.S, 'tom') >= 2 ? "Tell Tom yourself, and tell him before Rhonda does. And see Craig puts him in the contract with the stock. Your grandfather owed him that much." : "Tell Tom yourself. Before Rhonda does."],
+      ['', "Craig lists Kurrajong Downs in March. Until it settles the place is yours to run, and the district carries on around it, the way it did before you came home."]], end: true },
+  },
+};
+
 // --- Year two ---
 C.yearTwo = {
   cast: 'marg', expr: 'tired', place: 'The kitchen, Kurrajong Downs', title: 'Gran',
   nodes: {
     start: { lines: g => [['', 'Gran had a fall in the woolshed in February. Nothing broken, the doctor says, but she drives at night less now, and she has started leaving the folder on the table where you can see it.'],
       ['marg', "I've been mayor for six years and chair of the recovery committee since the smoke cleared. I can do one of them properly. Not both."],
-      ['marg', g.S.saga.promise === 'stay' ? "You said you'd stay and see it through. I'm asking what that means now." : g.S.saga.promise === 'farm' ? "You said the farm first, and you meant it. The farm's on its feet. So I'm asking." : "You asked me how to hold it together. This is the part where I hand you a piece of it."]],
+      ['marg', F(g.S).notYet ? "You asked for another year, and you've got it. But the district doesn't wait while you make up your mind, so I'm asking anyway." : g.S.saga.promise === 'farm' ? "You tore up Craig's papers in December. You said the farm first, and you meant it, and the farm's on its feet. So I'm asking." : g.S.saga.promise === 'learn' ? "You tore up Craig's papers in December. You asked me how to hold it together. This is the part where I hand you a piece of it." : "You tore up Craig's papers in December. I'm asking what staying means now."]],
       choices: [
         { label: 'Take the chair of the fire recovery committee', sub: 'Your name on the hard decisions this year. About $300 a month in time off the farm', set: { committee: 1 }, rel: [['marg', 2], ['rhonda', 1], ['col', 1]], mem: [['marg', 'Took the chair of the fire recovery committee from her.'], ['rhonda', 'Took over the recovery committee.']], to: 'chair' },
         { label: "Say you'll back her up, but you can't chair it", sub: 'Help without the title', set: { committeeHelp: 1 }, rel: [['marg', 1]], mem: ['marg', "Said they'd back her up on the committee, but not chair it."], to: 'help' },
@@ -428,10 +463,13 @@ C.nick = {
       ['gus', trust(g.S, 'gus') >= 2 ? "I'm asking you because you're the only person under fifty who's moved here instead of away. Talk to him. Or give him something worth staying for. I don't know." : "Never mind. Not your business, Kelly."]],
       choices: [
         { label: 'Offer Nick casual work through shearing and sowing, alongside Tom', sub: 'About $3,600 over the season. Tom and Nick are mates', if: g => trust(g.S, 'gus') >= 2, set: { hiredNick: 1 }, pay: [['Casual wages: Nick Pappas through shearing and sowing', 'xWages', 3600]], rel: [['gus', 2], ['tom', 1]], mem: [['gus', 'Gave Nick work alongside Tom.'], ['tom', 'Took on Nick for the season.']], to: 'hired' },
+        { label: 'Go and tell Nick what ten years in Sydney is actually like', sub: 'You would know', set: { toldNick: 1 }, rel: [['gus', 1]], mem: ['gus', 'Told Nick the truth about Sydney.'], to: 'city' },
         { label: "Tell Gus that Nick might come back if he goes and sees something first", rel: [['gus', 0]], mem: ['gus', 'Said Nick might come back if he went and saw something first.'], to: 'go' },
         { label: 'Leave it with Gus', to: 'leave' },
       ] },
     hired: { lines: () => [['', 'Nick turns up on Monday at six with Tom, and by Friday the two of them have rebuilt the Top Hill yards without being asked. Gus pretends he had nothing to do with it.'], ['gus', "He says he'll go to Sydney next year. He said that last year."]], end: true },
+    city: { lines: () => [['', "You find Nick at the sheep yards and tell him the truth: the rent, the train at six-forty, the flat where you never met the neighbours, the job that was fine. Also the harbour on a winter morning, and that you don't regret going. He listens to all of it."],
+      ['gus', "He says you made it sound good and bad at the same time. I said that's what makes it true. Thanks, Kelly."]], end: true },
     go: { lines: () => [['gus', "Maybe. My father went to Melbourne for two years before he came here. Came back with a wife and a vine cutting. Maybe."]], end: true },
     leave: { lines: () => [['gus', 'Yeah.']], end: true },
   },
@@ -439,7 +477,7 @@ C.nick = {
 
 // Quick visits from the District record: a few lines that reflect where things stand. Once a month each.
 export const CHAT = {
-  marg: g => { const s = g.S.saga, y2 = g.S.t >= 12; return [['marg', y2 ? (F(g.S).committee ? "You're chairing, and nobody's resigned yet. That's a good start." : "I'm managing. Don't look at me like that.") : s.promise === 'stay' ? "You're turning up. People notice. Rhonda noticed first, which means everyone knows." : s.promise === 'farm' ? "The farm's looking better. Col says the trail's the next worry. I'm only passing it on." : "Today's lesson: the meeting is decided before the meeting. Go and see people."], ['marg', g.S.cash < -300000 ? 'And watch that overdraft. Diane rings me when she gets nervous, which she should not do, and does.' : 'Have a cup of tea before you go.']]; },
+  marg: g => { const s = g.S.saga, y2 = g.S.t >= 12; return [['marg', y2 ? (F(g.S).committee ? "You're chairing, and nobody's resigned yet. That's a good start." : "I'm managing. Don't look at me like that.") : g.S.t >= 6 ? "Summer's coming. I haven't forgotten what I said in March, and I know you haven't. You don't have to tell me yet." : s.promise === 'stay' ? "You're turning up. People notice. Rhonda noticed first, which means everyone knows." : s.promise === 'farm' ? "The farm's looking better. Col says the trail's the next worry. I'm only passing it on." : "Today's lesson: the meeting is decided before the meeting. Go and see people."], ['marg', g.S.cash < -300000 ? 'And watch that overdraft. Diane rings me when she gets nervous, which she should not do, and does.' : 'Have a cup of tea before you go.']]; },
   tom: g => [['tom', F(g.S).tomShare ? 'Ewes are in good nick. Nick reckons the yards are his idea now.' : trust(g.S, 'tom') >= 2 ? "Feed's holding on the creek flats. I'd keep the weaners off the hill another month." : trust(g.S, 'tom') <= -1 ? "Stock's fine." : "Bore on Windmill's playing up. I'll sort it."]],
   gus: g => [['gus', trust(g.S, 'gus') >= 2 ? "Kelly! Come and try the shiraz. It's terrible. My father's was worse." : trust(g.S, 'gus') <= -1 ? 'Tell Marg I said hello.' : "Hay's dear. Everything's dear. Nick wants to go to Sydney."]],
   hannah: g => [['hannah', g.S.saga.hannah === 'stays' ? "We signed. I've got a mortgage now. I keep reading it like it's going to change." : g.S.saga.crossing === 'repaired' ? "The bus is back on the short run. Jack thinks it's a miracle. I think it's arithmetic." : "Still the long way round. I've worked out how many hours that is this term. You don't want to know."]],
@@ -485,7 +523,7 @@ export const BEATS = [
   { id: 'brigade', t: 6, if: g => !F(g.S).joinedBrigade, run: 'brigade' },
   { id: 'workingBee', t: 7, run: 'workingBee' },
   { id: 'fire1', t: 9, run: 'fire:1' },
-  { id: 'year1', t: 9, run: 'yearEnd:1' },
+  { id: 'year1', t: 9, run: ['summer', 'yearEnd:1'] },
   { id: 'yearTwo', t: 12, run: 'yearTwo' },
   { id: 'carrow', t: 13, run: 'carrow' },
   { id: 'tomShare', t: 14, run: 'tomShare' },
@@ -578,15 +616,18 @@ export function yearEndRows(g, year) {
   const S = g.S, s = S.saga, place = { repaired: 'rebuilt', patched: 'patched', blocked: 'blocked', grant: 'waiting on the grant' }[s.trail];
   const last = (id, n = 1) => (s.mem[id] || []).slice(-n).map(m => m.text).join(' ');
   const rows = [['The farm', `${full(S.cash)} in the bank. ${full(s.spent.district)} spent on shared things so far.`]];
-  if (year === 1) rows.push(['Gus Pappas', last('gus', 2)], ['Hannah Delaney', last('hannah')], ['Tom Riley', last('tom')]);
+  if (year === 1) rows.push(['Next summer', s.ending === 'sold' ? 'Gran signed the listing. Kurrajong Downs goes on the market in March.' : s.flags.notYet ? 'You asked for one more year. The papers are back in the drawer.' : "You tore up the agent's papers. You're staying."], ['Gus Pappas', last('gus', 2)], ['Hannah Delaney', last('hannah')], ['Tom Riley', last('tom')]);
   else rows.push(['Gran', last('marg')], ['Tom Riley', last('tom')], ['Gus Pappas', last('gus', 2)], ['Hannah Delaney', s.hannah === 'stays' ? 'Bought the block. Staying, with Ruby and Jack at Yarran school.' : 'Leaving for Dubbo after Christmas.'], ['Kyle Hall', last('kyle') || 'You never went out to Bluebush.']);
   rows.push(['The district', [`Fire trail ${place}.`, `Carrow Road crossing ${s.crossing === 'repaired' ? 'repaired' : 'still undercut'}.`, `The Royal ${s.pubOpen ? (s.pub > 0.55 ? 'is holding on' : 'is struggling') : 'has closed'}.`, year === 2 ? `The store ${s.store === 'open' ? 'is open again' : 'is still shut'}.` : '', year === 2 ? `The bank ${s.bank === 'kept' ? 'stayed' : 'is closing'}.` : '', `The brigade is ${Math.round(s.brigade * 100)}% ready.`].filter(Boolean).join(' ')]);
-  return rows;
+  return rows.filter(r => r[1]);
 }
 export function granLine(g, year) {
   const s = g.S.saga, f = s.flags;
-  if (year === 1) return s.promise === 'stay' ? "You stayed. That's the whole of it, really. Next year I'm going to ask you for something, and you're going to say yes." : s.promise === 'farm' ? "You said the farm first, and you meant it, and the farm's still here. The district noticed what you did anyway. It always does." : "So. What did you learn? Don't tell me. Tell Rhonda. She'll put it in the minutes.";
+  if (s.ending === 'sold') return "So that's the year. You gave it a proper go, and you were honest at the end, which is more than the Carrows managed. Ring me from Sydney. Not just at Christmas.";
+  if (f.notYet) return "Another year, then. You can tell me which way you're leaning whenever you like. I'll pretend I hadn't noticed.";
+  if (year === 1) return s.promise === 'farm' ? "You said the farm first, and you meant it, and the farm's still here. The district noticed what you did anyway. It always does." : s.promise === 'learn' ? "So. What did you learn? Don't tell me. Tell Rhonda. She'll put it in the minutes." : "You stayed. That's the whole of it, really.";
   if (f.committee) return "Two years. You've got the committee, half the district's phone numbers, and Gus shouting at you in public, which means he respects you. I'm going to stand down as mayor in March. Don't argue. Somebody has to tell Rhonda, and it's going to be you.";
   if (f.committeeHelp) return "Two years. You drove me to every meeting and never once told me I was wrong in front of anyone. I'll do one more term. Then it's yours, if you want it. Think about it.";
+  if (f.notYet) return "Two years. You never did tell me which way you'd decided, and you never went back to Sydney either, so I've stopped asking. Craig's papers are still in the drawer. I think they'll stay there.";
   return "Two years. The farm's on its feet, and that was what you promised me, in the end. The district's another matter. It always will be.";
 }
