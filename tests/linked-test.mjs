@@ -12,7 +12,7 @@ function hubSnapshot(i, o = {}) {
     date: `${y}-${String(m + 1).padStart(2, '0')}`, month: i,
     national: { cash, farmRate: cash + 3.4 + (o.stress ?? 0), cpi: o.cpi ?? 2.6, outputGap: 0, aud: o.aud ?? 0.67, wageGrowth: 3.6, consumerConfidence: 100, fuelPrice: 185 },
     region: { state: 'QLD', localConfidence: 98, enso: o.enso ?? 0, weather: { rainfallAnomaly: o.rain ?? 0.2 * Math.sin(i * 1.7), soilMoisture: 0.5, fireDanger: 0 } },
-    commodity: { beef: 100, wheat: o.wheat ?? 100, barley: 100, cotton: 100 },
+    commodity: { beef: 100, wheat: o.wheat ?? 100, barley: 100, cotton: o.cotton ?? 100 },
     costs: { awardWageStep: m === 6 ? 3.5 : null },
     policy: { programs: [] }, shocks: o.shocks ?? [], headlines: [],
   };
@@ -117,6 +117,22 @@ test('rewrites sheep wording for a cattle farm, and is safe to run twice', () =>
     assert.equal(cattleWords(a), b); assert.equal(cattleWords(b), b);
   }
   assert.ok(!/ewes|rams|shearing/.test(cattleWords('The sheep year: rams join the ewes in March, lambs arrive in August, shearing is in September, older ewes are culled each February, and unsold lambs go to market in April.')));
+});
+
+test('grows cotton: priced off the hub, sold in bales, and added to an older save', () => {
+  const lo = openFarm({ seed: 6, economy: eco(2, { cotton: 70 }) }), hi = openFarm({ seed: 6, economy: eco(2, { cotton: 140 }) });
+  assert.ok(hi.price('cotton') > lo.price('cotton') * 1.7, 'the hub cotton index moves the price');
+  assert.ok(lo.canSow('cotton', 9) && !lo.canSow('cotton', 4), 'cotton goes in during October and November');
+  const farm = openFarm({ seed: 6, economy: eco(2) }); let bales = '', lint = 0, most = 0;
+  for (let i = 2; i < 122; i++) {
+    const r = stepFarm(farm, eco(i)); lint += r.output.volume.grainT.cotton || 0;
+    most = Math.max(most, farm.S.paddocks.filter(p => p.crop && p.crop.type === 'cotton').length);
+    for (const it of farm.report.items) if (/bales of cotton/.test(it.text)) bales = it.text;
+  }
+  assert.ok(lint > 100, `the manager grows some cotton (${lint} t of lint in ten years)`); assert.equal(most, 1, 'but never more than one paddock at a time');
+  assert.match(bales, /\d bales of cotton \(\d\.\d bales\/ha\)/);
+  const old = JSON.parse(JSON.stringify(farm.S)); delete old.silo.cotton; delete old.px.cotton; delete old.harvestPolicy.cotton;
+  const again = loadFarm(old); run(again, 122, 24); assert.ok(again.S.silo.cotton && again.S.px.cotton.base > 0, 'a save from before cotton gains it');
 });
 
 test('refuses a farm saved before the move', () => {

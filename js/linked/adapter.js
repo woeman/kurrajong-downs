@@ -13,7 +13,7 @@
 import { Game, newState, ACCT, clamp } from '../sim.js';
 import { MONTHS_LONG, CROPS, GRAINS, RAIN_MEAN } from '../data.js';
 import { pilotBefore, pilotAfter } from './autopilot.js';
-import { applyRegion, CattleMethods, REGION, REGION_PX, REGION_INDEX, REGION_BLOCKED_EVENTS, OPENING_COWS, OPENING_CROPPED } from './region.js';
+import { applyRegion, CattleMethods, REGION, REGION_PX, REGION_INDEX, REGION_BLOCKED_EVENTS, OPENING_COWS, OPENING_CROPPED, BALE_T } from './region.js';
 import { cattleWords } from './words.js';
 
 export const LINK_VERSION = 2;
@@ -62,8 +62,21 @@ export function readEconomy(snap, world = {}) {
   };
 }
 
+/** Cotton is not in the standalone game's state, so a linked farm gets its bins, price and harvest choice here. */
+function addCotton(S) {
+  if (!S.silo.cotton) S.silo.cotton = { t: 0, v: 0, prem: 0 };
+  if (!S.harvestPolicy.cotton) S.harvestPolicy.cotton = 'sell'; // it goes straight to the gin
+  if (!S.px.cotton) S.px.cotton = { base: PX_BASE.cotton, shock: 0 };
+  for (const h of S.hist) if (h.cotton == null) h.cotton = Math.round(PX_BASE.cotton / (S.macro.fx || 0.67) - 32);
+}
+const balesText = t => t.replace(/([\d,]+) t cotton \(([\d.]+) t\/ha\), SOR1/, (_, tt, y) => `${Math.round(+tt.replace(/,/g, '') / BALE_T).toLocaleString('en-AU')} bales of cotton (${(+y / BALE_T).toFixed(1)} bales/ha)`);
+
 export class LinkedGame extends Game {
-  constructor(S) { applyRegion(); super(S); }
+  constructor(S) { applyRegion(); super(S); addCotton(this.S); }
+  baseBasis(...a) { return super.basis(...a); }
+  // The price history the markets tab charts: the standalone game records its own four crops, so add cotton.
+  snapshot(R) { super.snapshot(R); const h = this.S.hist[this.S.hist.length - 1]; if (h) h.cotton = this.price('cotton'); }
+  baseRotF(...a) { return super.rotF(...a); }
   baseExpYield(...a) { return super.expYield(...a); }
   basePerils(...a) { return super.perils(...a); }
   get linked() { return true; }
@@ -162,7 +175,7 @@ export class LinkedGame extends Game {
     this.beforeMonth();
     const R = super.advance();
     for (const p of S.paddocks) if (p.crop && p.crop.type === 'canola' && p.crop.n < 90) p.crop.n = 90; // chickpeas fix their own
-    R.news = R.news.map(cattleWords); for (const it of R.items) it.text = cattleWords(it.text);
+    R.news = R.news.map(cattleWords); for (const it of R.items) it.text = balesText(cattleWords(it.text));
     R.link = buildReport(this, R);
     L.last = R.link;
     if (S.ledger.years.length > 12) S.ledger.years.splice(0, S.ledger.years.length - 12);
@@ -222,7 +235,7 @@ export function describe(g) {
     pastureHa: g.active().filter(p => p.use === 'pasture').reduce((s, p) => s + g.meta(p.id).ha, 0), farmedHa: g.farmedHa(),
     staff: 1 + S.staff.farmhand + S.staff.agronomist + S.staff.manager,
     drought: S.mods.drought > S.t, enso: S.climate.enso, dam: round(S.climate.dam, 2),
-    prices: { wheat: round(g.price('wheat')), barley: round(g.price('barley')), sorghum: round(g.price('sorghum')), chickpeas: round(g.price('canola')), cattleKg: round(g.woolPrice(), 2), weaner: round(g.lambPrice()), cow: round(g.ewePrice()) },
+    prices: { wheat: round(g.price('wheat')), barley: round(g.price('barley')), sorghum: round(g.price('sorghum')), chickpeas: round(g.price('canola')), cottonBale: round(g.price('cotton') * BALE_T), cattleKg: round(g.woolPrice(), 2), weaner: round(g.lambPrice()), cow: round(g.ewePrice()) },
     region: REGION,
   };
 }
@@ -260,7 +273,7 @@ export const canOpen = eco => eco.m === 2;
 
 export function openFarm({ seed = 20270301, name = 'Kurrajong Downs', economy }) {
   if (!canOpen(economy)) throw new Error('A linked farm opens its books in March.');
-  const S = newState(seed, name);
+  const S = newState(seed, name); addCotton(S);
   S.link = { v: LINK_VERSION, y0: economy.y, eco: economy, fuel: economy.fuel, level: 1, local: {}, shocks: {}, out: [], claimed: {}, last: null, pilot: {} };
   const g = new LinkedGame(S), M = S.macro;
   M.cash = economy.cash; M.infl = economy.cpi; M.gap = economy.gap; M.conf = economy.conf; M.fx = clamp(economy.aud, 0.4, 1.1);

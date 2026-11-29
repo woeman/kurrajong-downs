@@ -7,7 +7,8 @@
 //
 //   S.flock.ewes   breeding cows          S.flock.lambs  this year's calves (weaners once they are six months old)
 //   'canola'       chickpeas              px.lamb        a weaner, per head       px.wool   cattle, per kg liveweight
-import { CROPS, RAIN_MEAN, PADDOCKS } from '../data.js';
+import { CROPS, GRAINS, RAIN_MEAN, PADDOCKS } from '../data.js';
+import { HARVEST_MONTH } from '../sim.js';
 import { EVENTS } from '../events.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -26,10 +27,16 @@ const DOWNS_CROPS = {
   canola: { name: 'Chickpeas', sow: [4, 5], grow: 5, yPot: 2.0, water: 320, cost: 395, frost: 0.9, colour: '#b9a56a' },
   sorghum: { sow: [9, 10, 11], grow: 5, yPot: 4.8, water: 430, cost: 345 },
 };
+// Dryland cotton, a crop the standalone farm does not have. Tonnes are tonnes of lint (a bale is 227 kg). It is
+// thirsty and dear to grow, so it pays well on a full soil profile in a wet summer and badly in a dry one.
+// pilotMax: the most paddocks the manager will put under it at once.
+export const COTTON = { name: 'Cotton', season: 'summer', sow: [9, 10], grow: 6, yPot: 0.92, water: 560, cost: 900, frost: 0, cereal: false, colour: '#e8e4d8', pilotMax: 1, pilotMoisture: 42 };
+export const COTTON_HARVEST_MONTH = 3;
+export const BALE_T = 0.227;
 const DOWNS_SOILS = { creek: 'Black alluvial clay', redgum: 'Black cracking clay', windmill: 'Brigalow clay', tophill: 'Red-brown loam', stony: 'Shallow basalt ridge', back: 'Brigalow clay', kelly: 'Grey cracking clay' };
 // World prices that mean something different on this farm (US dollars): chickpeas a tonne, a weaner a head,
 // cattle a kilogram liveweight. The hub's beef index moves the last two.
-export const REGION_PX = { canola: 480, lamb: 760, wool: 2.75 };
+export const REGION_PX = { canola: 480, lamb: 760, wool: 2.75, cotton: 1860 };
 export const REGION_INDEX = { lamb: 'beef', wool: 'beef' };
 // Sheep cards that have no place on a cattle farm.
 export const REGION_BLOCKED_EVENTS = ['lambdeal', 'mulesing', 'coldsnap'];
@@ -47,6 +54,7 @@ export function applyRegion() {
   if (applied) return; applied = true;
   for (let i = 0; i < 12; i++) RAIN_MEAN[i] = DALBY_RAIN[i];
   for (const k in DOWNS_CROPS) Object.assign(CROPS[k], DOWNS_CROPS[k]);
+  CROPS.cotton = { ...COTTON }; if (!GRAINS.includes('cotton')) GRAINS.push('cotton'); HARVEST_MONTH.cotton = COTTON_HARVEST_MONTH;
   for (const p of PADDOCKS) if (DOWNS_SOILS[p.id]) p.soilType = DOWNS_SOILS[p.id];
   const cov = EVENTS.find(e => e.id === 'covenant');
   if (cov) cov.choices = g => {
@@ -67,6 +75,10 @@ export const CattleMethods = {
   buyEwes(n) { const pr = this.ewePrice() * 1.04, cost = n * pr; this.S.flock.ewes += n; this.post(`Bought ${n} cows at $${pr.toFixed(0)}`, [['livestock', cost], ['cash', -cost]], 'op:stock'); this.learnAll(['biological-assets']); },
   sellEwes(n) { const f = this.S.flock; n = Math.min(n, f.ewes); if (n <= 0) return; const pr = this.ewePrice() * 0.96, amt = n * pr; f.ewes -= n; this.post(`Sold ${n} cows at $${pr.toFixed(0)}`, [['cash', amt], ['livestock', -amt]], 'op:stock'); this.learn('biological-assets'); },
   sellLambs(n) { const f = this.S.flock; n = Math.min(n, f.lambs); if (n <= 0) return; const pr = this.lambSalePrice() * this.ageFactor(), amt = n * pr; f.lambs -= n; this.S.stats.lambsSold += n; this.post(`Sold ${n} weaners at $${pr.toFixed(0)}`, [['cash', amt], ['livestock', -amt]], 'op:stock'); this.learnAll(['biological-assets', 'accrual-cash']); },
+  // Local bids sag while everyone is harvesting: cotton is picked in autumn with the sorghum.
+  basis(c, m = this.moy()) { return c === 'cotton' ? ([3, 4, 5].includes(m) ? 13 : 0) + (this.S.mods.portStrike > this.S.t ? 26 : 0) : this.baseBasis(c, m); },
+  // Cotton on cotton builds up disease and pests.
+  rotF(p, c) { return c === 'cotton' && p.use !== 'pasture' && p.last[0] === 'cotton' ? 0.8 : this.baseRotF(p, c); },
   // Chickpeas fix their own nitrogen, so they yield as if well fertilised whatever was spread.
   expYield(p, c, n, W, m) { return this.baseExpYield(p, c, c === 'canola' ? Math.max(n, 90) : n, W, m); },
 

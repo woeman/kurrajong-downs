@@ -59,13 +59,18 @@ export function dressForCattle(world, audio) {
   try {
     if (world && world.sheepMesh && !world._cattle) {
       world._cattle = true;
+      // Cotton is a low bush with bolls on top: the canola plant's shape serves, a little larger.
+      if (world.geos && world.geos.canola && !world.geos.cotton) { world.geos.cotton = world.geos.canola.clone(); world.geos.cotton.scale(1.15, 1.1, 1.15); }
       // Chickpeas use the canola slot. Canola flowers bright yellow; chickpeas stay a low grey-green and dry off to straw.
       const sync = world.sync.bind(world), mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, k)));
       world.sync = game => {
         sync(game);
         for (const p of game.S.paddocks) {
-          const pd = world.pads[p.id]; if (!pd || !p.crop || p.crop.type !== 'canola') continue;
-          const s = p.crop.stage, a = mix('#55703a', '#a8905a', (s - 0.72) / 0.25), b = mix('#6f8a4a', '#bfa468', (s - 0.68) / 0.25);
+          const pd = world.pads[p.id]; if (!pd || !p.crop || !['canola', 'cotton'].includes(p.crop.type)) continue;
+          const s = p.crop.stage, cotton = p.crop.type === 'cotton';
+          // Cotton: dark green bushes, then the bolls open white over browning leaf.
+          const a = cotton ? mix('#3f6a35', '#7a6a4a', (s - 0.75) / 0.25) : mix('#55703a', '#a8905a', (s - 0.72) / 0.25);
+          const b = cotton ? mix('#5a8440', '#f4f1e8', (s - 0.55) / 0.25) : mix('#6f8a4a', '#bfa468', (s - 0.68) / 0.25);
           pd.uni.uStem.value.copy(a); pd.uni.uHead.value.copy(b);
           const soil = new THREE.Color(p.id === 'creek' ? '#5d4535' : p.id === 'kelly' ? '#6f6250' : '#7a4f36');
           pd.mat.color.copy(soil).lerp(a, Math.min(0.75, s * 1.3)).lerp(b, s > 0.6 ? (s - 0.6) * 0.8 : 0);
