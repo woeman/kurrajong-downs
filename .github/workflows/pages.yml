@@ -1,5 +1,6 @@
 # Publishes the game to GitHub Pages, so it can be played from a link with nothing to download.
-# On every push to main it builds the single-file game (tools/build-standalone.mjs) and serves it as index.html.
+# On every push to main it builds the fast-loading web version (tools/build-web.mjs: a small page, with art,
+# music and models as separate files loaded when needed) and puts the single-file game beside it for download.
 # One-time setup: Settings > Pages > Source: "GitHub Actions".
 name: Publish the game
 
@@ -29,13 +30,12 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Check the books still match the original game
         run: node tests/sim-regression.mjs --story
-      - name: Build the single-file game
-        run: node tools/build-standalone.mjs
-      - name: Lay out the site
+      - name: Build the fast-loading web version
+        run: node tools/build-web.mjs
+      - name: Build the single-file game, offered as a download beside it
         run: |
-          mkdir -p _site
-          cp "dist/Kurrajong Downs.html" _site/index.html
-          touch _site/.nojekyll
+          node tools/build-standalone.mjs
+          cp "dist/Kurrajong Downs.html" _site/Kurrajong-Downs.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -23,6 +23,9 @@ import * as Saves from './saves.js';
 installStory(UI);
 
 const $ = s => document.querySelector(s);
+// The loading screen fills a bar as the boot steps finish, then fades once the farm and the title painting are up.
+const loadStep = (p, text) => { const el = $('#loading'); if (!el) return; el.style.setProperty('--p', p); el.classList.add('steps'); const t = el.querySelector('span'); if (t && text) t.textContent = text; };
+loadStep(0.3, 'Loading the farm');
 const QKEY = 'kurrajong-quality';
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -35,6 +38,7 @@ Saves.migrate();
 const q = store.get(QKEY);
 const low = q ? q === 'low' : (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
 try { await Promise.race([Promise.all(['400 40px "Libre Caslon Display"', '400 16px "Source Serif 4"', '400 15px "Archivo"', '800 40px "Big Shoulders Stencil Display"', '800 40px "Big Shoulders Stencil"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch { /* fonts fall back */ }
+loadStep(0.45, 'Building the farm');
 
 let world;
 try { world = new World($('#scene'), { low }); }
@@ -358,7 +362,14 @@ $('#almBtn').onclick = openAlmanac;
 $('#setBtn').onclick = () => openSettings(() => { $('#qLabel').textContent = `Graphics: ${world.low ? 'low' : 'high'}`; });
 ui.openSettings = openSettings;
 
+loadStep(0.7, 'Building the farm');
 showTitle();
 await Promise.race([world.ready, new Promise(r => setTimeout(r, 15000))]);
-$('#loading').remove();
+// Give the title painting a moment to arrive (it usually has: it starts loading with the page), so the screen
+// opens on the painting rather than a blank sky. Never wait more than a few seconds for it.
+loadStep(0.9, 'Lighting the evening');
+await new Promise(res => { const t0 = Date.now(), look = () => ($('#tArt').classList.contains('has-art') || Date.now() - t0 > 4000) ? res() : setTimeout(look, 80); look(); });
+loadStep(1);
+{ const el = $('#loading'); el.classList.add('done'); setTimeout(() => el.remove(), 600); }
+dispatchEvent(new Event('kd:loaded'));
 window.__game = () => game; window.__ui = ui; window.__world = world; window.__observer = observer;
