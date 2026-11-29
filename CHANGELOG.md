@@ -1,5 +1,12 @@
 # Changelog
 
+## Gran's promise and the Sydney backstory (29 November 2026)
+
+- **Story mode: Gran's promise is written in.** On the verandah in the first March, Gran puts the agent's listing papers on the rail and makes her offer: "Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me." The player answers in one of three spirits (a real go, the farm first, or "teach me how you hold it together"), and all three accept the year.
+- **New scene: Next summer.** After the first December's fire, Gran brings the folder back out. Your old Sydney office has rung to offer the job back, and how many people in the district would miss you depends on how you've treated them. Choose to tear up the papers and stay, ask for one more year, or put the papers in front of her. If you sell, she signs, as she promised, and the story ends with the year-end card. Year two and the finale reflect which way you went.
+- **The player's backstory is settled** (Marg's grandchild, partly raised in Sydney after their parents split, ten years in a sensible Sydney job, last home for Pat's funeral four years ago). It shows in Gran's opening, a new choice to tell Gus's son Nick what Sydney is really like, Gran's chat in spring, and six new kitchen notes.
+- Docs: `docs/CAST.md`, `docs/VERTICAL_SLICE_PLAN.md` and `docs/STORY_DIRECTION.md` record both picks as decided. Classic mode is unchanged, and the books regression passes for all seeds.
+
 ## Small moments on the farm (29 November 2026)
 
 - **New: working dogs.** Tom's two kelpies, Bess and Nugget, lie by the kennel in the yard. Every minute or two they go out to one of the mobs, swing wide round it, bunch it and ease it along, barking now and then, then trot home and flop down again. The sheep bunch and move while they are worked. Both modes. (`js/gfx/moments.js`, plus a few lines in `updateSheep`.)

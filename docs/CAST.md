@@ -81,10 +81,11 @@ The fire trail is a **two-party** problem: the player and Gus, reciprocity and r
 
 **What she can do for you, or to you.** Spend her influence: push the shire for a recovery grant (cheaper and slower, and each time she does it she has less left for the next fight). Broker a deal with a neighbour who will not talk to you. Introduce you to people who would otherwise ignore the new face. If she has lost faith in you, she stops doing these things and the district notices.
 
-**The promise.** Still open; three versions to choose from:
-1. "Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me."
-2. "Don't let this place go the way of the Carrows. I don't mean the farm. I mean the district."
-3. "When I'm gone, someone has to answer the phone. I'd like it to be you."
+**The promise. Decided by Will, 29 November 2026:** "Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me."
+
+It is a one-year trial, and selling stays a real option. She makes it on the verandah in the first March, with the agent's listing papers in a folder on the rail. The player answers it in one of three spirits (a real go, the farm first, or "teach me"), and every answer accepts the year. After the first December she brings the folder back out, and the player chooses: tear up the papers and stay, ask for one more year, or put the papers in front of her. If they sell, she signs, and the story ends there.
+
+(The two versions not chosen, kept for reference: "Don't let this place go the way of the Carrows. I don't mean the farm. I mean the district." and "When I'm gone, someone has to answer the phone. I'd like it to be you.")
 
 **Voice.** Dry, quick, precise. Short sentences. Never swears, never needs to. Calls the player "love" only when something is wrong.
 
@@ -99,9 +100,11 @@ The fire trail is a **two-party** problem: the player and Gus, reciprocity and r
 
 ### The player (no portrait)
 
-The player is Marg's grandchild, named by the player. Suggested backstory for the writer to settle: grew up partly on the place and partly in the city after their parents split; has spent the last ten years working in Adelaide or Sydney in something sensible; came home for the funeral four years ago and not since; came back after the fire because Marg rang and asked, which she has never done before. They intend to stabilise the farm, sort out the insurance and probably sell. The story is whether they change their mind, and what "honouring the family" turns out to mean.
+**Decided by Will, 29 November 2026**, as suggested, with Sydney as the city.
 
-The player's family relationship, where they have been, and their first intention are listed in the slice plan as Will's decisions; the above is only a starting point.
+The player is Marg's grandchild, named by the player. They grew up partly on the place and partly in Sydney after their parents split, with school holidays on the farm. They have spent the last ten years in Sydney in a sensible job. They came home for Pat's funeral four years ago and not since. They came back after the fire because Marg rang and asked, which she has never done before. They intend to stabilise the farm, sort out the insurance and probably sell. The story is whether they change their mind, and what "honouring the family" turns out to mean.
+
+Where it shows in story mode: Marg's opening ("You've still got the city on you"), the old Sydney office ringing the house at next summer with the job held open, Gus asking the player to talk to Nick about his Sydney job offer, and Gran's notes (the Sydney number on the phone, the order of service from the funeral, the Sydney mail put away with Pat's things if they stay).
 
 ### Tom Riley (`tom`), farmhand and stockman
 
@@ -510,6 +513,8 @@ A short list of named facts (`S.story.flags` in the slice plan) that conversatio
 | `working_bee` | Went to the hall working bee | Rhonda, Marg, Shaz |
 | `promised_marg` | Made the promise to Marg | Marg |
 | `broke_promise_marg` | Did something that breaks it (listed for sale, missed the meeting she asked for) | Marg, Rhonda |
+| `kept_promise_marg` | Gave it until next summer and stayed, or asked for one more year | Marg, Tom |
+| `sold_up` | Put the papers in front of her at next summer; the story ends with the sale | Marg, Tom |
 | `asked_kyle_properly` | Asked Kyle and the station before planning their end of the trail | Kyle, Rhonda |
 | `paid_crossing_share` | Paid the agreed share of the crossing | Hannah, Sunil, Rhonda |
 | `paid_all_trail` | Paid for the whole fire trail | Gus (grateful or resentful), Marg, Col |
@@ -539,7 +544,6 @@ For the slice thread or a later thread. Text only unless marked; none of this ch
 
 ## Still open
 
-- The protagonist's exact backstory and the promise (three versions above).
 - Whether Marg is mayor (a shire) or something smaller (chair of the recovery committee only).
 - Whether Hannah, Kyle, Rhonda, Col and Shaz all appear in the slice, or only some. *Suggestion:* the slice needs Marg, Tom and Gus in full; Col, Hannah and Rhonda in one scene each around the crossing and the trail; Kyle and Shaz can wait for the campaign.
 - Ages, names and ethnic backgrounds are all suggestions. The district should look like a real inland town, which is more varied than most games show.
