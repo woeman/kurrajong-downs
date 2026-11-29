@@ -8,6 +8,11 @@ The Paddocks record now opens on a surveyor's plan of the farm instead of a plai
 - **It is live:** each paddock is hatched by what is in it (drill rows in the crop's colour that deepen as it grows, tufts for pasture, straw for stubble, dots for fallow, grey for the neighbour's block) and carries its name, hectares, status and a soil-health bar. The dam fills and drains with the dam level, and the creek narrows in a dry spell. In story mode the burnt hill paddocks are charred, the fire trail shows where it is blocked, and the Carrow Road crossing is marked damaged until it is repaired.
 - **Click a paddock** (or Tab to it and press Enter) to open it, as before. The old list is still there under **Register of paddocks**.
 
+## Portraits 10 to 16 (29 November 2026)
+
+- New portraits from ChatGPT, painted to their briefs in `docs/PORTRAIT_PROMPT.md`: Diane Kowalski (bank manager), Sunil (accountant), Leanne Ho (insurance broker), Fiona (wool broker), Craig (stock and station agent), Ray (contractor) and Priya (agronomist). Neutral portraits only; expressions fall back to the base portrait.
+- Mel (portrait 9) is the only person still on a painted stand-in.
+
 ## A burnt fire trail, Gran's harder looks, and a second year that follows your choice (29 November 2026)
 
 - **The fire trail looks burnt.** In story mode the country along the northern boundary now shows the January fire: black and ash-grey ground with orange scorched earth, trees with their crowns burnt off and their bark blackened, grass, saltbush and shrubs burnt to stubs, standing dead trunks, ash beds where logs burnt out, black stumps, and the boundary fence's wire slack and sagging between the charcoal posts. The scar reaches past the Pappas shed to the north and only a little way south of the trail, with ragged edges and a few unburnt islands (`scarAt` in `js/gfx/layout.js`; `js/gfx/firescar.js`).
