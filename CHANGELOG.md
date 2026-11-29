@@ -6,6 +6,19 @@
 - **Saltbush** is in: a dense rounded Meshy bush, cut from 260,000 triangles to 2,700 with Meshy's remesh, softly shaded and tinted with the dryness dial. It replaces both procedural saltbush shapes out in the edge country.
 - Same fallback as before: without the models the procedural shapes stay. The simulation is untouched.
 
+## Kyle and Rhonda repainted (29 November 2026)
+
+- New portraits of Kyle Hall and Rhonda Hall that follow their briefs in `docs/PORTRAIT_PROMPT.md`: both Aboriginal Australian, with a family likeness (Kyle is Rhonda's nephew); Kyle in a felt hat with a belt radio on a saltbush fire break, Rhonda in a cardigan over a floral blouse with her glasses on a beaded cord, at the hall with the school bus behind. Cultural review is still wanted before release, as `docs/CAST.md` notes.
+
+## Faces for the cast: art batches 01 and 02 (29 November 2026)
+
+- **New: art batch 01 from ChatGPT is installed.** Marg's portrait with her smiling and thoughtful expressions, Gus's portrait, the four season bands (month report headers) and the title painting with its after-rain twin. The after-rain painting is saved as `assets/branding/title-panorama-wet.webp`, the name the game already looks for, so it fades in over the dry title as the country greens.
+- **New: art batch 02:** portraits of Tom, Hannah, Kyle, Rhonda, Col and Shaz (neutral only; their expressions fall back to the base portrait).
+- **New: painted stand-in portraits** (`js/portraits.js`) for the people who don't have a commissioned portrait yet: Diane, Mel, Sunil, Fiona, Craig, Ray, Leanne and Priya. Each is a soft, out-of-focus painted figure in their setting from `docs/PORTRAIT_PROMPT.md` (hat, hair, clothes, light from the left), kept deliberately low in detail so it reads as a placeholder next to the real paintings. They replace the initials.
+- **Swapping in real art needs no code:** save `assets/characters/<id>.webp` and the painting covers the stand-in. Add the id to `HAS_ART` in `js/portraits.js` afterwards to skip the stand-in entirely.
+- Rhonda and Kyle's stand-ins are generic and low-detail on purpose; their commissioned portraits still want the cultural review noted in `docs/CAST.md`.
+- The simulation is untouched: `node tests/sim-regression.mjs --story` passes.
+
 ## Sculpted scenery models from Meshy (28 November 2026)
 
 - **New:** realistic models made with Meshy (text to 3D, realistic style) replace four procedural shapes: the **kangaroos** (a red kangaroo, standing tall, dusted down from Meshy's bright orange), the **emus**, a third of the **granite tor boulders** (a weathered pile with iron staining and lichen) and the **near river red gums** along the creek (a broad spreading canopy on a pale trunk). Far trees stay procedural to keep the frame rate.
