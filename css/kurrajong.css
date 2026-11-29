@@ -711,6 +711,31 @@ body.walking #scene { cursor: grab; }
 #title > .t-brand, #title > .t-menu, #title > .t-foot { position: relative; z-index: 1; }
 .t-sound { z-index: 2; }
 
+/* ---------- Paddocks: hand-drawn survey plan of the farm (js/farm-map.js) ---------- */
+.farm-map-wrap { margin: 0 0 10px; }
+.farm-map { display: block; width: 100%; height: auto; background: rgba(239, 229, 204, 0.55); box-shadow: 0 1px 0 rgba(43, 40, 34, 0.12), inset 0 0 24px rgba(120, 90, 50, 0.12); border-radius: 2px; }
+.farm-map text { font-family: var(--f-serif); fill: #3b3226; pointer-events: none; }
+.farm-map .fm-region { font: 700 11px var(--f-serif); letter-spacing: 3.2px; text-anchor: middle; fill: #7a5a36; }
+.farm-map .fm-note { font: italic 8.4px var(--f-serif); fill: #6b5d48; }
+.farm-map .fm-bad { fill: #8d3d2c; }
+.farm-map .fm-warn { font: 600 10px 'Caveat', 'Segoe Print', cursive; fill: #8d3d2c; }
+.farm-map .fm-water { font: italic 600 10px var(--f-serif); fill: #3f5f76; letter-spacing: 0.4px; }
+.farm-map .fm-place { font: 600 10px var(--f-serif); letter-spacing: 0.6px; }
+.farm-map .fm-title { font: 700 9px var(--f-display); letter-spacing: 2px; text-anchor: middle; }
+.farm-map .fm-n { font: 700 7px var(--f-serif); text-anchor: middle; }
+.farm-map .fm-name { font: 600 18px 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; text-anchor: middle; fill: #29303f; }
+.farm-map .fm-ha { font: 9.4px var(--f-serif); text-anchor: middle; fill: #554d40; }
+.farm-map .fm-st { font: italic 10.4px var(--f-serif); text-anchor: middle; fill: #3b3226; }
+.farm-map .fm-st.ready { font-weight: 700; fill: #8d3d2c; }
+.farm-map .fm-plate { fill: #efe5cc; fill-opacity: 0.7; stroke: rgba(59, 50, 38, 0.25); stroke-width: 0.5; }
+.farm-map .fm-pad { cursor: pointer; outline: none; }
+.farm-map .fm-pad .fm-wash { transition: fill-opacity 0.15s; }
+.farm-map .fm-pad:hover .fm-wash, .farm-map .fm-pad:focus-visible .fm-wash, .farm-map .fm-pad.hot .fm-wash { fill-opacity: 0.42; }
+.farm-map .fm-pad:hover .fm-fence, .farm-map .fm-pad:focus-visible .fm-fence { stroke: #8d3d2c; stroke-width: 1.8; }
+.farm-map .fm-pad:focus-visible .fm-plate { stroke: #8d3d2c; stroke-width: 1; }
+.fm-register { margin: 4px 0 8px; }
+.fm-register summary { cursor: pointer; font: 600 13px var(--f-sans); color: var(--p-ink2); padding: 6px 0; }
+
 /* Living portraits (js/portrait-life.js): the blink and talk canvas lies exactly over the painted portrait. */
 .portrait > canvas.p-life { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 .portrait.has-art > img, .portrait > canvas.p-life { transform-origin: 50% 100%; }

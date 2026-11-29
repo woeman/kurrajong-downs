@@ -10,6 +10,19 @@
 - Conversations can now change the painting behind them, the place and the title partway through (`env`, `place` and `title` on a node).
 - `npm test` passes. The smoke test now checks that every ending (stay, leaving, sold to the neighbours, sold to the fund) is reached with each district outcome (pulling through, holding on, thinning out). The books are unchanged and classic mode is untouched.
 
+## A hand-drawn map of the farm in the Paddocks record (29 November 2026)
+
+The Paddocks record now opens on a surveyor's plan of the farm instead of a plain list. It is drawn in code (`js/farm-map.js`, an SVG built from the same geography as the 3D farm in `js/gfx/layout.js`), so it needs no art files. Presentation only: the simulation is unchanged.
+
+- **What is on it:** every paddock with its fence line in pen, Kurrajong Creek with red gums along it, the homestead, sheds and silos, the dam, the windmill and bore, the farm tracks, the road to Yarran, the boundary track (the ridge fire trail in story mode) and the saltbush country past the northern boundary. A compass and a title cartouche finish it. The lines wobble a little, the same way every time, so it reads as hand-drawn.
+- **It is live:** each paddock is hatched by what is in it (drill rows in the crop's colour that deepen as it grows, tufts for pasture, straw for stubble, dots for fallow, grey for the neighbour's block) and carries its name, hectares, status and a soil-health bar. The dam fills and drains with the dam level, and the creek narrows in a dry spell. In story mode the burnt hill paddocks are charred, the fire trail shows where it is blocked, and the Carrow Road crossing is marked damaged until it is repaired.
+- **Click a paddock** (or Tab to it and press Enter) to open it, as before. The old list is still there under **Register of paddocks**.
+
+## Portraits 10 to 16 (29 November 2026)
+
+- New portraits from ChatGPT, painted to their briefs in `docs/PORTRAIT_PROMPT.md`: Diane Kowalski (bank manager), Sunil (accountant), Leanne Ho (insurance broker), Fiona (wool broker), Craig (stock and station agent), Ray (contractor) and Priya (agronomist). Neutral portraits only; expressions fall back to the base portrait.
+- Mel (portrait 9) is the only person still on a painted stand-in.
+
 ## A burnt fire trail, Gran's harder looks, and a second year that follows your choice (29 November 2026)
 
 - **The fire trail looks burnt.** In story mode the country along the northern boundary now shows the January fire: black and ash-grey ground with orange scorched earth, trees with their crowns burnt off and their bark blackened, grass, saltbush and shrubs burnt to stubs, standing dead trunks, ash beds where logs burnt out, black stumps, and the boundary fence's wire slack and sagging between the charcoal posts. The scar reaches past the Pappas shed to the north and only a little way south of the trail, with ragged edges and a few unburnt islands (`scarAt` in `js/gfx/layout.js`; `js/gfx/firescar.js`).

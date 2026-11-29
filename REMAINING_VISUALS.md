@@ -44,5 +44,5 @@ Loading glTF would add Three's `GLTFLoader` and a small model registry like `ass
 ## 5. Interface art
 
 - Optional replacement icon set as SVG (see the spec).
-- A hand-drawn survey map of the farm for the Paddocks record, in place of the plain list.
+- ~~A hand-drawn survey map of the farm for the Paddocks record~~ (done: `js/farm-map.js`).
 - A letterpress wordmark for the title and the farm gate sign.
