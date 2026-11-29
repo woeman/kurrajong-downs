@@ -2,7 +2,7 @@
 
 ## A full playthrough of both story years (29 November 2026)
 
-Played "Come Home" through both years in a browser, five ways (stay and take everything on; one more year, contract work, then sell; one more year then take the Sydney job; one more year then tell Hannah you are staying; sell to the neighbours), calling in on everyone in the District record every month, plus 300 random runs of the script. Fixed what jarred:
+Played "Come Home" through both years in a browser, six ways (stay and take everything on; one more year, contract work, then sell; one more year then take the Sydney job; one more year then tell Hannah you are staying; sell to the neighbours; sell to the Melbourne fund), calling in on everyone in the District record every month, plus 300 random runs of the script. Fixed what jarred:
 
 - **Openers:** a scene that sets itself ("Tom asks to see you after work...") no longer gets the person's stock opener first ("Tom nods. For Tom, that is a speech."). Gran no longer "drops by" her own kitchen.
 - **The December fires:** when the wind turns a fire before it reaches a blocked or patched trail, nobody says the trail held: Col's face, his memory, the District record, Gran's note and the Christmas speech all tell it as luck. "Held again" only when it held before. The burn scene no longer says "with the trail open" when it is blocked.
