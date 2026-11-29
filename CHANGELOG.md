@@ -1,5 +1,10 @@
 # Changelog
 
+## Mel's portrait: the whole cast has faces (29 November 2026)
+
+- New portrait of Mel, the farm shop manager (portrait 9 in `docs/PORTRAIT_PROMPT.md`): hair tied up in a scarf, flour on her arms and linen apron, the shop's timber shelves and stone mill behind her.
+- All sixteen people now have a commissioned portrait. The painted stand-ins in `js/portraits.js` stay in the code for anyone added to the cast later.
+
 ## Portraits 10 to 16 (29 November 2026)
 
 - New portraits from ChatGPT, painted to their briefs in `docs/PORTRAIT_PROMPT.md`: Diane Kowalski (bank manager), Sunil (accountant), Leanne Ho (insurance broker), Fiona (wool broker), Craig (stock and station agent), Ray (contractor) and Priya (agronomist). Neutral portraits only; expressions fall back to the base portrait.
