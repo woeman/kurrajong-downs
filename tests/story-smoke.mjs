@@ -9,7 +9,7 @@ const { EVENTS } = await import('../js/events.js');
 const { PADDOCKS } = await import('../js/data.js');
 const before = JSON.stringify({ cast: CAST, ev: EVENTS.find(e => e.id === 'kelly').title, pad: PADDOCKS.find(p => p.id === 'kelly').name });
 const story = await import('../js/story.js');
-const { C, BEATS, WALKS, CHAT, CHAT_EXPR, districtMonth, yearEndRows, granLine, yearEndLook, pathOf } = await import('../js/story-script.js');
+const { C, BEATS, WALKS, CHAT, CHAT_EXPR, districtMonth, yearEndRows, granLine, yearEndLook, pathOf, districtFate } = await import('../js/story-script.js');
 const { radioLine, kitchenNote } = await import('../js/moments.js');
 
 const runs = +(process.argv[2] || 60);
@@ -66,7 +66,7 @@ for (let r = 0; r < runs; r++) {
         for (const [l, v] of yearEndRows(g, y)) if (typeof l !== 'string' || typeof v !== 'string' || !v) problems.push(`year ${y} card: bad row ${l}`);
         if (typeof granLine(g, y) !== 'string' || !granLine(g, y)) problems.push(`year ${y}: no line from Gran`);
         if (!CAST.marg.exprs?.includes?.(yearEndLook(g, y)) && !['neutral', 'smiling', 'thoughtful', 'tired', 'stern'].includes(yearEndLook(g, y))) problems.push(`year ${y}: unknown face ${yearEndLook(g, y)}`);
-        if (y === 2) { const p = pathOf(g); paths[p] = (paths[p] || 0) + 1; }
+        if (y === 2) { const p = pathOf(g) + (g.S.saga.buyer ? ':' + g.S.saga.buyer : '') + ' / ' + districtFate(g); paths[p] = (paths[p] || 0) + 1; }
       }
     }
     // Visits from the District record read the game without throwing.
@@ -97,7 +97,7 @@ console.log(`${runs} runs. Scenes reached: ${allNodes.length - unseen.length} of
 if (unseen.length) console.log('Not reached:', unseen.join(', '));
 console.log('Outcomes:', JSON.stringify(outcomes));
 console.log('Second-year paths at the finale:', JSON.stringify(paths));
-for (const p of ['stay', 'leaving', 'sold']) if (!paths[p] && runs >= 60) problems.push(`no run ended the second year on the ${p} path`);
+for (const p of ['stay', 'leaving', 'sold:neighbours', 'sold:meridian', 'through', 'holding', 'thinning']) if (!Object.keys(paths).some(k => k.includes(p)) && runs >= 60) problems.push(`no run ended the second year on the ${p} path`);
 console.log(`Gran's notes: ${notes.size} different notes written; ${quiet} months she spoke to you herself instead.`);
 if (problems.length) { console.log('PROBLEMS:\n' + [...new Set(problems)].join('\n')); process.exit(1); }
 console.log('PASS');

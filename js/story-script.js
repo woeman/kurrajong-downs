@@ -618,6 +618,81 @@ C.lastSummer = {
   },
 };
 
+// --- The ending ---
+// After the second December: Christmas at the hall, what becomes of the place, the district years later, and a last
+// word from Gran. What you see follows the path (stay, leaving, sold to the neighbours or to the fund) and how the
+// district has fared: the shared things that held or failed.
+export function districtFate(g) {
+  const s = g.S.saga, n = [s.trail === 'repaired', s.crossing === 'repaired', s.pubOpen, s.store === 'open', s.bank === 'kept', s.hannah === 'stays', s.brigade >= 0.6].filter(Boolean).length;
+  return n >= 5 ? 'through' : n >= 3 ? 'holding' : 'thinning';
+}
+const colHeld = g => (g.S.saga.mem.col || []).filter(m => /held/.test(m.text)).length;
+const fireNow = g => /crossed/.test(((g.S.saga.mem.col || []).slice(-1)[0] || {}).text || '');
+const endPath = g => { const p = pathOf(g), b = g.S.saga.buyer; return p === 'sold' ? (b === 'neighbours' ? 'neighbours' : 'fund') : p === 'leaving' ? 'leaving' : 'stay'; };
+C.ending = {
+  cast: 'marg', expr: 'neutral', place: 'Yarran hall', title: 'Christmas at the hall', open: false, env: 'hall',
+  nodes: {
+    start: { expr: g => (districtFate(g) === 'thinning' ? 'tired' : 'smiling'),
+      lines: g => { const s = g.S.saga, f = s.flags; return [
+        ['', 'The twenty-third of December. Trestles down the middle of Yarran hall, the honour board from 1919, the urn going since four, and the ham you were told to bring.'],
+        ['', s.hannah === 'stays' ? "Hannah's two are under the tables with Rhonda's grandkids, and Hannah is explaining a spreadsheet to someone who did not ask." : 'The Delaneys have come to say goodbye. Their ute is already packed for Dubbo, and Ruby will not let go of Rhonda’s hand.'],
+        ['', s.pubOpen ? 'Shaz has brought the Royal’s good glasses and is charging nobody for anything, which she will regret in January.' : 'Shaz has brought a box of glasses from the Royal. It has been shut since winter, and she says they may as well get used.'],
+        ['', s.store === 'open' ? 'Mel’s bread is on every table, and there is a queue for it anyway.' : ''],
+        ['', F(g.S).asked_kyle_properly && trust(g.S, 'kyle') >= 1 ? 'Kyle Hall and the Bluebush crew have come in from the west. Col makes a speech and thanks them by name, which nobody has done before, and Kyle looks at the floor.' : ''],
+        ['', trust(g.S, 'gus') >= 2 ? (f.hiredNick ? 'Gus arrives late with his father’s shiraz and Nick, who is staying another year. Gus tells everyone the wine is terrible.' : 'Gus arrives late with his father’s shiraz and tells everyone it is terrible.') : 'Gus stands by the door with his hat on, the way he did at the meeting, and leaves before the speeches.'],
+        ['', fireNow(g) ? 'The hall smells faintly of smoke. The hill burnt again this December, and people are kind about it, which is worse.' : colHeld(g) >= 2 ? 'Col tells anyone who will listen that the trail held twice. He tells some of them twice.' : 'The December fire went round the district this year. People talk about it the way they talk about the weather, which is to say all night.'],
+        ['marg', { through: "Look at that. Thirty-one people, and nobody's leaving. I've been mayor for six years, and that has never once happened.", holding: 'Fewer than last year. More than I feared. I will take that.', thinning: "It's a smaller room than it used to be. It's still a room." }[districtFate(g)]],
+      ]; },
+      to: 'place' },
+    place: { env: g => ({ stay: 'verandah', leaving: 'creek-crossing', neighbours: 'boundary-fence', fund: 'boundary-fence' })[endPath(g)], expr: g => (endPath(g) === 'stay' ? 'smiling' : 'tired'),
+      place: g => (endPath(g) === 'leaving' ? 'Carrow Road' : 'Kurrajong Downs'), title: g => ({ stay: 'The new year', leaving: 'February', neighbours: 'March', fund: 'March' })[endPath(g)],
+      lines: g => { const s = g.S.saga, f = s.flags, tom = trust(g.S, 'tom'); switch (endPath(g)) {
+        case 'stay': return [
+          ['', `On the first morning of the new year you are on the verandah before Gran is. ${fireNow(g) ? 'The hill is black again, and already there is a green haze along the creek.' : 'The hill is green-grey with new growth over the black.'} Tom's dogs are bringing the weaners down the creek flat.`],
+          ['', f.handover ? 'Your name is on the company papers now, with Tom’s beside it.' : f.notYet ? 'It took you two summers to say it out loud. Nobody in Yarran is surprised that you did.' : ''],
+          ['', f.committee ? 'In March Gran stands down as mayor, as she said she would. Rhonda puts your name forward for her seat on the shire before you can stop her, and minutes it.' : f.committeeHelp ? 'Gran does one more term as mayor. You do the driving.' : ''],
+          ['', f.tomShare ? 'Tom stays. He does not say so. He just orders the rams for next year.' : tom <= -1 ? 'Tom takes the station job out west in February. He shakes your hand at the gate, and it is the most he has said in months.' : 'Tom stays on, for now. You notice that he has stopped looking at the job ads in the Land.'],
+        ];
+        case 'leaving': return [
+          ['', 'In February you drive out with two bags and Pat’s old hat on the seat beside you.'],
+          ['', s.crossing === 'repaired' ? 'At the crossing the school bus is coming the other way, on the short run. Rhonda flashes her lights and does not stop.' : 'You go the long way round the undercut crossing, the way the bus still does.'],
+          ['', 'Craig sells the place in April to a family from Orange who have never run sheep. Gran says they will learn. Gus says they will not, and then lends them his dogs.'],
+          ['', tom >= 1 ? 'Tom stays on with the new people. He rings you once, in May, to say the bore on Windmill is playing up, and then remembers it is not your bore any more.' : 'Tom goes out west to the station job before the place settles.'],
+        ];
+        case 'neighbours': return [
+          ['', 'In March Gus’s ewes go through the gate onto Top Hill, and Gus stands at the gate counting them as if they might escape. Hannah’s fencing contractor is on the creek flats by the end of the week.'],
+          ['', 'Tom works for both of them now, which he says is twice the bosses and half the sense.'],
+          ['', 'Gran keeps the house and the garden, as Hannah offered. Gus mows the lawn without being asked, badly.'],
+          ['', 'You go back to Sydney in March. The desk is the same. You keep a photo of the hill on it, the green coming through the black.'],
+        ];
+        default: return [
+          ['', 'In March a white ute with a Melbourne fund’s logo on the door comes up the drive. The manager is twenty-nine, polite, and asks where the shops are.'],
+          ['', 'By winter the hill paddocks are ripped and planted to carbon in long straight rows. The sheep are on the flats, then fewer of them, then the trucks come for the last of them.'],
+          ['', f.tomInContract ? 'Tom stays the two years the contract says, and teaches the manager where the bores are. Most of them.' : 'Tom has gone out west to the station job. Nobody from Melbourne asked him to stay.'],
+          ['', 'Gran moves into the flat behind the shire offices, the one with the lemon tree. You go back to Sydney in March.'],
+        ];
+      } },
+      to: 'later' },
+    later: { env: 'main-street', expr: g => (districtFate(g) === 'thinning' ? 'tired' : 'thoughtful'), place: 'Yarran', title: 'Years later',
+      lines: g => { const s = g.S.saga, fate = districtFate(g), here = endPath(g) === 'stay'; return [
+        ['', fate === 'through' ? `The school is still open, with fifteen on the bus. ${s.pubOpen ? 'The Royal still does a roast on Sundays.' : 'The store does the post and the papers now that the Royal is gone.'} The trail is graded every spring, whether or not anyone remembers why, and when the next big fire comes the brigade has eleven people who turn up.`
+          : fate === 'holding' ? `The district holds on, the way districts do. ${s.hannah === 'stays' ? 'The school stays just above ten.' : 'The school drops to eleven, then ten, and the department comes to have a look.'} ${s.pubOpen ? 'The Royal opens three nights a week.' : 'The Royal stays shut, with its fuel bowser out the front.'} There is a working bee most months. Nobody calls it saved. Nobody calls it finished either.`
+            : `${s.bank === 'closed' ? 'The bank goes, then the post counter. ' : ''}${s.hannah === 'leaving' ? 'The school drops below ten and the department starts its review. ' : ''}Craig puts another place on the market every year or two. The district doesn't end. It thins, the way the Carrows' fences did, one post at a time.`],
+        ['', here ? (fate === 'thinning' ? 'You are still there, and Gran, and Tom, and in a district this size that is not nothing.' : 'They ring you first now, not Gran. You noticed.') : `Your name comes up at the Royal now and then, as the one who came home and tried. ${trust(g.S, 'gus') >= 2 ? 'Gus always says you should have stayed. He says it fondly.' : 'Gus says he always knew you would go. Nobody believes him.'}`],
+      ]; },
+      to: 'gran' },
+    gran: { env: g => (endPath(g) === 'stay' ? 'verandah' : 'kitchen'), expr: g => (endPath(g) === 'fund' ? 'thoughtful' : 'smiling'), place: g => (endPath(g) === 'stay' ? 'The verandah, Kurrajong Downs' : 'On the phone'), title: 'Gran',
+      lines: g => { const f = g.S.saga.flags; switch (endPath(g)) {
+        case 'stay': return f.committee ? [['', 'The evening the shire elects her replacement, Gran sits on the verandah with a mug of tea and her feet on the rail, which she has never done in her life. The phone rings inside.'], ['marg', "There. Now when the phone rings, it's for you. Go on. It's ringing."]]
+          : [['', 'Gran comes out to the verandah at dusk, the way she did the first evening you were home, and sits beside you without a word for a long time.'], ['marg', "You came because I rang. You stayed because you wanted to. I can tell the difference, even if Rhonda can't."]];
+        case 'leaving': return [['', 'On a Sunday in March, Gran rings. She never rings.'], ['marg', "It rained. Forty mil in the gauge. I thought you'd want to know."], ['', 'You write it down on the pad by the phone, on a desk in Sydney, in blue ink, the way Pat did.']];
+        case 'neighbours': return [['', 'Gran rings on a Sunday from the house, which is still her house.'], ['marg', "Gus has put the weaners on the hill too early. I told him. He shouted. It's just like old times. Come at Easter, love. Bring the station book."]];
+        default: return [['', 'Gran rings on a Sunday from the flat behind the shire offices.'], ['marg', "They've planted trees on the hill. Rows of them. Your grandfather would have had a fit. It's not the worst thing. It's just not ours."], ['marg', 'The lemon tree is doing well, though. Come at Easter.']];
+      } },
+      end: true },
+  },
+};
+
 // Quick visits from the District record: a few lines that reflect where things stand. Once a month each.
 export const CHAT = {
   marg: g => { const s = g.S.saga, y2 = g.S.t >= 12, p = pathOf(g); return [['marg', y2 ? (p === 'sold' ? (s.buyer ? (s.buyer === 'neighbours' ? 'Gus came to measure the woolshed. He measured it three times and then sat in it for an hour.' : "Meridian's man rang to ask where the bore runs are. I told him. I didn't tell him which ones lie.") : "Craig rang. He says interest is strong. He says that about everything.") : p === 'leaving' ? "February, then. I've told the CWA I'll need a lift to Wirraway on Thursdays. Don't look at me like that." : p === 'open' ? (F(g.S).contract ? "Your laptop's been on the kitchen table since Monday. So has the folder. I'm not saying anything." : "I'm not asking. I'm just sitting here.") : F(g.S).committee ? "You're chairing, and nobody's resigned yet. That's a good start." : F(g.S).committeeNo ? "I'm managing. I'm tired, that's all. Don't look at me like that." : "I'm managing. Don't look at me like that.") : g.S.t >= 6 ? "Summer's coming. I haven't forgotten what I said in March, and I know you haven't. You don't have to tell me yet." : s.promise === 'stay' ? "You're turning up. People notice. Rhonda noticed first, which means everyone knows." : s.promise === 'farm' ? "The farm's looking better. Col says the trail's the next worry. I'm only passing it on." : "Today's lesson: the meeting is decided before the meeting. Go and see people."], ['marg', g.S.cash < -300000 ? 'And watch that overdraft. Diane rings me when she gets nervous, which she should not do, and does.' : 'Have a cup of tea before you go.']]; },
@@ -686,7 +761,7 @@ export const BEATS = [
   { id: 'lastSummer', t: 20, if: g => !notSold(g), run: 'lastSummer' },
   { id: 'fire2', t: 21, run: 'fire:2' },
   { id: 'drawer', t: 21, if: g => g.S.saga.flags.notYet && g.S.saga.decided !== 'stay', run: g => (g.S.saga.decided === 'sell' ? 'signing' : 'drawer') },
-  { id: 'finale', t: 21, run: 'finale' },
+  { id: 'finale', t: 21, run: ['ending', 'finale'] },
 ];
 
 // ---------- The district's month ----------
