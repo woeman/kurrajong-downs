@@ -45,6 +45,7 @@ export const FireScarMethods = {
       for (let i = 0; i < o.count; i++) {
         o.getMatrixAt(i, m4); m4.decompose(p, q, s);
         const k = scarAt(p.x, p.z); if (k < 0.08) continue;
+        if (Math.hypot(p.x - RUINS.homestead[0], p.z - RUINS.homestead[1]) < 22) continue; // the Hendersons' pepper tree is still green
         const c = new THREE.Color(1, 1, 1); if (o.instanceColor) o.getColorAt(i, c);
         list.push({ i, k, m: m4.clone(), c });
       }
@@ -60,12 +61,12 @@ export const FireScarMethods = {
     // grey above. Mostly north of the trail, where the fire ran hottest.
     const stagGeos = [gumGeometry(7 * 131 + 3, 'stag'), gumGeometry(7 * 131 + 11, 'stag'), gumGeometry(4 * 131 + 5, 'stag')].map(g => {
       const w = g.wood.clone(), pos = w.attributes.position, col = w.attributes.color;
-      for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), t = Math.min(1, Math.max(0, (y - 1.5) / 5)); col.setXYZ(i, lerp(0.09, col.getX(i) * 0.55, t), lerp(0.08, col.getY(i) * 0.52, t), lerp(0.07, col.getZ(i) * 0.5, t)); }
+      for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), t = Math.min(1, Math.max(0, (y - 3) / 6)), sp = (Math.sin(y * 3.1 + pos.getX(i) * 5) * 0.5 + 0.5) * 0.08; col.setXYZ(i, lerp(0.07, col.getX(i) * 0.38, t) + sp, lerp(0.06, col.getY(i) * 0.36, t) + sp, lerp(0.055, col.getZ(i) * 0.34, t) + sp); }
       return w;
     });
     const stags = [];
-    for (let tries = 0; stags.length < (this.low ? 40 : 80) && tries < 4000; tries++) {
-      const x = -300 + r() * 600, z = trailZ(x) - 10 - Math.pow(r(), 0.8) * 150 + (r() < 0.12 ? 30 : 0);
+    for (let tries = 0; stags.length < (this.low ? 55 : 110) && tries < 4000; tries++) {
+      const x = -300 + r() * 600, z = trailZ(x) - 10 - Math.pow(r(), 0.8) * 210 + (r() < 0.12 ? 30 : 0);
       if (scarAt(x, z) < 0.55 || Math.abs(z - trailZ(x)) < 9 || this.scarClear(x, z)) continue;
       stags.push([x, z, 0.7 + r() * 0.6, Math.floor(r() * stagGeos.length)]);
     }
@@ -73,7 +74,7 @@ export const FireScarMethods = {
     stagGeos.forEach((g, gi) => {
       const b = stags.filter(t => t[3] === gi); if (!b.length) return;
       const im = new THREE.InstancedMesh(g, this.treeMat.wood, b.length); im.userData.noScar = true;
-      b.forEach(([x, z, sc], i) => { q.setFromAxisAngle(up, r() * 6.28); m4.compose(p.set(x, heightAt(x, z) - 0.3, z), q, s.set(sc, sc * (0.85 + r() * 0.3), sc)); im.setMatrixAt(i, m4); });
+      b.forEach(([x, z, sc], i) => { q.setFromAxisAngle(up, r() * 6.28); m4.compose(p.set(x, heightAt(x, z) - 0.3, z), q, s.set(sc, sc * (0.85 + r() * 0.3), sc)); im.setMatrixAt(i, m4); im.setColorAt(i, new THREE.Color(0.2, 0.185, 0.17).multiplyScalar(0.8 + r() * 0.5)); });
       im.castShadow = !this.low; im.receiveShadow = true; im.computeBoundingSphere(); G.add(im);
     });
     // Epicormic regrowth: tufts of new leaf sprouting straight out of the black trunks once the rain comes.
@@ -86,11 +87,11 @@ export const FireScarMethods = {
     // Ash beds where logs and stumps burnt out, and blackened stumps.
     const ashBed = new THREE.CircleGeometry(1, 9); ashBed.rotateX(-Math.PI / 2);
     const beds = [], stumps = [];
-    for (let tries = 0; beds.length < 70 && tries < 3000; tries++) { const x = -290 + r() * 580, z = trailZ(x) + 14 - r() * 160; if (scarAt(x, z) > 0.6 && Math.abs(z - trailZ(x)) > 6 && !this.scarClear(x, z)) beds.push([x, z, 1.2 + r() * 2.6]); }
-    for (let tries = 0; stumps.length < 60 && tries < 3000; tries++) { const x = -290 + r() * 580, z = trailZ(x) + 14 - r() * 160; if (scarAt(x, z) > 0.5 && Math.abs(z - trailZ(x)) > 6 && !this.scarClear(x, z)) stumps.push([x, z, 0.5 + r() * 0.7]); }
+    for (let tries = 0; beds.length < 100 && tries < 3000; tries++) { const x = -290 + r() * 580, z = trailZ(x) + 14 - r() * 225; if (scarAt(x, z) > 0.6 && Math.abs(z - trailZ(x)) > 6 && !this.scarClear(x, z)) beds.push([x, z, 1.2 + r() * 2.6]); }
+    for (let tries = 0; stumps.length < 90 && tries < 3000; tries++) { const x = -290 + r() * 580, z = trailZ(x) + 14 - r() * 225; if (scarAt(x, z) > 0.5 && Math.abs(z - trailZ(x)) > 6 && !this.scarClear(x, z)) stumps.push([x, z, 0.5 + r() * 0.7]); }
     const bedIm = new THREE.InstancedMesh(ashBed, ashMat, beds.length); bedIm.userData.noScar = true;
     beds.forEach(([x, z, sc], i) => { m4.compose(p.set(x, heightAt(x, z) + 0.06, z), q.setFromAxisAngle(up, r() * 6), s.set(sc, 1, sc * (0.6 + r() * 0.5))); bedIm.setMatrixAt(i, m4); });
-    bedIm.receiveShadow = true; G.add(bedIm);
+    bedIm.receiveShadow = true; G.add(bedIm); this.scarBeds = bedIm;
     const stumpGeo = new THREE.CylinderGeometry(0.32, 0.45, 1, 6); stumpGeo.translate(0, 0.5, 0);
     const stIm = new THREE.InstancedMesh(stumpGeo, charMat, stumps.length); stIm.userData.noScar = true;
     stumps.forEach(([x, z, sc], i) => { m4.compose(p.set(x, heightAt(x, z) - 0.1, z), q.setFromAxisAngle(up, r() * 6), s.set(sc * 1.4, sc * (0.6 + r() * 1.6), sc * 1.4)); stIm.setMatrixAt(i, m4); });
@@ -119,7 +120,7 @@ export const FireScarMethods = {
     if (key === this.scarState) return; this.scarState = key;
     const on = !!look, ch = on ? look.char : 0, rg = on ? look.regrow : 0;
     WU.uScar.value = ch; WU.uRegrow.value = rg;
-    this.scarGroup.visible = on;
+    this.scarGroup.visible = on; this.scarBeds.visible = ch > 0.35; // the ash blows away and grows over
     const m4 = new THREE.Matrix4(), S4 = new THREE.Matrix4(), T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4(), c = new THREE.Color(), ctr = new THREE.Vector3();
     for (const { o, kind, list } of this.scarHits) {
       if (kind === 'leaves') { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); o.geometry.boundingBox.getCenter(ctr); T1.makeTranslation(ctr.x, ctr.y, ctr.z); T2.makeTranslation(-ctr.x, -ctr.y, -ctr.z); }

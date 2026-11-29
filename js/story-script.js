@@ -72,7 +72,7 @@ export const C = {};
 C.home = {
   cast: 'marg', expr: 'neutral', place: 'The verandah, Kurrajong Downs', title: 'Coming home', open: false,
   nodes: {
-    start: { lines: g => [['', 'The verandah still smells of smoke when the wind comes from the north. Gran has two mugs of tea on the rail, and a folder under her arm that she pretends is not for you.'],
+    start: { lines: g => [['', 'The verandah still smells of smoke when the wind comes from the north. Gran has a mug of tea waiting on the rail, and a folder under her arm that she pretends is not for you.'],
       ['', 'It is four years since you were last here, for the funeral, and you were back in Sydney by the Tuesday. Before that it was school holidays, the summers your parents could not agree on, and the ute tray down to the crossing with Pat.'],
       ['marg', "You made good time. Sit. You've still got the city on you. It wears off."],
       ['marg', "The hill paddocks are black to the fence. The house came through. Tom saved the woolshed and lost the machinery shed, and your grandfather's fences went the way of your grandfather."],
@@ -85,7 +85,7 @@ C.home = {
       ['marg', "Hannah Delaney, down the creek, has two of the thirteen children at the school. Rhonda drives the bus and knows everything before it happens. Col Fraser has the brigade, what's left of it. Kyle Hall runs the fire breaks on Bluebush, and the district has been leaning on that crew for years without saying thank you."],
       ['marg', "The Carrows walked off in the millennium drought, owing the district money and goodwill. Their place is still sitting empty over the creek. The Hendersons went before that. You'll see their windmill from the trail. Nobody wants to be next."]],
       choices: [{ label: 'Tell her what you mean to do', to: 'promise' }] },
-    promise: { lines: () => [['', 'Gran puts the folder on the rail between the mugs. Inside is a listing authority from Craig, the stock and station agent, filled in except for the signatures.'],
+    promise: { lines: () => [['', 'Gran puts the folder on the rail beside the mug. Inside is a listing authority from Craig, the stock and station agent, filled in except for the signatures.'],
       ['marg', "I know why you came. You came because I rang, and I have never rung. And I know what you mean to do: patch it up, sort the insurance, sell it, and go back to Sydney and your sensible job. Don't look like that. Your mother told me, and I'd have guessed."],
       ['marg', "So here's my offer. Give it until next summer. If you still want to sell, I'll sign whatever you put in front of me."],
       ['', 'She closes the folder. She has always been good at waiting.']],
@@ -318,7 +318,7 @@ const friends = g => DISTRICT_PEOPLE.filter(id => id !== 'marg' && trust(g.S, id
 C.summer = {
   cast: 'marg', expr: 'thoughtful', place: 'The verandah, Kurrajong Downs', title: 'Next summer',
   nodes: {
-    start: { lines: g => [['', `The year is nearly out. ${heldFire(g) ? 'The hill paddocks are brown, not black, and the smoke from the ridge has cleared.' : 'The hill paddocks are black again, and the smell of smoke has got into the curtains.'} Gran comes out with two mugs of tea and the folder from March.`],
+    start: { lines: g => [['', `The year is nearly out. ${heldFire(g) ? 'The hill paddocks are brown, not black, and the smoke from the ridge has cleared.' : 'The hill paddocks are black again, and the smell of smoke has got into the curtains.'} Gran comes out with a mug of tea for you and the folder from March.`],
       ['marg', "It's summer. I said I'd ask, so I'm asking."],
       ['marg', "Craig's papers. I haven't touched them. And your old office rang the house on Tuesday. They'd have you back in February, same desk. I wrote the number down."],
       ['marg', friends(g) >= 3 ? 'Before you say anything: Rhonda knows, so the whole district knows, and half of them have rung me to say they hope you stay. I told them it was none of their business. It is a bit their business.'

@@ -22,8 +22,8 @@ function roadSegments() {
 const f1 = v => (Number.isInteger(v) ? v + '.0' : String(v));
 const SCAR_GLSL = `float trailZ(float x){ ${FIRE_TRAIL.map(([x, z], i) => i === 0 ? `if (x <= ${f1(x)}) return ${f1(z)};` : `if (x <= ${f1(x)}) return mix(${f1(FIRE_TRAIL[i - 1][1])}, ${f1(z)}, (x - ${f1(FIRE_TRAIL[i - 1][0])}) / ${f1(x - FIRE_TRAIL[i - 1][0])});`).join(' ')} return ${f1(FIRE_TRAIL[FIRE_TRAIL.length - 1][1])}; }
   float scarAt(vec2 p){ float dz = p.y - trailZ(p.x);
-    float north = 145.0 + 30.0 * sin(p.x * 0.021 + 1.3) + 16.0 * sin(p.x * 0.057 + 0.4), south = 24.0 + 8.0 * sin(p.x * 0.043 + 2.1);
-    float band = smoothstep(-north, -north + 34.0, dz) * (1.0 - smoothstep(south - 12.0, south, dz));
+    float north = 215.0 + 30.0 * sin(p.x * 0.021 + 1.3) + 16.0 * sin(p.x * 0.057 + 0.4), south = 24.0 + 8.0 * sin(p.x * 0.043 + 2.1);
+    float band = smoothstep(-north, -north + 50.0, dz) * (1.0 - smoothstep(south - 12.0, south, dz));
     float ends = smoothstep(-340.0, -262.0, p.x) * (1.0 - smoothstep(268.0, 345.0, p.x));
     float isl = 1.0 - 0.85 * smoothstep(0.62, 0.86, sin(p.x * 0.031 + 0.7) * sin(p.y * 0.037 - 1.1) * 0.5 + 0.5);
     return band * ends * isl; }`;
@@ -77,9 +77,9 @@ export function terrainMesh(low) {
       if (uScar > 0.001) {
         float sk = scarAt(P) * (0.75 + 0.25 * vnoise(P * 0.09)) * (1.0 - m * 0.85) * (1.0 - smoothstep(0.3, 0.9, vWet));
         float n1 = vnoise(P * 0.7), n2 = vnoise(P * 3.3), n3 = fbm3(P * 0.05);
-        vec3 ash = mix(vec3(0.07, 0.065, 0.06), vec3(0.3, 0.28, 0.26), smoothstep(0.35, 0.8, n1 * 0.7 + n2 * 0.3));
-        ash = mix(ash, vec3(0.5, 0.27, 0.15), smoothstep(0.62, 0.8, n3) * 0.7);
-        c = mix(c, ash, sk * uScar);
+        vec3 ash = mix(vec3(0.045, 0.04, 0.037), vec3(0.2, 0.19, 0.18), smoothstep(0.45, 0.85, n1 * 0.7 + n2 * 0.3));
+        ash = mix(ash, vec3(0.42, 0.22, 0.12), smoothstep(0.66, 0.82, n3) * 0.6);
+        c = mix(c, ash, clamp(sk * uScar * 1.5, 0.0, 0.94));
         float shoots = smoothstep(0.45, 0.75, vnoise(P * 1.9 + 3.0) * 0.6 + vnoise(P * 7.0) * 0.4);
         c = mix(c, vec3(0.36, 0.46, 0.2) * (0.8 + 0.4 * n2), sk * uRegrow * shoots * 0.75);
       }

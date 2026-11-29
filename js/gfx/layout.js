@@ -78,8 +78,8 @@ export const CROSSING_TRACK = [[-30, 20], [-44, 73], [-100, 79], [-160, 78], [-1
 export function trailZ(x) { const T = FIRE_TRAIL; if (x <= T[0][0]) return T[0][1]; for (let i = 0; i < T.length - 1; i++) if (x <= T[i + 1][0]) return lerp(T[i][1], T[i + 1][1], (x - T[i][0]) / (T[i + 1][0] - T[i][0])); return T[T.length - 1][1]; }
 export function scarAt(x, z) {
   const dz = z - trailZ(x);
-  const north = 145 + 30 * Math.sin(x * 0.021 + 1.3) + 16 * Math.sin(x * 0.057 + 0.4), south = 24 + 8 * Math.sin(x * 0.043 + 2.1);
-  const band = smooth(-north, -north + 34, dz) * (1 - smooth(south - 12, south, dz));
+  const north = 215 + 30 * Math.sin(x * 0.021 + 1.3) + 16 * Math.sin(x * 0.057 + 0.4), south = 24 + 8 * Math.sin(x * 0.043 + 2.1);
+  const band = smooth(-north, -north + 50, dz) * (1 - smooth(south - 12, south, dz));
   const ends = smooth(-340, -262, x) * (1 - smooth(268, 345, x));
   const islands = 1 - 0.85 * smooth(0.62, 0.86, Math.sin(x * 0.031 + 0.7) * Math.sin(z * 0.037 - 1.1) * 0.5 + 0.5);
   return band * ends * islands;
