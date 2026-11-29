@@ -13,6 +13,7 @@ import { sheet, almanacHtml, newEnterpriseHtml, resetHtml, replaceHtml } from '.
 import { LivingTitle } from './title-scene.js';
 import { ensure as ensureStory, snapshot, reviewMonth } from './narrative.js';
 import './portraits.js';
+import { install as installLife } from './portrait-life.js';
 import * as Art from './assets.js';
 import { newStory, runStory, castStory, castClassic, installStory, upgradeSaga } from './story.js';
 import { radioLine, kitchenNote, showNote, hideNote } from './moments.js';
@@ -114,6 +115,7 @@ const hooks = {
   },
 };
 const ui = new UI(game, world, hooks);
+installLife();
 ui.sound = sound;
 const coach = new Coach(ui, world); ui.coach = coach;
 const guide = new Guide(ui, coach); ui.guide = guide;

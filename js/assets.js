@@ -4,7 +4,7 @@
 // a drawn plate or monogram, so the game never shows a broken image.
 //
 // Keys:  character:<id>[:<expression>]   event:<id>[:<variant>]   env:<place>   season:<season>[:<state>]
-//        branding:<name>   texture:<name>   icon:<name>   audio:<name>
+//        branding:<name>   texture:<name>   icon:<name>   audio:<name>   layer:<id>:<blink|mouth-half|mouth-open>
 // Files: assets/<dir>/<name>.webp, with .png as the alternative. A "-sm" copy (half size) is used on
 //        small screens when assets/installed.json says it exists.
 //
@@ -37,6 +37,8 @@ const M = {};
 const add = (key, file, o) => { M[key] = { key, file, ...o }; };
 for (const [id, c] of Object.entries(CHARACTERS)) {
   add(`character:${id}`, `characters/${id}`, { w: 1200, h: 1600, ratio: '3:4', pr: id === 'marg' || id === 'diane' || id === 'tom' || id === 'sunil' ? 1 : 2, use: `Portrait of ${c.name}, ${c.role.toLowerCase()}. Head and shoulders, 3:4, eyes about 30% from the top, softly focused real setting behind.`, where: id === 'marg' ? 'Tutorial coach panel (120 × 160 on desktop), People record, Almanac' : 'Encounter overlay (large), People record (small), Almanac' });
+  // Layers for the neutral portrait (js/portrait-life.js): identical apart from the eyes or mouth.
+  for (const [l, d] of [['blink', 'eyes closed, as in a natural blink'], ['mouth-half', 'lips slightly parted, mid-word'], ['mouth-open', 'mouth open on an open vowel, not a shout']]) add(`layer:${id}:${l}`, `characters/layers/${id}-${l}`, { w: 1200, h: 1600, ratio: '3:4', pr: 3, use: `${c.name}, the base portrait pixel-for-pixel except ${d}.`, where: 'Blinking and talking in conversations (faked from the base portrait when missing)' });
   for (const e of c.exprs) if (e !== 'neutral') add(`character:${id}:${e}`, `characters/expressions/${id}-${e}`, { w: 1200, h: 1600, ratio: '3:4', pr: 3, use: `${c.name}, ${e} expression. Same framing, wardrobe and light as the base portrait.`, where: 'Encounter overlay when the scene calls for it' });
 }
 const EVT = {
