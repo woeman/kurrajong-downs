@@ -21,6 +21,7 @@ export class Sound {
     const c = this.ctx = new AC(); this.on = true;
     this.master = c.createGain(); this.master.gain.value = 0; this.master.connect(c.destination);
     this.master.gain.setTargetAtTime(this.vol.master * 0.7, c.currentTime, 1.2);
+    this.music.attach?.(c, c.destination);
     this.amb = c.createGain(); this.fx = c.createGain(); this.uiBus = c.createGain();
     for (const b of [this.amb, this.fx, this.uiBus]) b.connect(this.master);
     this.applyVol();

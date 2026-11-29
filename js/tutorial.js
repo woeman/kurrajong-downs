@@ -4,6 +4,9 @@
 // or a function polled until it returns true.
 import { portraitHtml } from './narrative.js';
 import * as Art from './assets.js';
+const TOUCH = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// On a touch screen Gran says tap, not click.
+export const tapWords = t => (TOUCH() && typeof t === 'string' ? t.replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap').replace(/\bclicking\b/g, 'tapping') : t);
 const $ = s => document.querySelector(s);
 const money = n => { const a = Math.abs(n); return (n < 0 ? '−' : '') + (a >= 1e6 ? `$${(a / 1e6).toFixed(2)}M` : a >= 1e4 ? `$${Math.round(a / 1e3)}k` : `$${Math.round(a).toLocaleString('en-AU')}`); };
 
@@ -17,7 +20,7 @@ export const STEPS = [
   // March
   { id: 'intro', t: 0, text: () => globalThis.__kdStory ? "Right. I'll walk you through the first year the way your grandfather walked me through mine. You can tell me to hush any time, but I'd stick around until harvest." : "G'day. I'm Marg Kelly. I've run the block next door for forty-one years, so I'll walk you through your first year here. You can skip me any time, but I'd stick around until harvest.", btn: 'Go on' },
   { id: 'where', t: 0, text: g => `Here's what you've got: 1,350 hectares worth about ${money(g.landMarket())}, ${money(g.totalDebt())} owing to the bank and ${money(g.S.cash)} in the account. Sixteen hundred Merino ewes on the hill paddocks, and a crop of sorghum on Red Gum that's nearly ready.` },
-  { id: 'look', t: 0, text: () => 'Have a look around first. Drag to spin the farm, scroll or pinch to zoom, and right-drag to slide across. Click any paddock to manage it.' },
+  { id: 'look', t: 0, text: () => (TOUCH() ? 'Have a look around first. Drag a finger to spin the farm, pinch to zoom, and slide two fingers to move across. Tap any paddock to manage it.' : 'Have a look around first. Drag to spin the farm, scroll or pinch to zoom, and right-drag to slide across. Click any paddock to manage it.') },
   { id: 'hud', t: 0, target: sel('#gauges'), text: () => "That's your scoreboard. Cash is what's in the bank, and it'll dip below zero into the overdraft before harvest. Net worth counts your land at what it would sell for. The cash rate and the Aussie dollar move your costs and your prices." },
   { id: 'todo', t: 0, target: sel('#todo'), text: () => "This is your list for the month. Anything marked Due needs doing before the month's out. Underneath is what's coming up, so nothing sneaks up on you." },
   { id: 'redgum', goal: 'Click Red Gum', t: 0, target: sel('#pl-redgum'), wait: 'pad:redgum', show: c => c.ui.selectPaddock('redgum'), enter: c => c.w.focus('redgum', 320), text: () => 'See Red Gum with the sorghum in it? Click on it.' },
@@ -82,7 +85,7 @@ const sowLate = (id, t) => ({ id, t, goal: g => { const n = unsownNames(g); retu
 export const GENTLE = [
   // March
   { id: 'g-hello', t: 0, goal: 'Listen to Gran', btn: 'All right', text: () => "Right, love. I'll give you one job at a time, and whatever it is, it's written up the top so you don't have to carry it in your head. Stuck? Press What now? and I'll tell you." },
-  { id: 'g-look', t: 0, goal: 'Have a look around the place', wait: (g, c) => c.lookedAround(), btn: 'Next', text: () => "Have a look around first. Drag to turn, scroll or pinch to come in closer. Take your time. It's the same place, it's just had a hard year." },
+  { id: 'g-look', t: 0, goal: 'Have a look around the place', wait: (g, c) => c.lookedAround(), btn: 'Next', text: () => (TOUCH() ? "Have a look around first. Drag a finger to turn, pinch to come in closer. Take your time. It's the same place, it's just had a hard year." : "Have a look around first. Drag to turn, scroll or pinch to come in closer. Take your time. It's the same place, it's just had a hard year.") },
   { id: 'g-redgum', t: 0, goal: 'Click Red Gum, the paddock with the sorghum', target: sel('#pl-redgum'), wait: 'pad:redgum', show: c => c.ui.selectPaddock('redgum'), enter: c => c.w.focus('redgum', 320), text: () => 'See Red Gum, with the sorghum standing in it? Click on it.' },
   { id: 'g-card', t: 0, goal: 'Read the paddock card', target: inDrawer('.meter'), text: () => "Every paddock has a card like this one. That sorghum comes off in a month or two and Tom will run the header, so there's nothing you need to do with it yet." },
   { id: 'g-finish0', t: 0, goal: 'Finish March', target: sel('#advance'), wait: 'advance', enter: c => c.ui.closeDrawer(), text: () => "That's plenty for one month. Press Finish the month, bottom right, or the space bar, and watch it play out. Anything that needs you will come up as it happens." },
@@ -189,7 +192,7 @@ export class Coach {
   }
   lookedAround() { const t = this.lookedTotal + (this.lookFrom ? performance.now() - this.lookFrom : 0); if (this._lookStep !== this.entered) { this._lookStep = this.entered; this._lookBase = t; } return t - this._lookBase > 1800; }
   // The goal for the step under way, if the tutorial is running and the step has one.
-  goal() { const s = this.cur(); if (!s || this.T.tour || (!s.keep && s.t !== this.g.S.t)) return null; const v = typeof s.goal === 'function' ? s.goal(this.g) : s.goal; return v ? { text: v, step: s } : null; }
+  goal() { const s = this.cur(); if (!s || this.T.tour || (!s.keep && s.t !== this.g.S.t)) return null; const v = typeof s.goal === 'function' ? s.goal(this.g) : s.goal; return v ? { text: tapWords(v), step: s } : null; }
   // Bring the current step back up (after the player closed it with What now?), or say something one-off.
   remind() { const s = this.cur(); if (s && this.goal()) { this.entered = s.id; this.render(s, false); return true; } return false; }
   say(t) { this.tip = { id: 'say', ...t }; this.render(this.tip, true); }
@@ -202,7 +205,7 @@ export class Coach {
     this.face();
     this.el.querySelector('.c-who b').textContent = globalThis.__kdStory ? 'Gran' : 'Marg Kelly';
     this.el.querySelector('.c-who span').textContent = chapter;
-    this.el.querySelector('.c-text').textContent = s.text(g);
+    this.el.querySelector('.c-text').textContent = tapWords(s.text(g));
     let b = '';
     if (isTip) b = (s.show ? '<button class="btn small primary" data-c="tipShow">Show me</button><button class="btn small" data-c="tip">Got it</button>' : '<button class="btn small primary" data-c="tip">Got it</button>');
     else {

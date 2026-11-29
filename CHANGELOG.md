@@ -1,5 +1,14 @@
 # Changelog
 
+## Plays well on phones and tablets (29 November 2026)
+
+- **Phones held upright:** the top bar is name and date, then the gauges and menu, then the goal strip, with the to-do list folded. Gran's panel sits under the bar and the records sheet fits under her while she's talking, so neither covers the other. The goal strip's label no longer squashes its text (on every screen size: it shared a class name with the to-do rows).
+- **Phones on their side:** a new short-screen layout. Gran small at bottom left, records down the right-hand side, conversations with the portrait beside the paper, and the title menu beside the name.
+- **Touch:** one finger turns the farm, two pinch and slide. A tap opens a paddock but a pinch or a wobble no longer does. Every control is at least 44 pixels, hover effects don't stick after a tap, chart readings show on a tap, fields don't zoom the page on iPhone, and Gran says tap instead of click.
+- **Sound:** wakes on the first tap anywhere in the game (not only the title), comes back after a call or the lock screen, and rests while the game is in the background. On iPhone and iPad the music volume and fades now work (iOS ignores an audio element's volume, so music goes through the game's own mixer there).
+- **Graphics:** tablets start a little lighter than a desktop. Phones and tablets keep checking the frame rate and step down (resolution, bloom and shadows, then the post-processing, then lower resolution). They keep the procedural saltbush and boulders, which are planted in the hundreds: on a phone that cuts the triangles drawn each frame from about 5.6 million to 3.2 million. The red gums, roos and emus keep their sculpted models.
+- New `js/touch.js`. Presentation and input only; `npm test` passes and the books are unchanged.
+
 ## Repainted title pair, seasons and verandah (29 November 2026)
 
 Will's repainted versions of art-direction images 1 to 7 replace the earlier ones (art only, plus the living title's regions):

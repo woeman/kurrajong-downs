@@ -18,6 +18,7 @@ import * as Art from './assets.js';
 import { newStory, runStory, castStory, castClassic, installStory, upgradeSaga } from './story.js';
 import { radioLine, kitchenNote, showNote, hideNote } from './moments.js';
 import { scarLook } from './gfx/firescar.js';
+import { installTouch } from './touch.js';
 import * as Saves from './saves.js';
 installStory(UI);
 
@@ -40,11 +41,12 @@ try { world = new World($('#scene'), { low }); }
 catch (e) { $('#loading').innerHTML = '<b>Kurrajong Downs</b><span>This device could not start 3D graphics (WebGL). Try another browser.</span>'; throw e; }
 world.reduced = settings.reduced();
 settings.on(k => { if (k === 'motion') { world.reduced = settings.reduced(); if (titleOpen) liveTitle(); } });
-const setOffset = () => { world.panelOffset = innerWidth > 820 ? 0.16 : 0; }; setOffset(); addEventListener('resize', setOffset);
+const setOffset = () => { world.panelOffset = innerWidth > 820 && innerHeight > 500 ? 0.16 : innerHeight <= 500 && innerWidth > innerHeight ? 0.24 : 0; }; setOffset(); addEventListener('resize', setOffset);
 Art.applyTextures();
 
 let game = Game.create(20270301, 'Kurrajong Downs');
 const sound = new Sound(); const SKEY = 'kurrajong-sound';
+installTouch({ sound, wantSound: () => wantSound() });
 window.__kdSound = sound; // for checking sound and music from the browser console
 window.__kdWorld = world; // for checking the 3D world (scenery models: __kdWorld.modelsLoaded)
 const wantSound = () => store.get(SKEY) !== 'off';

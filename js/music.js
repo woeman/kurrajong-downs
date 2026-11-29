@@ -11,6 +11,8 @@
 import * as Art from './assets.js';
 
 const FAMILY = { wet: ['seasons', 'title'], dry: ['long-paddock', 'empty-country'] };
+let volOK = null;
+const volumeWorks = () => { if (volOK === null) { try { const a = new Audio(); a.volume = 0.5; volOK = Math.abs(a.volume - 0.5) < 0.01; } catch { volOK = true; } } return volOK; };
 const R = Math.random, between = (a, b) => a + R() * (b - a);
 
 export class Music {
@@ -69,15 +71,27 @@ export class Music {
     const el = new Audio(); el.preload = 'auto'; el.volume = 0;
     let i = 0; const tryNext = () => { if (i >= urls.length) { if (this.el === el) { this.kill(); this.rest(); } return; } el.src = urls[i++]; el.play().then(() => { if (this.el === el) this.blocked = false; }).catch(e => { if (e && e.name === 'NotAllowedError' && this.el === el) this.blocked = true; }); };
     el.onerror = tryNext; el.onended = () => { if (this.el === el) { this.kill(); this.rest(); } };
-    this.el = el; this.id = id; this.level = 0; tryNext(); this.fadeTo(1, id === 'first-rain' ? 1.5 : 6);
+    this.el = el; this.id = id; this.level = 0; this.route(el); tryNext(); this.fadeTo(1, id === 'first-rain' ? 1.5 : 6);
   }
   // Silence between cues: the land is most of the score. Dry country gets longer silences.
   rest() { if (this.titleMode) { clearTimeout(this.tt); this.tt = setTimeout(() => { if (this.titleMode && !this.el) this.play('title'); }, 20000); return; } const [a, b] = this.family === 'dry' ? [120, 300] : [70, 200]; this.next = Date.now() + between(a, b) * 1000; }
-  apply() { if (this.el) this.el.volume = Math.max(0, Math.min(1, this.level * this.vol * this.master * this.duck)); }
+  apply() {
+    if (!this.el) return; const v = Math.max(0, Math.min(1, this.level * this.vol * this.master * this.duck));
+    if (this.gain) { this.el.volume = 1; this.gain.gain.value = v; } else this.el.volume = v;
+  }
+  // Phones and tablets on iOS ignore a media element's volume, so fades and the music slider would do nothing
+  // there. When that's the case, the music is played through the sound's own audio graph and faded there.
+  attach(ctx, out) { this.ctx = ctx; this.out = out; }
+  route(el) {
+    this.gain = null;
+    if (!this.ctx || volumeWorks()) return;
+    try { const src = this.ctx.createMediaElementSource(el), g = this.ctx.createGain(); g.gain.value = 0; src.connect(g).connect(this.out || this.ctx.destination); this.gain = g; this.src = src; }
+    catch { this.gain = null; }
+  }
   fadeTo(target, sec, done) {
     clearInterval(this.fader); const from = this.level, t0 = Date.now(), ms = Math.max(50, sec * 1000);
     this.fader = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / ms); this.level = from + (target - from) * k; this.apply(); if (k >= 1) { clearInterval(this.fader); this.fader = null; done && done(); } }, 60);
   }
   fadeOut(sec, gap) { if (!this.el) return; const el = this.el; this.fadeTo(0, sec, () => { if (this.el !== el) return; this.kill(); if (gap) this.next = Date.now() + gap; else this.rest(); }); }
-  kill() { const el = this.el; if (!el) return; el.onended = el.onerror = null; try { el.pause(); el.removeAttribute('src'); el.load(); } catch { /* already gone */ } this.el = null; this.id = null; }
+  kill() { const el = this.el; if (!el) return; el.onended = el.onerror = null; try { el.pause(); el.removeAttribute('src'); el.load(); } catch { /* already gone */ } try { this.src?.disconnect(); this.gain?.disconnect(); } catch { /* already gone */ } this.src = this.gain = null; this.el = null; this.id = null; this.paused = false; }
 }
