@@ -32,7 +32,7 @@ export function pilotBefore(g) {
   if (g.moy() === 4 && f.ewes < f.target * 0.9 && S.cash > 60000) g.buyEwes(Math.min(f.target - f.ewes, Math.floor((S.cash - 30000) / (g.ewePrice() * 1.04))));
   // Grain: hold it through the harvest glut, then sell. Keep some barley back to feed the herd.
   for (const c of GRAINS) {
-    const s = S.silo[c], keep = c === 'barley' ? 60 : 0;
+    const s = S.silo[c], keep = c === 'barley' ? 25 : 0;
     if (s.t > keep && (g.basis(c) === 0 || S.cash < 0)) g.sellGrain(c, s.t - keep);
   }
   // A casual when the month's work is more than the hands on the place.

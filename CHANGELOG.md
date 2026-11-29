@@ -1,6 +1,12 @@
 # Changelog
 
 
+## The linked farm leans to cropping (add-on)
+
+- A linked farm now opens with 70 cows on Stony Rise and every other paddock in the crop rotation, since the cattle game of the OzBot set is the Northern Territory station. `OPENING_COWS`, `OPENING_CROPPED` and `STOCK_TRADE` in `js/linked/region.js` are the knobs.
+- Chickpeas draw as a low grey-green crop that dries to straw, not as yellow canola, and the stock tab has a cattle icon (`js/linked/herd.js`).
+- The report to the hub averages output over two years, so a harvest that slips a month no longer reads as a collapse.
+
 ## The linked farm moves to the Darling Downs (add-on)
 
 Only a farm opened from the OzBot hub changes. The standalone game is the same sheep and wheat farm, and its regression books are unchanged.

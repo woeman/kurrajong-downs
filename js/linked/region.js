@@ -33,9 +33,13 @@ export const REGION_PX = { canola: 480, lamb: 760, wool: 2.75 };
 export const REGION_INDEX = { lamb: 'beef', wool: 'beef' };
 // Sheep cards that have no place on a cattle farm.
 export const REGION_BLOCKED_EVENTS = ['lambdeal', 'mulesing', 'coldsnap'];
-export const OPENING_COWS = 220;
+// The farm is cropping first: most of the place is under grain, with a small herd on the roughest paddock.
+// (The beef game of the set is the Northern Territory station.) These are the balance knobs.
+export const OPENING_COWS = 70;
+// Paddocks under crop rotation when the farm opens, besides the standalone game's own. The rest stay pasture.
+export const OPENING_CROPPED = { tophill: { last: ['barley', 'wheat'], moisture: 42, sinceHarvest: 4 } };
 // The stock screen's buttons, sized for cattle.
-export const STOCK_TRADE = { lots: [10, 25, 50], floor: 30, target: [80, 420, 10] };
+export const STOCK_TRADE = { lots: [5, 10, 25], floor: 10, target: [20, 260, 5] };
 
 let applied = false;
 /** Switch the farm's tables to the Darling Downs. Safe to call many times. */
