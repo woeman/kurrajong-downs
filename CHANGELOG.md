@@ -1,6 +1,12 @@
 # Changelog
 
 
+## Cotton on the linked farm (add-on)
+
+- A linked farm can grow dryland cotton: sown in October or November, picked in April, priced off the hub's cotton index and reported in bales. It is thirsty and dear to grow, so it pays on a full soil profile in a wet summer and hurts in a dry one. Cotton after cotton yields 20% less. The manager risks one paddock on it at a time. The table is `COTTON` in `js/linked/region.js`.
+- In the 3D paddocks cotton is a dark green bush whose bolls open white. The markets tab lists whatever crops the farm has (`js/ui.js`, one line; the standalone list is unchanged).
+- The standalone game has no cotton and its regression books are identical.
+
 ## The linked farm leans to cropping (add-on)
 
 - A linked farm now opens with 70 cows on Stony Rise and every other paddock in the crop rotation, since the cattle game of the OzBot set is the Northern Territory station. `OPENING_COWS`, `OPENING_CROPPED` and `STOCK_TRADE` in `js/linked/region.js` are the knobs.

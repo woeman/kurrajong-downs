@@ -23,7 +23,13 @@ export function pilotBefore(g) {
     if (p.crop || p.order || p.use === 'pasture') continue;
     if (p.moisture < MIN_PROFILE) continue; // on the Downs a crop is sown into stored moisture, so the manager waits out a fallow
     let best = null, bv = -Infinity, bn = 0;
-    for (const c of open) { const n = Math.min(120, g.optimalN(p, c)), v = g.gm(p, c, n); if (v > bv) { bv = v; best = c; bn = n; } }
+    for (const c of open) {
+      // A crop can carry a limit on how much of the farm the manager will risk on it, and a soil moisture it wants first.
+      const cr = CROPS[c];
+      if (cr.pilotMoisture && p.moisture < cr.pilotMoisture) continue;
+      if (cr.pilotMax && S.paddocks.filter(q => (q.crop && q.crop.type === c) || (q.order && q.order.crop === c)).length >= cr.pilotMax) continue;
+      const n = Math.min(120, g.optimalN(p, c)), v = g.gm(p, c, n); if (v > bv) { bv = v; best = c; bn = n; }
+    }
     if (best && bv > 60) g.orderSow(p.id, best, bn, 'none');
   }
   // The herd: each April heifers are kept as replacements and the rest of the weaners are sold. If losses

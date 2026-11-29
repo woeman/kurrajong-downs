@@ -283,7 +283,7 @@ export class UI {
   tab_markets() {
     const g = this.g, S = g.S, H = S.hist;
     const series = k => H.slice(-24).map(x => x[k]);
-    const rows = ['wheat', 'barley', 'canola', 'sorghum', 'wool', 'lamb'].map(k => {
+    const rows = [...GRAINS, 'wool', 'lamb'].map(k => {
       const now = k === 'wool' ? g.woolPrice() : k === 'lamb' ? g.lambPrice() : g.price(k), s = series(k), prev = s.length > 3 ? s[s.length - 4] : now;
       const ch = (now - prev) / prev;
       this.charts['sp-' + k] = w => spark(Math.min(w, 110), s.concat([now]));
