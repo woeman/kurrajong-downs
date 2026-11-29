@@ -178,7 +178,7 @@ export function reviewMonth(g, R, before) {
 }
 
 // ---------- Portrait and plate HTML ----------
-// A character may have a drawn stand-in (Marg has one); otherwise a monogram plate holds the frame until art is installed.
+// A character may have a painted stand-in (js/portraits.js); otherwise a monogram plate holds the frame until art is installed.
 const DRAWN = {};
 export function setDrawnPortrait(id, svg) { DRAWN[id] = svg; }
 export function portraitHtml(id, { expr, size = 64, cls = '' } = {}) {
