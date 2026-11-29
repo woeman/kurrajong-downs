@@ -9,6 +9,14 @@
 - **Graphics:** tablets start a little lighter than a desktop. Phones and tablets keep checking the frame rate and step down (resolution, bloom and shadows, then the post-processing, then lower resolution). They keep the procedural saltbush and boulders, which are planted in the hundreds: on a phone that cuts the triangles drawn each frame from about 5.6 million to 3.2 million. The red gums, roos and emus keep their sculpted models.
 - New `js/touch.js`. Presentation and input only; `npm test` passes and the books are unchanged.
 
+## Repainted title pair, seasons and verandah (29 November 2026)
+
+Will's repainted versions of art-direction images 1 to 7 replace the earlier ones (art only, plus the living title's regions):
+
+- **Title panorama and its after-rain twin:** a new composition. The homestead and sheep are on the right under the creek gums, the windmill, silo and woolshed are in the middle, and the abandoned cottage is on the left, with the sunset low on the left. The twin is pixel-aligned with the dry painting. `js/title-scene.js` has the gums, windmill, creek shimmer, horizon and sun placed for the new layout. The foreground rocks, the gate and the fence posts are kept still, and phones frame the homestead.
+- **Seasons:** four distinct scenes, where before there was one scene repainted. Summer has sheep at the trough by the windmill. Autumn has a seeder with dust and a willy-willy. Winter has a frosted fence line with mist on the creek. Spring has lambs and canola.
+- **Verandah:** repainted at last light, with the two chairs, one mug on the rail and a tank stand.
+
 ## Save slots and autosave (29 November 2026)
 
 - **Three save slots.** Keep up to three farms at once, story or classic in any mix (`js/saves.js`). A new farm goes into the first empty slot; when all three are full, the game asks which farm makes way and names it on the button.
