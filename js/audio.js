@@ -239,6 +239,77 @@ export class Sound {
     if (!this.on || !this.ctx) return; if (this.playBuf('radio-static', this.uiBus, 0.4)) return;
     const c = this.ctx, t = c.currentTime, s = this.src(this.white, false), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1800, t + 0.5); f.Q.value = 3; this.env(g, t, 0.06, 0.05, 0.6); s.connect(f).connect(g).connect(this.uiBus); s.start(t, R()); s.stop(t + 0.8);
   }
+  // ---------- Small moments (js/moments.js, js/gfx/moments.js) ----------
+  // The kitchen wireless at dusk: a twist of the dial through static, then a far-off announcer's voice through a
+  // small speaker and the house wall. Synthesised: a buzzy voice source through moving formants, word by word.
+  wireless(sec) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime;
+    if (this.radioG) { const old = this.radioG; old.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => old.disconnect(), 1500); this.radioG = null; }
+    if (!sec) return;
+    const out = this.radioG = c.createGain(); out.gain.value = 0;
+    const hp = c.createBiquadFilter(), lp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 2600;
+    out.connect(hp).connect(lp).connect(this.fx);
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(1, t + 0.4); out.gain.setValueAtTime(1, t + sec - 1.2); out.gain.linearRampToValueAtTime(0, t + sec);
+    // Static as the dial turns, and a faint hiss under the voice.
+    const st = this.src(this.white, false), sf = c.createBiquadFilter(), sg = c.createGain(); sf.type = 'bandpass'; sf.Q.value = 2.5; sf.frequency.setValueAtTime(700, t); sf.frequency.exponentialRampToValueAtTime(2200, t + 0.35); sf.frequency.exponentialRampToValueAtTime(1100, t + 0.6);
+    sg.gain.setValueAtTime(0.05, t); sg.gain.linearRampToValueAtTime(0.004, t + 0.7); sg.gain.setValueAtTime(0.004, t + sec - 0.5); sg.gain.linearRampToValueAtTime(0, t + sec);
+    st.connect(sf).connect(sg).connect(out); st.start(t, R()); st.stop(t + sec + 0.1);
+    // The voice: syllables in words in phrases, pitch falling at the end of each phrase.
+    const v = c.createOscillator(), vg = c.createGain(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), mix = c.createGain();
+    v.type = 'sawtooth'; f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 7; vg.gain.value = 0; mix.gain.value = 0.09;
+    v.connect(f1); v.connect(f2); f1.connect(vg); f2.connect(vg); vg.connect(mix).connect(out);
+    let k = t + 0.75; const end = t + sec - 0.9, F1 = [420, 560, 700, 380, 620], F2 = [900, 1250, 1700, 2100, 1100];
+    while (k < end) {
+      const words = 3 + Math.floor(R() * 5), base = 108 + R() * 14;
+      for (let w = 0; w < words && k < end; w++) {
+        const syl = 1 + Math.floor(R() * 3);
+        for (let y = 0; y < syl && k < end; y++) {
+          const d = 0.09 + R() * 0.1, i = Math.floor(R() * 5), fall = 1 - 0.12 * (w / words);
+          v.frequency.setTargetAtTime(base * fall * (0.94 + R() * 0.14), k, 0.03);
+          f1.frequency.setTargetAtTime(F1[i], k, 0.02); f2.frequency.setTargetAtTime(F2[(i + Math.floor(R() * 2)) % 5], k, 0.02);
+          vg.gain.setTargetAtTime(0.55 + R() * 0.45, k, 0.015); vg.gain.setTargetAtTime(0.06, k + d * 0.75, 0.02);
+          k += d;
+        }
+        k += 0.05 + R() * 0.08;
+      }
+      vg.gain.setTargetAtTime(0, k, 0.03); k += 0.3 + R() * 0.35;
+    }
+    v.start(t); v.stop(t + sec + 0.1);
+  }
+  // A vehicle on the road: engine and gravel, by how close it is (0 to 1).
+  setEngine(k, pan = 0) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime;
+    if (!this.engG) {
+      const o1 = c.createOscillator(), o2 = c.createOscillator(), lp = c.createBiquadFilter(); o1.type = o2.type = 'sawtooth'; o1.frequency.value = 41; o2.frequency.value = 61.5; lp.type = 'lowpass'; lp.frequency.value = 240;
+      this.engG = c.createGain(); this.engG.gain.value = 0; o1.connect(lp); o2.connect(lp); lp.connect(this.engG); o1.start(); o2.start(); this.engOsc = [o1, o2];
+      const gn = this.src(this.brown), gf = c.createBiquadFilter(); gf.type = 'bandpass'; gf.frequency.value = 1100; gf.Q.value = 0.8;
+      this.gravelG = c.createGain(); this.gravelG.gain.value = 0; gn.connect(gf).connect(this.gravelG); gn.start();
+      const mix = c.createGain(); this.engG.connect(mix); this.gravelG.connect(mix); this.engPan = c.createStereoPanner ? c.createStereoPanner() : null;
+      (this.engPan ? mix.connect(this.engPan) : mix).connect(this.amb);
+    }
+    const q = Math.max(0, Math.min(1, k)) * (1 - Math.min(0.6, Math.max(0, this.far)));
+    this.engG.gain.setTargetAtTime(0.05 * q, t, 0.3); this.gravelG.gain.setTargetAtTime(0.03 * q, t, 0.3);
+    for (const [i, o] of this.engOsc.entries()) o.frequency.setTargetAtTime((i ? 61.5 : 41) * (0.9 + 0.2 * q), t, 0.5);
+    if (this.engPan) this.engPan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, pan)), t, 0.3);
+  }
+  // Two short toots as someone pulls up at the house.
+  toot(dist = 0.35) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t0 = c.currentTime + 0.05, lp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 1600; g.gain.value = 0; lp.connect(g); this.place(g, dist, 0.2);
+    for (const [a, d] of [[0, 0.16], [0.26, 0.24]]) { for (const f of [392, 466]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(lp); o.start(t0 + a); o.stop(t0 + a + d); } g.gain.setValueAtTime(0.05, t0 + a); g.gain.setValueAtTime(0, t0 + a + d); }
+  }
+  // A working dog's bark, out on the paddock.
+  bark(dist = 0.5, pan = 0) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, n = 1 + Math.floor(R() * 3), out = c.createGain(); out.gain.value = 1; this.place(out, dist, pan);
+    for (let i = 0; i < n; i++) {
+      const t = c.currentTime + 0.05 + i * (0.22 + R() * 0.1), o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(520 + R() * 120, t); o.frequency.exponentialRampToValueAtTime(300, t + 0.11); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 1.4;
+      this.env(g, t, 0.07, 0.008, 0.12); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + 0.16);
+    }
+  }
   // A low swell under major scenes: felt more than heard.
   swell(k = 1) { if (!this.on || !this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = 'sine'; o.frequency.value = 55; o2.type = 'sine'; o2.frequency.value = 82.4; f.type = 'lowpass'; f.frequency.value = 300; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * k, t + 1.6); g.gain.linearRampToValueAtTime(0.0001, t + 5.5); o.connect(f); o2.connect(f); f.connect(g).connect(this.fx); o.start(t); o2.start(t); o.stop(t + 6); o2.stop(t + 6); }
   cue(kind, id) {

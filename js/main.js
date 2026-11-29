@@ -13,6 +13,7 @@ import { sheet, almanacHtml, newEnterpriseHtml } from './title.js';
 import { ensure as ensureStory, snapshot, reviewMonth } from './narrative.js';
 import * as Art from './assets.js';
 import { newStory, runStory, castStory, castClassic, installStory, upgradeSaga } from './story.js';
+import { radioLine, kitchenNote, showNote, hideNote } from './moments.js';
 installStory(UI);
 
 const $ = s => document.querySelector(s);
@@ -112,13 +113,18 @@ const coach = new Coach(ui, world); ui.coach = coach;
 const guide = new Guide(ui, coach); ui.guide = guide;
 const observer = new Observer(world, {
   canEnter: () => !titleOpen && !ui.busy && $('#modal').classList.contains('hidden') && !ui.encOpenNow(),
-  onEnter: () => { ui.closeDrawer(); coach.hide?.(); sound.setFocus(true); },
+  onEnter: () => { ui.closeDrawer(); hideNote(); coach.hide?.(); sound.setFocus(true); },
   onExit: () => { sound.setFocus(false); coach.sync(true); },
 });
 ui.observer = observer;
 world.onPick = id => { if (!titleOpen && !ui.busy && !observer.on && id) ui.selectPaddock(id); };
 world.onFrame = () => { ui.placeLabels(); sound.setTod(world.tod); sound.setListener?.(world.camera.position.y - (world.controls.target.y || 0), !!world.walkState); };
 world.onFlash = d => sound.lightning?.(d);
+// Small moments out on the land: a dog barking at the mob, and the engine and horn of a passing vehicle.
+world.onBark = (x, z) => { const c = world.camera.position; sound.bark?.(Math.min(1, Math.hypot(c.x - x, c.z - z) / 700), 0); };
+world.onToot = () => sound.toot?.(Math.min(1, world.camera.position.distanceTo(world.controls.target) / 900));
+let engT = 0;
+setInterval(() => { const p = world.passerAt; if (!p && !engT) return; engT = p ? 1 : 0; const c = world.camera.position, d = p ? Math.hypot(c.x - p[0], c.z - p[1]) : 1e9; sound.setEngine?.(p ? Math.min(1, p[2] / 12 + 0.25) * Math.max(0, 1 - d / 650) : 0); }, 250);
 
 function setGameUI(show) {
   for (const id of ['#hud', '#dock', '#advance', '#ticker', '#observeBtn']) $(id).classList.toggle('hidden', !show);
@@ -128,7 +134,7 @@ function savedSummary() {
   try { const S = JSON.parse(store.get(KEY)); if (!S || ![1, 2].includes(S.v)) return null; const t = S.t, m = (2 + t) % 12, y = 2027 + Math.floor((2 + t) / 12); return `${S.saga ? 'Story: ' : ''}${S.farmName}, ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m]} ${y}`; } catch { return null; }
 }
 function showTitle() {
-  titleOpen = true; ui.closeDrawer(); setGameUI(false); observer.exit(); castClassic(); ui.encClose?.(true);
+  titleOpen = true; hideNote(true); ui.closeDrawer(); setGameUI(false); observer.exit(); castClassic(); ui.encClose?.(true);
   game = Game.create(20270301, 'Kurrajong Downs'); ui.setGame(game); applySeason(game, true);
   const sum = savedSummary();
   $('#contBtn').classList.toggle('hidden', !sum); $('#contSub').textContent = sum || '';
@@ -152,7 +158,8 @@ function start(g, fresh) {
   world.camera.position.set(235, 140, 330);
   world.setSites?.(g.S.saga ? { trail: g.S.saga.trail === 'grant' ? 'blocked' : g.S.saga.trail, crossing: g.S.saga.crossing } : { trail: 'repaired', crossing: 'repaired' });
   save();
-  const begin = () => { if (fresh) coach.start(false); ui.flushConcepts(); coach.sync(true); };
+  hideNote(true);
+  const begin = () => { if (fresh) coach.start(false); ui.flushConcepts(); coach.sync(true); const n = g.S.saga?.notes?.find(x => x.t === g.S.t); if (n && !fresh) showNote(n, sound); };
   if (g.S.saga && !g.S.saga.done.home) { ui.busy = true; setTimeout(() => runStory(game, ui, () => { ui.busy = false; ui.refresh(); save(); begin(); }), 900); }
   else begin();
 }
@@ -162,23 +169,29 @@ function runEvents(list, done) { if (!list.length) return done(); const id = lis
 function advance(force) {
   if (ui.busy || game.S.over || titleOpen || observer.on) return;
   if (force !== true) { const due = ui.tasks().filter(t => t.due); if (due.length) { ui.confirmFinish(due, () => advance(true)); return; } }
-  coach.notify('advance'); coach.hide();
+  coach.notify('advance'); coach.hide(); hideNote();
   ui.busy = true; $('#advance').disabled = true; ui.closeDrawer(); ui.hideLabels = true;
   const before = snapshot(game);
   const R = game.advance();
   const story = reviewMonth(game, R, before);
   const rainTxt = `${R.weather.rain} mm of rain${R.weather.frost ? ', and a frost' : ''}${R.weather.hail ? ', and hail' : ''}`;
   $('#capM').textContent = ui.monthName(R.m); $('#capT').textContent = rainTxt; $('#capS').textContent = `${SEASON[R.m]} ${game.year(R.t)}`; $('#caption').classList.remove('hidden');
+  // The wireless in the kitchen, as the light goes.
+  const capR = $('#capR'); capR.classList.remove('on'); capR.textContent = '';
+  let radioT = 0;
+  if (!world.reduced) { try { capR.textContent = radioLine(game, R); } catch (e) { console.warn('radio', e); } radioT = setTimeout(() => { capR.classList.add('on'); sound.wireless?.(5.5); }, 700); }
   world.onRain = k => sound.setRain(k);
   world.onJob = j => { $('#capT').textContent = `${j.kind === 'harvest' ? 'Harvesting' : 'Sowing'} ${game.meta(j.id).name}`; sound.machinery?.(true); };
   $('#scene').addEventListener('pointerdown', skipOnce, { once: true });
   sound.monthStart?.(R);
   world.playMonth(R, game, () => {
-    sound.setRain(0); sound.machinery?.(false);
+    sound.setRain(0); sound.machinery?.(false); clearTimeout(radioT); capR.classList.remove('on'); sound.wireless?.(0);
     $('#caption').classList.add('hidden'); $('#scene').removeEventListener('pointerdown', skipOnce);
     applySeason(game); ui.hideLabels = false; ui.refresh();
     ui.moment(story.moment, () => ui.report(R, () => ui.runClaims(() => runEvents(R.events.slice(), () => runStory(game, ui, () => {
-      ui.busy = false; ui.refresh(); save();
+      ui.busy = false;
+      if (game.S.saga && !game.S.over) { try { showNote(kitchenNote(game, R), sound); } catch (e) { console.warn('note', e); } }
+      ui.refresh(); save();
       ui.flushConcepts(); coach.sync(true);
       if (game.S.over) ui.ending(game.appraisal(), () => {});
     })))));
