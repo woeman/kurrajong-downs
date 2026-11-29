@@ -19,6 +19,7 @@ js/narrative.js       the cast, institutions, per-event staging, standing and th
 js/assets.js          artwork and sound registry, fallback chains and loading
 js/title.js           title sheets: new enterprise, almanac, settings, reset progress
 js/title-scene.js     the living title painting (WebGL warps of the title art, birds, dust, light)
+js/portrait-life.js   blinking, breathing, talking portraits in conversations (eye/mouth data in js/faces.js)
 js/settings.js        player settings, stored per browser
 js/observe.js         observation mode: shots, auto tour, free camera
 js/audio.js           layered synthesised soundscape, replaceable by recordings
