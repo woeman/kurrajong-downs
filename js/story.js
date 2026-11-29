@@ -220,6 +220,9 @@ export function installStory(UI) {
       h += `<div class="item person" style="grid-template-columns:52px minmax(0,1fr)">${portraitHtml(id, { size: 52, cls: 'mini' })}<div><div class="t">${esc(c.name)} <span class="s">${esc(c.role)}</span></div>${id !== 'marg' ? `<div class="s">${standingText(id, v)} ${standingPips(v)}</div>` : ''}${mem.length ? `<ul class="mem">${mem.map(m => `<li>${esc(m.text)}</li>`).join('')}</ul>` : `<div class="s">${esc(c.blurb)}</div>`}<div class="btns" style="margin-top:6px"><button class="btn small" data-act="storyChat" data-id="${id}" ${chatted || this.busy ? 'disabled' : ''}>${chatted ? 'Seen this month' : id === 'marg' ? 'Sit with Gran' : 'Call in'}</button>${id === 'shaz' && s.pubOpen && !F(S).pubAccount ? `<button class="btn small" data-act="storyPub">Book your crews into the Royal</button>` : ''}${id === 'col' && !F(S).joinedBrigade ? `<button class="btn small" data-act="storyBrigade">Join the brigade</button>` : ''}</div></div></div>`;
     }
     h += `</div><p class="cap">People remember what you do, not only what you say. How they feel about you changes what they will agree to.</p>`;
+    // Gran's notes from the kitchen table (js/moments.js), the latest first.
+    const notes = (s.notes || []).slice(-4).reverse();
+    if (notes.length) h += `<h3>On the kitchen table</h3><div class="list notes">${notes.map(n => `<div class="item"><div><div class="s">${esc(g.label(n.t))}</div><div class="t note-hand">${esc(n.text)} <span>G.</span></div></div></div>`).join('')}</div>`;
     return ['The district', 'Shared places, and the people who remember', h];
   };
   P.storyAct = function (a, d) {

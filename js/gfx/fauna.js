@@ -110,10 +110,13 @@ export const FaunaMethods = {
   updateSheep(dt, T) {
     if (!this.sheep.length) return;
     const m4 = this._m4 ||= new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-    for (const m of new Set(this.sheep.map(x => x.mob))) { m.u = Math.min(0.8, Math.max(0.2, m.u + Math.sin(T * 0.05 + m.v * 9) * dt * 0.002)); m.v = Math.min(0.8, Math.max(0.2, m.v + Math.cos(T * 0.04 + m.u * 7) * dt * 0.002)); }
+    // A mob being worked by the dogs (gfx/moments.js) drifts the way they push it.
+    for (const m of new Set(this.sheep.map(x => x.mob))) { const w = m.worked ? 1 : 0; m.u = Math.min(0.8, Math.max(0.2, m.u + Math.sin(T * 0.05 + m.v * 9) * dt * 0.002 + w * (m.pu || 0) * dt)); m.v = Math.min(0.8, Math.max(0.2, m.v + Math.cos(T * 0.04 + m.u * 7) * dt * 0.002 + w * (m.pv || 0) * dt)); }
     this.sheep.forEach((sh, i) => {
       sh.t -= dt;
-      if (sh.t < 0) { sh.t = 2 + Math.random() * 6; sh.sp = Math.random() < 0.4 ? 0.01 + Math.random() * 0.01 : 0; const tu = sh.mob.u - sh.u, tv = sh.mob.v - sh.v; sh.a = Math.atan2(tu, tv) + (Math.random() - 0.5) * 2.4; }
+      // With the dogs about, sheep bunch: they keep moving, and head for the middle of the mob.
+      if (sh.mob.worked && sh.t > 1.2) sh.t = 0.4 + Math.random() * 0.8;
+      if (sh.t < 0) { const w = sh.mob.worked; sh.t = w ? 0.8 + Math.random() * 1.2 : 2 + Math.random() * 6; sh.sp = w ? 0.022 + Math.random() * 0.012 : Math.random() < 0.4 ? 0.01 + Math.random() * 0.01 : 0; const tu = sh.mob.u - sh.u, tv = sh.mob.v - sh.v; sh.a = Math.atan2(tu, tv) + (Math.random() - 0.5) * (w ? 0.9 : 2.4); }
       sh.u += Math.sin(sh.a) * sh.sp * dt; sh.v += Math.cos(sh.a) * sh.sp * dt;
       const [x, z] = this.sheepPos(sh), bob = sh.sp > 0 ? Math.abs(Math.sin(T * 9 + i)) * 0.1 : 0;
       p.set(x, heightAt(x, z) + bob, z); q.setFromAxisAngle(up, sh.a);

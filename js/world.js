@@ -17,6 +17,7 @@ import { OutbackMethods } from './gfx/outback.js';
 import { SiteMethods } from './gfx/sites.js';
 import { WalkMethods } from './gfx/walk.js';
 import { ModelMethods } from './gfx/models.js';
+import { MomentMethods } from './gfx/moments.js';
 import { PAD_GEO, CREEK, ROAD, outbackAt, creekWater, heightAt, lerp, smooth, distPoly, bilin, inAnyPad, nearRoad, inYard, inBuilding } from './gfx/layout.js';
 export { PAD_GEO, heightAt };
 // A stable 0..1 hash of a position, for thinning scenery without touching any random stream.
@@ -117,7 +118,7 @@ export class World {
     const step = (name, f) => { f(); const t = performance.now(); this.timings[name] = Math.round(t - tp); tp = t; };
     step('lights', () => this.buildLights()); step('sky', () => this.buildSky()); step('terrain', () => this.buildTerrain()); step('water', () => this.buildWater()); step('roads', () => this.buildRoads());
     step('neighbours', () => this.buildNeighbours()); step('paddocks', () => this.buildPaddocks()); step('trees', () => this.buildTrees()); step('yard', () => this.buildYard()); step('fences', () => this.buildFences());
-    step('animals', () => { this.buildSheep(); this.buildRoos(); this.buildVehicles(); this.buildWeather(); this.buildBirds(); }); step('cosmetics', () => this.buildCosmetics());
+    step('animals', () => { this.buildSheep(); this.buildRoos(); this.buildVehicles(); this.buildWeather(); this.buildBirds(); }); step('cosmetics', () => this.buildCosmetics()); step('moments', () => { this.buildDogs(); this.buildPassers(); });
     step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); }); step('outback', () => this.buildOutback()); step('scenery', () => this.buildScenery()); step('sites', () => this.buildSites()); step('atmos', () => { this.buildAtmos(); this.buildWeatherMoods(); });
     // Sculpted models replace their procedural stand-ins as they load; the world is complete without them.
     this.modelsReady = this.loadModels();
@@ -669,7 +670,7 @@ export class World {
     }
     if (this.rainMesh.visible) this.updateRain(dt);
     if (this.dust.visible || this.dustP.some(p => p.life > 0)) this.updateDust(dt);
-    this.updateSheep(dt, T); this.updateRoos(dt, T); this.updateScenery(dt);
+    this.updateSheep(dt, T); this.updateDogs(dt, T); this.updatePassers(dt); this.updateRoos(dt, T); this.updateScenery(dt);
     this.updateBirds(dt); this.animCos(T); this.updateWeatherMoods(dt); this.updateAtmos(dt, T);
     if (this.selected) this.selected.outline.material.opacity = 0.55 + 0.35 * Math.sin(T * 3);
     // Re-light the environment from the sky when the light has changed (at most a few times a second).
@@ -732,4 +733,4 @@ export class World {
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
   }
 }
-Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, WeatherMethods, SceneryMethods, OutbackMethods, SiteMethods, WalkMethods, ModelMethods);
+Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, WeatherMethods, SceneryMethods, OutbackMethods, SiteMethods, WalkMethods, ModelMethods, MomentMethods);
