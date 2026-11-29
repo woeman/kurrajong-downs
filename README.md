@@ -36,7 +36,7 @@ node tools/embed-art.mjs "dist/Kurrajong Downs.html"   # adds art to the single 
 
 ## Art and sound
 
-Commissioned art is arriving in batches (batch 01: Marg, Gus, the seasons and the title). People without a portrait yet show a painted stand-in (`js/portraits.js`), event scenes play over the live 3D farm, and the soundscape is synthesised in code (`js/audio.js`). The 3D farm itself is generated in code (`js/gfx/`).
+Commissioned art is arriving in batches (batch 01: Marg, Gus, the seasons and the title; batch 02: Tom, Hannah, Kyle, Rhonda, Col and Shaz). People without a portrait yet show a painted stand-in (`js/portraits.js`), event scenes play over the live 3D farm, and the soundscape is synthesised in code (`js/audio.js`). The 3D farm itself is generated in code (`js/gfx/`).
 
 To add art, name the files as listed in [ART_ASSET_SPEC.md](ART_ASSET_SPEC.md), drop them into the matching folder under `assets/`, run `npm run scan`, then `npm run build`. Credit any sound recordings in `assets/audio/CREDITS.txt`.
 

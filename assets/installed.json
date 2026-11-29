@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T00:32:43.410Z",
+ "generated": "2026-11-29T00:46:25.920Z",
  "probe": true,
  "files": [
   "audio/music/empty-country.mp3",
@@ -9,10 +9,16 @@
   "audio/music/title.mp3",
   "branding/title-panorama-wet.webp",
   "branding/title-panorama.webp",
+  "characters/col.webp",
   "characters/expressions/marg-smiling.webp",
   "characters/expressions/marg-thoughtful.webp",
   "characters/gus.webp",
+  "characters/hannah.webp",
+  "characters/kyle.webp",
   "characters/marg.webp",
+  "characters/rhonda.webp",
+  "characters/shaz.webp",
+  "characters/tom.webp",
   "seasons/autumn.webp",
   "seasons/spring.webp",
   "seasons/summer.webp",
