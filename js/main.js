@@ -130,6 +130,12 @@ world.onFrame = () => { ui.placeLabels(); sound.setTod(world.tod); sound.setList
 world.onFlash = d => sound.lightning?.(d);
 // Small moments out on the land: a dog barking at the mob, and the engine and horn of a passing vehicle.
 world.onBark = (x, z) => { const c = world.camera.position; sound.bark?.(Math.min(1, Math.hypot(c.x - x, c.z - z) / 700), 0); };
+// Wildlife calls from where the birds are: kookaburras carry furthest, galahs least. Panned by where they sit in view.
+world.onWild = (kind, x, z, n) => {
+  const c = world.camera.position, t = world.controls.target, fx = t.x - c.x, fz = t.z - c.z, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz) || 1, fl = Math.hypot(fx, fz) || 1;
+  const reach = { kookaburra: 950, cockatoos: 850, galahs: 600 }[kind] || 700; if (d > reach * 1.6) return;
+  sound.wild?.(kind, Math.min(1, d / reach), Math.max(-1, Math.min(1, ((dx * -fz + dz * fx) / (d * fl)) * 0.8)), n);
+};
 world.onToot = () => sound.toot?.(Math.min(1, world.camera.position.distanceTo(world.controls.target) / 900));
 let engT = 0;
 setInterval(() => { const p = world.passerAt; if (!p && !engT) return; engT = p ? 1 : 0; const c = world.camera.position, d = p ? Math.hypot(c.x - p[0], c.z - p[1]) : 1e9; sound.setEngine?.(p ? Math.min(1, p[2] / 12 + 0.25) * Math.max(0, 1 - d / 650) : 0); }, 250);
