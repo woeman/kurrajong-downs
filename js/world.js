@@ -18,6 +18,7 @@ import { SiteMethods } from './gfx/sites.js';
 import { WalkMethods } from './gfx/walk.js';
 import { ModelMethods } from './gfx/models.js';
 import { MomentMethods } from './gfx/moments.js';
+import { WildlifeMethods } from './gfx/wildlife.js';
 import { FireScarMethods } from './gfx/firescar.js';
 import { PAD_GEO, CREEK, ROAD, outbackAt, creekWater, heightAt, lerp, smooth, distPoly, bilin, inAnyPad, nearRoad, inYard, inBuilding } from './gfx/layout.js';
 export { PAD_GEO, heightAt };
@@ -407,6 +408,7 @@ export class World {
     // Galahs feed on whichever paddock has grain or stubble.
     const feed = S.paddocks.find(p => p.crop && p.crop.stage > 0.75) || S.paddocks.find(p => !p.crop && p.sinceHarvest < 6) || S.paddocks.find(p => p.id === 'creek');
     if (feed) { const [x, z] = bilin(PAD_GEO[feed.id], 0.45, 0.55); this.galahSpot = [x, z]; }
+    this.syncWild(S);
   }
 
   // ---------- Fences: split-timber posts, strainer assemblies at the corners, three plain wires. ----------
@@ -425,7 +427,9 @@ export class World {
     const pm = this.M.post, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
     const pg = new THREE.BoxGeometry(0.14, 1.55, 0.12); pg.translate(0, 0.72, 0);
     const im = new THREE.InstancedMesh(pg, pm, posts.length); im.userData.scar = 'post';
-    posts.forEach(([x, z], i) => { e.set((r() - 0.5) * 0.08, r() * 3, (r() - 0.5) * 0.08); q.setFromEuler(e); m4.compose(v.set(x, heightAt(x, z) - 0.05, z), q, s.set(0.85 + r() * 0.35, 0.9 + r() * 0.2, 0.85 + r() * 0.35)); im.setMatrixAt(i, m4); });
+    // Post tops are kept for the birds that sit on them (gfx/wildlife.js).
+    this.postTops = [];
+    posts.forEach(([x, z], i) => { e.set((r() - 0.5) * 0.08, r() * 3, (r() - 0.5) * 0.08); q.setFromEuler(e); m4.compose(v.set(x, heightAt(x, z) - 0.05, z), q, s.set(0.85 + r() * 0.35, 0.9 + r() * 0.2, 0.85 + r() * 0.35)); im.setMatrixAt(i, m4); this.postTops.push([x, heightAt(x, z) - 0.05 + 1.495 * s.y, z]); });
     im.castShadow = true; im.receiveShadow = true; this.scene.add(im);
     // Strainer: a thick post with a diagonal stay.
     const sg = mergeGeos([tintGeo((() => { const g = new THREE.CylinderGeometry(0.17, 0.2, 1.9, 7); g.translate(0, 0.85, 0); return g; })(), '#ffffff'), tintGeo((() => { const g = new THREE.CylinderGeometry(0.08, 0.09, 2.3, 5); g.translate(0, 1.15, 0); g.rotateX(0.95); g.translate(0, 0.05, 0); return g; })(), '#ffffff')]);
@@ -736,4 +740,4 @@ export class World {
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
   }
 }
-Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, WeatherMethods, SceneryMethods, OutbackMethods, SiteMethods, WalkMethods, ModelMethods, MomentMethods, FireScarMethods);
+Object.assign(World.prototype, BuildingMethods, FaunaMethods, AtmosMethods, WeatherMethods, SceneryMethods, OutbackMethods, SiteMethods, WalkMethods, ModelMethods, MomentMethods, WildlifeMethods, FireScarMethods);
