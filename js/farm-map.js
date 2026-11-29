@@ -1,5 +1,6 @@
 // A hand-drawn survey map of the farm for the Paddocks record. Pure presentation: it reads game state and the
 // farm's geography (gfx/layout.js) and returns an SVG string. North is up (world -z), east is right (world +x).
+import { glyphSvg } from './a11y.js';
 import { PAD_GEO, CREEK, ROAD, TRACKS, FIRE_TRAIL, CROSSING_TRACK, DAM, lerp } from './gfx/layout.js';
 
 const VB = [-252, -268, 504, 556]; // x, y, w, h in world units
@@ -105,7 +106,7 @@ export function farmMapSVG({ S, CROPS, meta, status, saga, hover }) {
   // Paddocks: fence lines in pen, hatched by what's in them, with the record written in.
   for (const p of S.paddocks) {
     const c = PAD_GEO[p.id]; if (!c) continue;
-    const md = meta(p.id), [st, col] = status(p), [kind, stage] = kindOf(p, CROPS), farmed = p.owned || p.leased;
+    const md = meta(p.id), [st, col, key] = status(p), [kind, stage] = kindOf(p, CROPS), farmed = p.owned || p.leased;
     defs.push(pattern(p.id, kind, col, stage));
     const edge = wobble(c, 'pad-' + p.id, 1.0, 10, true), d = poly(edge, true), d2 = poly(wobble(c, 'pad2-' + p.id, 1.4, 14, true), true);
     const [cx, cz] = centre(c), pw = Math.min(122, Math.min(c[1][0] - c[0][0], c[2][0] - c[3][0]) - 10), ready = p.crop && p.crop.stage >= 0.999;
@@ -120,6 +121,7 @@ export function farmMapSVG({ S, CROPS, meta, status, saga, hover }) {
       <path d="${d}" class="fm-fence" fill="none" stroke="${INK}" stroke-width="1.05" stroke-linejoin="round"${farmed ? '' : ' stroke-dasharray="4 2.2"'}/>
       <path d="${d2}" fill="none" stroke="${INK}" stroke-width="0.35" stroke-opacity="0.5"/>
       <rect x="${f(cx - pw / 2)}" y="${f(cz - 30)}" width="${f(pw)}" height="${farmed ? 62 : 48}" rx="3" class="fm-plate"/>
+      ${key ? glyphSvg(key, col, cx - pw / 2 + 8, cz - 22, 9) : ''}
       <text x="${f(cx)}" y="${f(cz - 12)}" class="fm-name">${esc(md.name)}</text>
       <text x="${f(cx)}" y="${f(cz + 1)}" class="fm-ha">${md.ha} ha${farmed ? ` · soil ${Math.round(p.soil)}` : ''}</text>
       <text x="${f(cx)}" y="${f(cz + 14)}" class="fm-st${ready ? ' ready' : ''}"${stL.length * 5.3 > pw - 6 ? ` textLength="${f(pw - 6)}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(stL)}</text>

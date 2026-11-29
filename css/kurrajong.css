@@ -911,3 +911,55 @@ body.touch input, body.touch select, body.touch textarea { font-size: max(16px, 
 .slot-del span { flex: 1 1 220px; }
 .slots.pick .slot { cursor: pointer; }
 .slots.pick .slot[aria-pressed="true"] { border-color: #8e3b2a; box-shadow: inset 0 0 0 1px #8e3b2a; background: rgba(255, 250, 235, 0.75); }
+
+/* ---------- HOW TO PLAY AND ACCESSIBILITY (js/howto.js, js/a11y.js, js/captions.js) ---------- */
+/* Gran's notes */
+.ht-head { display: flex; gap: 16px; align-items: center; margin-bottom: 12px; }
+.ht-head .portrait { flex: none; }
+.ht-head h1 { margin: 4px 0 0; }
+.ht-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 16px; border-bottom: 1px solid var(--p-rule2); padding-bottom: 8px; }
+.ht-tabs button { background: none; border: 1px solid transparent; border-radius: 2px; padding: 5px 10px; font: 600 0.78rem var(--f-sans); letter-spacing: 0.04em; color: var(--p-ink2); }
+.ht-tabs button:hover { color: var(--p-ink); border-color: var(--p-rule2); }
+.ht-tabs button[aria-selected="true"] { color: var(--p-bg); background: var(--c-char); border-color: var(--c-char); }
+.ht-tabs button:focus-visible, .ht-body:focus-visible { outline: 2px solid #8d3d2c; outline-offset: 2px; }
+.ht-body { min-height: 14em; }
+.ht-nav { align-items: center; justify-content: space-between; margin-top: 4px; }
+.ht-pg { font: italic 0.88rem var(--f-serif); color: var(--p-ink3); }
+.ht-cal { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
+.ht-cal li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--p-rule); padding-top: 6px; }
+.ht-cal b { font: 600 0.92rem var(--f-sans); }
+.ht-keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0 0 14px; }
+.ht-keys dt { white-space: nowrap; } .ht-keys dd { margin: 0; }
+.ht kbd, .ht-keys kbd { display: inline-block; min-width: 1.7em; text-align: center; font: 600 0.78rem var(--f-sans); border: 1px solid var(--p-rule2); border-bottom-width: 2px; border-radius: 3px; padding: 1px 6px; background: rgba(255, 250, 235, 0.6); color: var(--p-ink); }
+@media (max-width: 560px) { .ht-head .portrait { display: none; } .ht-tabs button { padding: 7px 9px; } .ht-cal li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* Paddock state shapes, on the floating labels, the register and the map key */
+.st-g { display: inline-block; vertical-align: -1px; margin-right: 5px; flex: none; }
+.pl .st-g { width: 10px; height: 10px; }
+.st-row { display: flex; align-items: center; }
+.st-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; font: 0.8rem var(--f-sans); color: var(--p-ink2); }
+.st-legend span { display: inline-flex; align-items: center; }
+.drawer-dark .st-legend, #drawer .st-legend { color: inherit; opacity: 0.85; }
+
+/* Colour-blind safe: money and warnings in blue and orange instead of green and red */
+body.cb { --pos: #8EC3EA; --neg: #F2A93B; --c-gum: #3A86C8; --c-earth: #D97A00; }
+body.cb #encounter .facts .v.neg, body.cb .cov.no { color: #B35900; } body.cb #encounter .facts .v.pos, body.cb .cov.ok { color: #1F5E99; }
+body.cb .cov.no { border-color: rgba(179, 89, 0, 0.7); } body.cb .cov.ok { border-color: rgba(31, 94, 153, 0.7); }
+body.cb .farm-map .fm-st.ready, body.cb .farm-map .fm-bad, body.cb .farm-map .fm-warn { fill: #B35900; }
+body.cb .meter i.r { background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.28) 0 3px, transparent 3px 7px); }
+
+/* Sound captions: plain, high-contrast lines low in the middle, above the dock */
+#sndcap { position: fixed; z-index: 40; left: 50%; bottom: calc(104px + var(--safe-b)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; width: min(92vw, 560px); }
+#sndcap .sc-l { background: rgba(12, 13, 11, 0.86); color: #F4ECD8; font: 500 0.95rem/1.35 var(--f-sans); padding: 4px 12px 5px; border-radius: 3px; text-align: center; transition: opacity 0.5s; }
+#sndcap .sc-l.out { opacity: 0; }
+body.walking #sndcap, body.encountering #sndcap { bottom: calc(18px + var(--safe-b)); }
+@media (max-width: 820px) { #sndcap { bottom: calc(150px + var(--safe-b)); } }
+
+/* Keyboard: make focus easy to see on the dark interface and on paper */
+.card :focus-visible, .t-sheet :focus-visible, #encounter :focus-visible { outline-color: #8d3d2c; }
+#drawer h2:focus { outline: none; } #drawer h2:focus-visible { outline: 2px solid var(--c-wheat); outline-offset: 3px; }
+.pl:focus-visible { outline: 2px solid var(--c-wheat); outline-offset: 2px; z-index: 2; }
+
+/* The biggest text sizes: let the HUD wrap rather than overflow */
+body.text-big #gauges { flex-wrap: wrap; }
+body.text-big .pl span { font-size: 0.7rem; }

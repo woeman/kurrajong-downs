@@ -55,7 +55,7 @@ export const WalkMethods = {
   walkAt(d) {
     const W = this.walkState; let i = W.seg.findIndex(([s, l]) => d <= s + l); if (i < 0) i = W.seg.length - 1;
     const [s, l] = W.seg[i], t = l ? Math.min(1, (d - s) / l) : 0, p = W.pts[i].clone().lerp(W.pts[i + 1], t);
-    p.y = heightAt(p.x, p.z) + EYE + Math.sin(d * 1.9) * 0.03;
+    p.y = heightAt(p.x, p.z) + EYE + (this.reduced ? 0 : Math.sin(d * 1.9) * 0.03);
     const a = W.pts[i], b = W.pts[i + 1]; return { p, heading: Math.atan2(b.x - a.x, b.z - a.z) };
   },
   placeWalk(d, dt) {
@@ -63,7 +63,7 @@ export const WalkMethods = {
     let yaw = heading, pitch = -0.04;
     if (W.look) { const [lx, lz, ly] = W.look; const ty = ly === -1 ? heightAt(lx, lz) - 0.6 : (ly ?? heightAt(lx, lz) + 0.6); yaw = Math.atan2(lx - p.x, lz - p.z); pitch = Math.atan2(ty - p.y, Math.hypot(lx - p.x, lz - p.z)); }
     // Turn smoothly toward where we're walking or looking.
-    const k = dt ? Math.min(1, dt * 2.2) : 1; let dy = yaw - W.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); W.yaw += dy * k; W.pitch += (pitch - W.pitch) * k;
+    const k = dt && !this.reduced ? Math.min(1, dt * 2.2) : 1; let dy = yaw - W.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); W.yaw += dy * k; W.pitch += (pitch - W.pitch) * k;
     const Y = W.yaw + W.lookYaw, P = W.pitch + W.lookPitch;
     this.camera.position.copy(p);
     const f = new THREE.Vector3(Math.sin(Y) * Math.cos(P), Math.sin(P), Math.cos(Y) * Math.cos(P));
@@ -73,8 +73,9 @@ export const WalkMethods = {
     const W = this.walkState; if (!W) return;
     if (W.pause === null) {
       const stop = W.stops[W.next], goal = stop ? stop.d : W.L;
-      const left = goal - W.d, v = PACE * (this.reduced ? 4 : 1) * smooth(0, 6, left + 0.5) + 0.2;
-      W.d = Math.min(goal, W.d + v * dt);
+      const left = goal - W.d, v = PACE * smooth(0, 6, left + 0.5) + 0.2;
+      // Reduce motion: no walking through the landscape; cut straight to the next stop.
+      W.d = this.reduced ? goal : Math.min(goal, W.d + v * dt);
       if (W.d >= goal - 0.01) {
         if (!stop) { this.walkEnd(); return; }
         W.pause = W.next; W.look = stop.look || null; W.lookYaw *= 0.3;
