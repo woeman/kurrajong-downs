@@ -10,6 +10,7 @@ const { PADDOCKS } = await import('../js/data.js');
 const before = JSON.stringify({ cast: CAST, ev: EVENTS.find(e => e.id === 'kelly').title, pad: PADDOCKS.find(p => p.id === 'kelly').name });
 const story = await import('../js/story.js');
 const { C, BEATS, WALKS, districtMonth } = await import('../js/story-script.js');
+const { radioLine, kitchenNote } = await import('../js/moments.js');
 
 const runs = +(process.argv[2] || 60);
 let rnd = 12345; const rand = () => ((rnd = (rnd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
@@ -46,6 +47,7 @@ function converse(g, id) {
   problems.push(`${id}: conversation did not end`);
 }
 
+const notes = new Set(); let quiet = 0;
 const outcomes = { trail: {}, crossing: {}, bank: {}, hannah: {}, store: {}, pubOpen: {} };
 for (let r = 0; r < runs; r++) {
   const g = story.newStory('Test');
@@ -61,6 +63,16 @@ for (let r = 0; r < runs; r++) {
     g.S.ins.queue.length = 0;
     try { g.advance(); } catch (e) { problems.push('advance threw: ' + e.message); break; }
     for (const ev of g.report?.events || []) void ev;
+    // Small moments (the wireless, Gran's notes) read the game and must not change it.
+    const strip = () => JSON.stringify({ ...g.S, saga: { ...g.S.saga, notes: 0, noteSeen: 0 } });
+    const snap = strip();
+    try {
+      const line = radioLine(g, g.report), n = kitchenNote(g, g.report);
+      if (typeof line !== 'string' || !line) problems.push('empty radio line');
+      if (n) { notes.add(n.text); if (!n.text) problems.push('empty note'); }
+      else if (g.S.t >= 1 && !s.complete) quiet++;
+    } catch (e) { problems.push('moments threw: ' + e.stack); }
+    if (strip() !== snap) problems.push('small moments changed the game state');
   }
   for (const k of Object.keys(outcomes)) { const v = String(s[k]); outcomes[k][v] = (outcomes[k][v] || 0) + 1; }
 }
@@ -73,5 +85,6 @@ const unseen = allNodes.filter(k => !seen.has(k));
 console.log(`${runs} runs. Scenes reached: ${allNodes.length - unseen.length} of ${allNodes.length}.`);
 if (unseen.length) console.log('Not reached:', unseen.join(', '));
 console.log('Outcomes:', JSON.stringify(outcomes));
+console.log(`Gran's notes: ${notes.size} different notes written; ${quiet} months she spoke to you herself instead.`);
 if (problems.length) { console.log('PROBLEMS:\n' + [...new Set(problems)].join('\n')); process.exit(1); }
 console.log('PASS');
