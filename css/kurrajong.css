@@ -51,8 +51,10 @@
 }
 
 * { box-sizing: border-box; min-width: 0; }
-html { font-size: calc(15px * var(--ui-scale)); }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--c-char); color: var(--i-ink); font: 1rem/1.5 var(--f-sans); -webkit-font-smoothing: antialiased; font-kerning: normal; }
+/* Text size (Settings) scales the root. 16px matches what the game has always shown at Standard: the old
+   `font` shorthand here reset the root to 16px, which is also why the size setting used to do nothing. */
+html { font-size: calc(16px * var(--ui-scale)); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--c-char); color: var(--i-ink); font-family: var(--f-sans); line-height: 1.5; -webkit-font-smoothing: antialiased; font-kerning: normal; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--c-wheat); outline-offset: 2px; }
