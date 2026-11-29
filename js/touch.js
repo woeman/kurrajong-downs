@@ -47,16 +47,16 @@ export function installTouch({ sound, wantSound }) {
   // Away and back: rest the sound while hidden on a touch screen, and bring it back on return.
   let paused = false;
   document.addEventListener('visibilitychange', () => {
-    const c = sound.ctx, el = sound.music.el;
+    const c = sound.ctx, m = sound.music;
     if (document.hidden) {
       if (!isTouch()) return;
       paused = true;
       if (c && c.state === 'running') c.suspend().catch(() => {});
-      if (el && !el.paused) { el.pause(); sound.music.paused = true; }
+      m.pause();
     } else if (paused || (c && c.state !== 'running')) {
       paused = false;
       if (c && sound.on && wantSound()) c.resume().catch(() => {});
-      if (el && sound.music.paused) { sound.music.paused = false; el.play().catch(() => { sound.music.blocked = true; }); }
+      if (m.paused) m.resume();
     }
   });
 

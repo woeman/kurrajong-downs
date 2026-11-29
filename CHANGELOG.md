@@ -1,5 +1,12 @@
 # Changelog
 
+## A richer farm soundscape (29 November 2026)
+
+- **Placed on the farm:** the windmill's pump rod squeals, knocks and gushes into the tank in time with the wheel; mobs bleat from the paddocks they're in (more at dawn and dusk, lambs in spring, more again in a drought, a ragged chorus when the dogs work them); gates chain, groan and clang (when a tractor goes into a paddock, when a mob is moved, and now and then about the yard); the farm ute's door, starter, idle and drive out along the track; a tractor at work during the month; field crickets that chirp faster on a warm night and fall silent in winter; the iron roof drumming in the rain, gutters running, and drips off the eaves after it stops; thunder that ducks the music when it's close.
+- **The brigade:** when the fire event comes, the town siren wails from Yarran and a tanker goes up the road with its siren and diesel, Doppler and all.
+- **Distance and mix:** every placed sound is heard from where the camera looks (or where you stand on a walk), panned and dulled with distance. Still night air and first light carry sound further; a blow swallows it. Birds go quiet in the midday heat, the sheep camp, and the night belongs to the insects.
+- **Music transitions:** cues now crossfade. When the land swings dry or green mid-cue, the old cue gives way to one from the other family over about ten seconds; First Rain crossfades in when a drought breaks; every cue fades over its last six seconds instead of stopping dead; big sounds duck the score.
+- Sound and Music sliders respected: land sounds on Ambience, the gate, ute, tractor and siren on Effects, music on Music. The new sounds have captions too (the mob, the ute, the brigade siren). New `js/audio-land.js` and `tools/sound-preview.html` (buttons to hear each sound). No game rules change; `npm test` passes.
 ## How to play, and accessibility (29 November 2026)
 
 - **Gran's notes (How to play):** eight short pages in Gran's voice: the goal, how a month goes, paddocks, sheep, money, the district, the seasons and getting around (with every key). Opens from a new **How to Play** button on the title screen, from the menu, and with **H** in the game. Story mode gets Gran's version, classic mode gets Marg's (same farm, five-year goal and the rating). It replaces the old single help card.

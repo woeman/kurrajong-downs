@@ -41,6 +41,11 @@ export function installCaptions(sound) {
   let eng = 0;
   wrap('setEngine', (k, p = 0) => { if (k > 0.25 && eng <= 0.25) show('eng', `[A vehicle on the gravel road${side(p)}]`, 20000); eng = k; });
   wrap('sheep', () => show('sheep', '[Sheep bleating]', 45000));
+  wrap('bleat', (d = 0.5, p = 0, lamb = false) => show('sheep', lamb ? `[A lamb calling for its mother${side(p)}]` : `[Sheep bleating${far(d)}${side(p)}]`, 45000));
+  wrap('stir', () => show('mob', '[The mob calling as the dogs work them]', 20000));
+  wrap('uteRun', () => show('ute', '[The farm ute starts up and heads off down the track]', 30000));
+  wrap('brigade', () => show('siren', '[The brigade siren wails from town]', 30000));
+  wrap('tanker', () => show('tanker', '[A fire tanker goes up the road, siren going]', 30000));
   wrap('swell', () => show('swell', '[Music swells]', 8000));
   wrap('cue', (kind, id) => { if (kind === 'major' && id === 'fire') show('fire', '[Fire: crackling, and the wind getting up]', 4000); });
   return { show };
