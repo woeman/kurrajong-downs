@@ -13,7 +13,7 @@
 import { Game, newState, ACCT, clamp } from '../sim.js';
 import { MONTHS_LONG, CROPS, GRAINS, RAIN_MEAN } from '../data.js';
 import { pilotBefore, pilotAfter } from './autopilot.js';
-import { applyRegion, CattleMethods, REGION, REGION_PX, REGION_INDEX, REGION_BLOCKED_EVENTS, OPENING_COWS } from './region.js';
+import { applyRegion, CattleMethods, REGION, REGION_PX, REGION_INDEX, REGION_BLOCKED_EVENTS, OPENING_COWS, OPENING_CROPPED } from './region.js';
 import { cattleWords } from './words.js';
 
 export const LINK_VERSION = 2;
@@ -29,7 +29,7 @@ const NEVER = 1e9;
 const NORMAL_FARM_SPREAD = 3.4;
 // A normal year's output for this farm in opening-year dollars, from long autopilot runs in a quiet economy.
 // The hub reads `activity` as output against this. (cal)
-export const NORMAL_OUTPUT = 1150000;
+export const NORMAL_OUTPUT = 1250000;
 const hubIndex = (e, k) => e.px[REGION_INDEX[k] || k] ?? 1;
 
 const ENSO = e => (e > 0.5 ? 'elnino' : e < -0.5 ? 'lanina' : 'neutral');
@@ -231,7 +231,7 @@ function buildReport(g, R) {
   const S = g.S, L = S.link, f = monthFlows(g, R.t);
   const output = f.production + f.stockSales - f.stockBought;
   // Output is lumpy (one harvest, one weaner sale), so the hub is told about the last twelve months, in opening-year dollars.
-  L.out.push(round(output / L.level)); if (L.out.length > 12) L.out.shift();
+  L.out.push(round(output / L.level)); if (L.out.length > 24) L.out.shift(); // two years, so a harvest that slips a month does not leave a window with none
   const year = L.out.reduce((a, b) => a + b, 0) * 12 / L.out.length;
   const activity = L.out.length < 12 ? 0 : clamp(year / NORMAL_OUTPUT - 1, -1, 1);
   const casual = Math.round((R.wages - 5500 - S.staff.farmhand * 5600 * S.macro.wageIdx - S.staff.agronomist * 1900 - S.staff.manager * 5100 * S.macro.wageIdx) / (7200 * S.macro.wageIdx));
@@ -266,6 +266,7 @@ export function openFarm({ seed = 20270301, name = 'Kurrajong Downs', economy })
   M.cash = economy.cash; M.infl = economy.cpi; M.gap = economy.gap; M.conf = economy.conf; M.fx = clamp(economy.aud, 0.4, 1.1);
   for (const k in S.px) { S.link.local[k] = 1; S.px[k].base = PX_BASE[k] * hubIndex(economy, k); }
   S.flock.ewes = S.flock.target = OPENING_COWS;
+  for (const id in OPENING_CROPPED) { const p = S.paddocks.find(x => x.id === id); if (p) Object.assign(p, { use: 'fallow' }, OPENING_CROPPED[id]); }
   g.openingBooks(); g.setEnso(); S.newConcepts = [];
   for (const id of [...HUB_OWNED_EVENTS, ...REGION_BLOCKED_EVENTS]) S.ev.cooldown[id] = NEVER;
   S.tut = { on: false, i: 0, tips: {}, tour: false };

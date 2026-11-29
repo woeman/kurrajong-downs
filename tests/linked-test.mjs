@@ -54,7 +54,7 @@ test('runs for decades on autopilot with balanced books', () => {
     const r = run(farm, 2, 300);
     assert.equal(farm.S.over, false, 'still trading'); assert.equal(farm.S.t, 300);
     const sum = Object.keys(ACCT).reduce((s, a) => s + farm.bal(a), 0);
-    assert.ok(Math.abs(sum) < 1, 'ledger balances'); assert.ok(farm.S.flock.ewes > 120 && farm.S.flock.ewes < 420, 'the herd is kept up');
+    assert.ok(Math.abs(sum) < 1, 'ledger balances'); assert.ok(farm.S.flock.ewes > 30 && farm.S.flock.ewes < 260, 'the herd is kept up');
     for (const v of [r.activity, r.output.value, r.finance.cash, r.finance.debt, r.spending.local, r.spending.wages, r.jobs.staff]) assert.ok(Number.isFinite(v));
     assert.ok(r.activity >= -1 && r.activity <= 1);
     assert.ok(r.output.yearValue / farm.S.link.level > NORMAL_OUTPUT * 0.4 && r.output.yearValue / farm.S.link.level < NORMAL_OUTPUT * 2.2, 'output stays in a sane range');
@@ -92,7 +92,7 @@ test('saves and loads mid-game without changing the outcome', () => {
 
 test('describes itself for the hub panel', () => {
   const farm = openFarm({ seed: 3, economy: eco(2) }), d = describe(farm);
-  assert.equal(d.date, '2027-03'); assert.ok(d.netWorth > 3e6); assert.equal(d.stock.breeders, 220); assert.equal(d.stock.kind, 'cattle'); assert.ok(d.inGround.length >= 1);
+  assert.equal(d.date, '2027-03'); assert.ok(d.netWorth > 3e6); assert.equal(d.stock.breeders, 70); assert.ok(d.pastureHa < d.farmedHa * 0.3, 'most of the farm is under crop'); assert.equal(d.stock.kind, 'cattle'); assert.ok(d.inGround.length >= 1);
   assert.equal(d.region.town, 'Dalby'); assert.ok(d.prices.weaner > 700 && d.prices.weaner < 1700, 'a weaner is priced like cattle');
 });
 
@@ -107,7 +107,7 @@ test('is a cattle and cropping farm on the Darling Downs', () => {
   }
   assert.equal(wool, 0, 'no wool, shearing, ewes or lambs in the books');
   assert.ok(summer > winter * 1.8, `rain falls in summer here (${summer} mm against ${winter} mm in winter)`);
-  assert.ok(sold > 800000, 'cattle are sold every year'); assert.ok(!grown.canola, 'chickpeas, not canola');
+  assert.ok(sold > 250000, 'cattle are sold every year'); assert.ok(!grown.canola, 'chickpeas, not canola');
   assert.ok(!farm.canSow('wheat', 3) && farm.canSow('wheat', 6), 'wheat goes in from May to July');
   for (const id of ['lambdeal', 'mulesing', 'coldsnap']) assert.ok(!farm.S.ev.seen[id], id + ' is a sheep card');
 });

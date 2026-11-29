@@ -45,12 +45,32 @@ function low(dist = 0.5, pan = 0, calf = false) {
 }
 
 /** Dress the farm page for cattle. `world` is the 3D world, `audio` the soundscape; either may be missing. */
+const COW_ICON = '<path d="M4.5 10.5h10.5a3 3 0 0 1 3 3v2.5H4.5z"/><path d="M7 16v3.5M15.5 16v3.5M4.5 11.5l-1.5 3M18 12l2.8-.4v-2.2L18.6 9M18.2 9.2l.8-2.2M16.6 10.6l-.4-2.4"/>';
+function cattleIcon() {
+  if (typeof document === 'undefined') return;
+  const put = () => { const svg = document.querySelector('#dock button[data-id="flock"] svg'); if (svg && !svg.dataset.cattle) { svg.dataset.cattle = '1'; svg.innerHTML = COW_ICON; } };
+  put(); const dock = document.querySelector('#dock'); if (dock) new MutationObserver(put).observe(dock, { childList: true });
+}
+
 export function dressForCattle(world, audio) {
+  if (audio) cattleIcon();
   // The world builds its animals a little after the page starts, so wait for them.
   if (world && !world.sheepMesh && !world._cattle) { let n = 0; const wait = setInterval(() => { if (world.sheepMesh || ++n > 600) { clearInterval(wait); dressForCattle(world, null); } }, 200); }
   try {
     if (world && world.sheepMesh && !world._cattle) {
       world._cattle = true;
+      // Chickpeas use the canola slot. Canola flowers bright yellow; chickpeas stay a low grey-green and dry off to straw.
+      const sync = world.sync.bind(world), mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, k)));
+      world.sync = game => {
+        sync(game);
+        for (const p of game.S.paddocks) {
+          const pd = world.pads[p.id]; if (!pd || !p.crop || p.crop.type !== 'canola') continue;
+          const s = p.crop.stage, a = mix('#55703a', '#a8905a', (s - 0.72) / 0.25), b = mix('#6f8a4a', '#bfa468', (s - 0.68) / 0.25);
+          pd.uni.uStem.value.copy(a); pd.uni.uHead.value.copy(b);
+          const soil = new THREE.Color(p.id === 'creek' ? '#5d4535' : p.id === 'kelly' ? '#6f6250' : '#7a4f36');
+          pd.mat.color.copy(soil).lerp(a, Math.min(0.75, s * 1.3)).lerp(b, s > 0.6 ? (s - 0.6) * 0.8 : 0);
+        }
+      };
       const mesh = world.sheepMesh, old = mesh.geometry; mesh.geometry = cattleGeo(); old.dispose();
       // A beast stands half as tall again as a sheep.
       const grow = new THREE.Vector3(1.5, 1.5, 1.5), tmp = new THREE.Matrix4(), set = mesh.setMatrixAt.bind(mesh);
