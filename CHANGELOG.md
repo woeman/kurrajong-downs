@@ -1,5 +1,10 @@
 # Changelog
 
+## Mel's portrait: the whole cast has faces (29 November 2026)
+
+- New portrait of Mel, the farm shop manager (portrait 9 in `docs/PORTRAIT_PROMPT.md`): hair tied up in a scarf, flour on her arms and linen apron, the shop's timber shelves and stone mill behind her.
+- All sixteen people now have a commissioned portrait. The painted stand-ins in `js/portraits.js` stay in the code for anyone added to the cast later.
+
 ## A hand-drawn map of the farm in the Paddocks record (29 November 2026)
 
 The Paddocks record now opens on a surveyor's plan of the farm instead of a plain list. It is drawn in code (`js/farm-map.js`, an SVG built from the same geography as the 3D farm in `js/gfx/layout.js`), so it needs no art files. Presentation only: the simulation is unchanged.
