@@ -63,9 +63,11 @@ function eagleGeo() {
 // A laughing kookaburra, perched: stocky, big-headed, a heavy bill, a dark eye stripe and a barred rufous tail.
 // Head and tail are flagged so the shader can tip them back and up when it laughs; the wings fold for perching.
 function kookaGeo() {
-  const cream = '#e6dcc6', brown = '#5b4433', blue = '#62809a', parts = [];
-  parts.push(ellipsoid(0.16, 0.22, 0.16, 0, 0.36, 0.02, cream, 10), ellipsoid(0.15, 0.2, 0.14, 0, 0.4, -0.05, brown, 10));
-  const head = [ellipsoid(0.13, 0.12, 0.14, 0, 0.64, 0.04, cream, 10), ellipsoid(0.1, 0.05, 0.11, 0, 0.72, 0.0, '#6a5240', 8), ellipsoid(0.136, 0.028, 0.075, 0, 0.645, 0.02, '#3a2a1f', 7)];
+  const cream = '#ddd2bc', brown = '#5a4231', blue = '#5f7f9b', parts = [];
+  parts.push(ellipsoid(0.15, 0.21, 0.15, 0, 0.36, 0.02, cream, 10), ellipsoid(0.15, 0.2, 0.14, 0, 0.4, -0.05, brown, 10));
+  // Folded wings: brown shoulders that wrap the sides, so it reads brown-and-cream from the front too.
+  for (const s of [-1, 1]) parts.push(ellipsoid(0.075, 0.18, 0.15, s * 0.115, 0.39, -0.01, brown, 8));
+  const head = [ellipsoid(0.13, 0.12, 0.14, 0, 0.64, 0.04, cream, 10), ellipsoid(0.115, 0.06, 0.125, 0, 0.715, -0.01, '#5e4836', 8), ellipsoid(0.07, 0.05, 0.05, 0, 0.66, -0.09, '#5e4836', 6), ellipsoid(0.136, 0.028, 0.075, 0, 0.645, 0.02, '#3a2a1f', 7)];
   const bill = new THREE.ConeGeometry(0.04, 0.22, 7); bill.rotateX(Math.PI / 2); bill.translate(0, 0.615, 0.24); head.push(tintGeo(bill, '#2c2520'));
   const lower = new THREE.ConeGeometry(0.03, 0.18, 6); lower.rotateX(Math.PI / 2); lower.translate(0, 0.59, 0.22); head.push(tintGeo(lower, '#cbbfa6'));
   for (const h of head) attr(h, 'aHead', 1);
@@ -381,7 +383,7 @@ export const WildlifeMethods = {
       k.look += (k.lookTo - k.look) * Math.min(1, dt * 9);
       const lk = k.lt >= 0 ? smooth(0, 0.35, T - k.lt) * (1 - smooth(4.2, 5.2, T - k.lt)) : 0; if (k.lt >= 0 && T - k.lt > 5.3) k.lt = -1;
       A.iFlap.array[k.i] = flying ? (k.s > 0.55 && k.s < 0.85 ? 0 : 1) : -1; A.iLaugh.array[k.i] = lk; A.iTurn.array[k.i] = k.look;
-      put(mesh, k.i, k.x, k.y, k.z, flying ? k.pitch : 0, flying ? k.yaw : k.pyaw, flying ? k.roll : 0, 1.55);
+      put(mesh, k.i, k.x, k.y, k.z, flying ? k.pitch : 0, flying ? k.yaw : k.pyaw, flying ? k.roll : 0, 1.35);
     }
     // A chorus: one starts and the others join in.
     if (perched && live) {
