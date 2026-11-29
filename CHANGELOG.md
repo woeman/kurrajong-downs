@@ -1,5 +1,15 @@
 # Changelog
 
+
+## Linked to OzBot (add-on)
+
+- New folder `js/linked/`: the farm can run as part of the OzBot multi-simulator. The standalone game never loads it and plays exactly as before (the regression books are unchanged).
+- `adapter.js`: a linked farm takes the cash rate, inflation, the dollar, wages, confidence, world prices, the season and shocks from the hub each month, in place of its own built-in national economy, and hands back a monthly business report. It has no last month.
+- `autopilot.js`: a manager who runs the farm when nobody is playing it.
+- `bridge.js`: when the hub opens the game page with `?linked=1`, the page skips the title, plays the farm the hub hands over and asks the hub before each month.
+- `js/sim.js` gained two hooks with no change in behaviour (`monthRain`, and the end of the game read through `gameMonths`). `js/main.js` and `js/ui.js` gained a few linked-mode lines.
+- `npm run build:linked` writes the rules as one module for the hub. `npm test` also runs `tests/linked-test.mjs`. `package-lock.json` is now committed, so `npm ci` works.
+
 ## A full playthrough of both story years (29 November 2026)
 
 Played "Come Home" through both years in a browser, six ways (stay and take everything on; one more year, contract work, then sell; one more year then take the Sydney job; one more year then tell Hannah you are staying; sell to the neighbours; sell to the Melbourne fund), calling in on everyone in the District record every month, plus 300 random runs of the script. Fixed what jarred:
