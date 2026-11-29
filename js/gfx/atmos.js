@@ -131,11 +131,12 @@ export const AtmosMethods = {
   flyTo(pos, target, dur = 2, { slow = false } = {}) {
     const p1 = new THREE.Vector3(...[].concat(pos.x !== undefined ? [pos.x, pos.y, pos.z] : pos)), t1 = new THREE.Vector3(...[].concat(target.x !== undefined ? [target.x, target.y, target.z] : target));
     this.focusAnim = null; this.orbit = false;
+    if (this.reduced) dur = 0; // Reduce motion: cut, never fly
     if (!dur) { this.camera.position.copy(p1); this.controls.target.copy(t1); this.flyAnim = null; this.drift = slow; return; }
     this.flyAnim = { t: 0, dur, p0: this.camera.position.clone(), t0: this.controls.target.clone(), p1, t1, slow };
   },
   updateFly(dt) {
-    const F = this.flyAnim; if (!F) { if (this.observe && this.drift) { const a = dt * 0.012, p = this.camera.position.clone().sub(this.controls.target); p.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); this.camera.position.copy(this.controls.target).add(p); } return; }
+    const F = this.flyAnim; if (!F) { if (this.observe && this.drift && !this.reduced) { const a = dt * 0.012, p = this.camera.position.clone().sub(this.controls.target); p.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); this.camera.position.copy(this.controls.target).add(p); } return; }
     F.t = Math.min(1, F.t + dt / F.dur); const e = F.t < 0.5 ? 4 * F.t ** 3 : 1 - Math.pow(-2 * F.t + 2, 3) / 2;
     // Lift the camera through the middle of a long flight so it arcs rather than skims.
     const lift = Math.sin(F.t * Math.PI) * Math.min(80, F.p0.distanceTo(F.p1) * 0.12);

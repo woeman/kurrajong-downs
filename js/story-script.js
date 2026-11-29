@@ -652,7 +652,7 @@ C.ending = {
         ['marg', { through: endPath(g) === 'stay' ? "Look at that. Thirty-one people, and nobody's leaving. I've been mayor for seven years, and that has never once happened." : "Look at that. Thirty-one people, and only one of them leaving. I've been mayor for seven years, and that is the best Christmas I've had.", holding: 'Fewer than last year. More than I feared. I will take that.', thinning: "It's a smaller room than it used to be. It's still a room." }[districtFate(g)]],
       ]; },
       to: 'place' },
-    place: { env: g => ({ stay: 'verandah', leaving: 'creek-crossing', neighbours: 'boundary-fence', fund: 'boundary-fence' })[endPath(g)], expr: g => (endPath(g) === 'stay' ? 'smiling' : 'tired'),
+    place: { env: g => ({ stay: 'verandah', leaving: 'verandah-farewell', neighbours: 'boundary-fence', fund: 'verandah-farewell' })[endPath(g)], expr: g => (endPath(g) === 'stay' ? 'smiling' : 'tired'),
       place: g => (endPath(g) === 'leaving' ? 'Carrow Road' : 'Kurrajong Downs'), title: g => ({ stay: 'The new year', leaving: 'February', neighbours: 'March', fund: 'March' })[endPath(g)],
       lines: g => { const s = g.S.saga, f = s.flags, tom = trust(g.S, 'tom'); switch (endPath(g)) {
         case 'stay': return [

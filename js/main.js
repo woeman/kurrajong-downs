@@ -18,8 +18,12 @@ import * as Art from './assets.js';
 import { newStory, runStory, castStory, castClassic, installStory, upgradeSaga } from './story.js';
 import { radioLine, kitchenNote, showNote, hideNote } from './moments.js';
 import { scarLook } from './gfx/firescar.js';
+import { PAD_GEO } from './gfx/layout.js';
 import { installTouch } from './touch.js';
 import * as Saves from './saves.js';
+import { installKeys } from './a11y.js';
+import { installCaptions } from './captions.js';
+import { openHowTo } from './howto.js';
 installStory(UI);
 
 const $ = s => document.querySelector(s);
@@ -43,8 +47,11 @@ loadStep(0.45, 'Building the farm');
 let world;
 try { world = new World($('#scene'), { low }); }
 catch (e) { $('#loading').innerHTML = '<b>Kurrajong Downs</b><span>This device could not start 3D graphics (WebGL). Try another browser.</span>'; throw e; }
-world.reduced = settings.reduced();
-settings.on(k => { if (k === 'motion') { world.reduced = settings.reduced(); if (titleOpen) liveTitle(); } });
+// Reduce motion: the world reads world.reduced for flights, pans, walks and lightning; the camera stops gliding
+// on after a drag, too. Colours: the paddock labels and records redraw in the colour-blind palette.
+const motion = () => { world.reduced = settings.reduced(); world.controls.enableDamping = !world.reduced; };
+motion();
+settings.on(k => { if (k === 'motion') { motion(); if (titleOpen) liveTitle(); } if (k === 'colours' && !titleOpen) { ui.updateLabelText(); ui.tab && ui.render(); } });
 const setOffset = () => { world.panelOffset = innerWidth > 820 && innerHeight > 500 ? 0.16 : innerHeight <= 500 && innerWidth > innerHeight ? 0.24 : 0; }; setOffset(); addEventListener('resize', setOffset);
 Art.applyTextures();
 
@@ -93,7 +100,7 @@ function openSettings(after) {
       if (k === 'close') { close(); after && after(); return; }
       if (k === 'quality') { if ((v === 'low') !== world.low) { save(); store.set(QKEY, v); location.reload(); } return; }
       if (k === 'sound') { store.set(SKEY, v); if (v === 'on' && titleOpen) titleSound(); else if (v === 'on' && !sound.on) sound.start(); if (v === 'off' && sound.on) sound.stop(); syncSoundPill(); }
-      else settings.set(k, k === 'scale' ? +v : k === 'contrast' ? v === 'true' : v);
+      else settings.set(k, k === 'scale' ? +v : k === 'contrast' || k === 'captions' ? v === 'true' : v);
       b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
       sound.click(false);
     },
@@ -113,7 +120,7 @@ const hooks = {
   changed: saveSoon,
   menu(v) {
     if (v === 'resume') ui.hideModal();
-    else if (v === 'help') ui.help(() => {});
+    else if (v === 'help') { ui.hideModal(); ui.help(); }
     else if (v === 'tutorial') { ui.hideModal(); if (game.S.tut && game.S.tut.on) coach.skip(); else coach.start(); }
     else if (v === 'end') ui.ending(game.appraisal(), () => {});
     else if (v === 'sound') { const on = sound.toggle(); store.set(SKEY, on ? 'on' : 'off'); ui.hideModal(); ui.toast(on ? 'Sound on' : 'Sound off'); }
@@ -131,16 +138,31 @@ ui.sound = sound;
 const coach = new Coach(ui, world); ui.coach = coach;
 const guide = new Guide(ui, coach); ui.guide = guide;
 const observer = new Observer(world, {
-  canEnter: () => !titleOpen && !ui.busy && $('#modal').classList.contains('hidden') && !ui.encOpenNow(),
+  canEnter: () => !titleOpen && !ui.busy && $('#modal').classList.contains('hidden') && !ui.encOpenNow() && !document.querySelector('.t-sheet'),
   onEnter: () => { ui.closeDrawer(); hideNote(); coach.hide?.(); sound.setFocus(true); },
   onExit: () => { sound.setFocus(false); coach.sync(true); },
 });
 ui.observer = observer;
+installCaptions(sound);
+installKeys({ world, ui, isTitle: () => titleOpen, howTo: () => ui.help(), menu: () => ui.menu() });
 world.onPick = id => { if (!titleOpen && !ui.busy && !observer.on && id) ui.selectPaddock(id); };
 world.onFrame = () => { ui.placeLabels(); sound.setTod(world.tod); sound.setListener?.(world.camera.position.y - (world.controls.target.y || 0), !!world.walkState); };
 world.onFlash = d => sound.lightning?.(d);
 // Small moments out on the land: a dog barking at the mob, and the engine and horn of a passing vehicle.
-world.onBark = (x, z) => { const c = world.camera.position; sound.bark?.(Math.min(1, Math.hypot(c.x - x, c.z - z) / 700), 0); };
+world.onBark = (x, z) => { const c = world.camera.position; sound.bark?.(Math.min(1, Math.hypot(c.x - x, c.z - z) / 700), 0); sound.stir?.(x, z); };
+// The ear for the farm's placed sounds (js/audio-land.js): where you stand on a walk, otherwise mostly where the camera
+// looks. Four times a second, with the windmill's speed; the mobs (where they are, how many, how many lambs) every two.
+let earN = 0;
+setInterval(() => {
+  if (!sound.on) return;
+  const c = world.camera.position, t = world.controls.target, w = !!world.walkState, k = w ? 0 : 0.75;
+  sound.setEar(c.x + (t.x - c.x) * k, c.z + (t.z - c.z) * k, t.x - c.x, t.z - c.z);
+  sound.setMill?.(2.2 + (world.U?.wind?.value ?? 0.7) * 2.4);
+  if (earN++ % 8) return;
+  const mobs = new Map();
+  for (const sh of world.sheep || []) { let m = mobs.get(sh.mob); if (!m) mobs.set(sh.mob, m = { x: 0, z: 0, n: 0, l: 0 }); const [x, z] = world.sheepPos(sh); m.x += x; m.z += z; m.n++; if (sh.lamb) m.l++; }
+  sound.setMobs?.([...mobs.values()].map(m => ({ x: m.x / m.n, z: m.z / m.n, n: m.n, lambs: m.l / m.n })));
+}, 250);
 // Wildlife calls from where the birds are: kookaburras carry furthest, galahs least. Panned by where they sit in view.
 world.onWild = (kind, x, z, n) => {
   const c = world.camera.position, t = world.controls.target, fx = t.x - c.x, fz = t.z - c.z, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz) || 1, fl = Math.hypot(fx, fz) || 1;
@@ -324,7 +346,8 @@ function advance(force) {
   let radioT = 0;
   if (!world.reduced) { try { capR.textContent = radioLine(game, R); } catch (e) { console.warn('radio', e); } radioT = setTimeout(() => { capR.classList.add('on'); sound.wireless?.(5.5); }, 700); }
   world.onRain = k => sound.setRain(k);
-  world.onJob = j => { $('#capT').textContent = `${j.kind === 'harvest' ? 'Harvesting' : 'Sowing'} ${game.meta(j.id).name}`; sound.machinery?.(true); };
+  // A job in a paddock: the gate opened for the tractor, then the diesel at work out there.
+  world.onJob = j => { $('#capT').textContent = `${j.kind === 'harvest' ? 'Harvesting' : 'Sowing'} ${game.meta(j.id).name}`; const g = PAD_GEO[j.id], [x, z] = g ? [g.reduce((a, p) => a + p[0], 0) / g.length, g.reduce((a, p) => a + p[1], 0) / g.length] : [undefined, undefined]; if (x !== undefined) sound.gateAt?.(x, z); sound.machinery?.(true, x, z, 1.8); };
   $('#scene').addEventListener('pointerdown', skipOnce, { once: true });
   sound.monthStart?.(R);
   world.playMonth(R, game, () => {
@@ -359,6 +382,7 @@ $('#resetBtn').onclick = () => resetProgress();
 $('#tSound').onclick = () => { const on = !wantSound(); store.set(SKEY, on ? 'on' : 'off'); if (on) { titleSound(); unlockSound(); } else sound.stop(); syncSoundPill(); };
 $('#contBtn').onclick = continueFarm;
 $('#almBtn').onclick = openAlmanac;
+$('#howBtn').onclick = () => openHowTo(sheet, { story: true, at: 0 });
 $('#setBtn').onclick = () => openSettings(() => { $('#qLabel').textContent = `Graphics: ${world.low ? 'low' : 'high'}`; });
 ui.openSettings = openSettings;
 
