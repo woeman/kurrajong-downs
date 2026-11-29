@@ -58,6 +58,7 @@ note('drought', 3, c => c.drought, () => "Rang Dubbo about the drought forms. Do
 note('dust', 3, c => c.wx.kind === 'dust', () => "Dust in the bread bin again. I've put wet towels along the back door. Shut the west windows if it blows up.", true);
 note('heat', 2, c => c.wx.kind === 'heat', () => "Forty-one in the shade by the tank stand. Water the dogs before you water yourself, and stay off the hill after lunch.", true);
 note('fireHeld', 4, c => c.s.done.fire1 && !c.seen.fireHeld && /held/.test(lastMem(c.s, 'col')), () => 'Col rang to say the trail held. He sounded twenty years younger. So did I, I expect.');
+note('fireTurned', 4, c => c.s.done.fire1 && /wind turned/.test(lastMem(c.s, 'col')), () => "The wind swung south-west before it got to the boundary. Col says we were lucky. Col hates lucky.");
 note('fireBurnt', 4, c => c.s.done.fire1 && /crossed/.test(lastMem(c.s, 'col')), () => "Tom's out on Top Hill counting troughs. Take him a thermos and don't ask him how many.");
 note('anniv', 4, c => c.m === 0 && c.S.t < 12, () => "A year since the fire. I'm going to sit in the car down by the creek for a while. Don't come looking. I'm all right.");
 // Home from Sydney, and the year Gran asked for ("Give it until next summer").
@@ -74,7 +75,7 @@ note('february', 4, c => c.s.decided === 'sell' && c.s.ending !== 'sold' && c.S.
 note('decided', 4, c => c.s.decided === 'stay' && c.f.notYet && c.S.t >= 14, () => "Rubbed out the pencil on the calendar. You know the one.");
 note('contract', 2, c => c.f.contract && c.s.decided !== 'stay' && c.S.t >= 16, () => "Your laptop was still warm when I came in. Two days for them, you said. It's Wednesday.");
 note('handover', 4, c => c.f.handover, () => "Sunil's papers are in the folder. Your name's on the front. I looked at it for a long time, and then I made a cup of tea.");
-note('regrowth', 2, c => c.S.t >= 6 && c.S.t - (c.s.lastFire ?? -2) >= 6, () => "Green coming through the black on the ridge. Kyle says the country does this every time. It still surprises me.");
+note('regrowth', 2, c => c.S.t >= 6 && c.S.t - (c.s.lastFire ?? -2) >= 6, c => `Green coming through the black on the ridge. ${c.f.asked_kyle_properly ? 'Kyle says' : 'Tom says'} the country does this every time. It still surprises me.`);
 // How the district stands.
 note('cash', 2, c => c.S.cash < 15000, () => 'Diane rang. She was very nice about it, which is worse. Ring her back before Friday.', true);
 note('trailBlocked', 2, c => c.s.trail === 'blocked' && c.S.t >= 3, () => "Col rang. The tanker still can't get past that tree on the trail. He didn't say anything else. He didn't need to.");

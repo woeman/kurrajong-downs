@@ -413,7 +413,7 @@ export class UI {
       h += `<div id="shopCalc">${this.shopCalc()}</div>`;
     }
     if (S.carbon) h += `<h3>Carbon project</h3><p>Registered ${g.label(S.carbon.since)}. Your soil carbon baseline is ${S.carbon.base.toFixed(1)}. Gains above it earn credits each June; losses must be repaid.</p>`;
-    if (S.kellyLease) h += `<h3>Kelly's Block lease</h3><p>${money(S.kellyLease.rent)} a year until ${g.label(S.kellyLease.until)}.</p>`;
+    if (S.kellyLease) h += `<h3>${esc(g.pad('kelly').name)} lease</h3><p>${money(S.kellyLease.rent)} a year until ${g.label(S.kellyLease.until)}.</p>`;
     return ['Business', `Reputation ${Math.round(S.rep)}/100`, h];
   }
   shopCalc() {
