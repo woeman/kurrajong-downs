@@ -89,6 +89,9 @@ export class Music {
   }
   // Start a cue on a fresh voice. Whatever was playing fades out over `cross` seconds as it comes in.
   async play(id, fadeIn = id === 'first-rain' ? 1.5 : 6, cross = 2) {
+    // The OzBot radio (js/oz-farm.js) is the farm's music now; with `muted` set this player stays silent, so there is
+    // only ever one source of music. Its timing and its reading of the land still run (the radio borrows First Rain).
+    if (this.muted) return;
     const urls = await Art.streamUrls(`music:${id}`);
     if (!urls.length || !(this.on || this.titleMode) || this.vol <= 0.001) { if (!this.cur) this.rest(); return; }
     if (this.cur?.id === id && !this.cur.tailing) return;

@@ -8,7 +8,7 @@
     "build:web": "node tools/build-web.mjs",
     "scan": "node tools/scan-assets.mjs",
     "spec": "node tools/gen-art-spec.mjs",
-    "test": "node tests/sim-regression.mjs --story && node tests/story-smoke.mjs && node tests/saves-test.mjs && node tests/linked-test.mjs",
+    "test": "node tests/sim-regression.mjs --story && node tests/story-smoke.mjs && node tests/saves-test.mjs && node tests/linked-test.mjs && node tests/goal-test.mjs",
     "build:linked": "node tools/build-linked.mjs"
   },
   "devDependencies": {

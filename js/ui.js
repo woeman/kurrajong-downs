@@ -81,7 +81,12 @@ export class UI {
     const wx = globalThis.__kdWeather;
     const sky = wx && wx.kind === 'dust' ? ['cloud', 'Dust on the wind'] : wx && wx.kind === 'storm' ? ['rain', 'Storms about'] : S.mods.drought > S.t ? ['sun', 'Drought declared'] : wet > 1.5 ? ['rain', 'Wet month'] : wet < 0.4 ? ['sun', 'Dry month'] : ['cloud', `${lastRain} mm last month`];
     const SKY = { sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>', cloud: '<path d="M6.5 18a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.2A3.4 3.4 0 0 1 17 18z"/>', rain: '<path d="M6.5 15a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.2A3.4 3.4 0 0 1 17 15z"/><path d="M8 18.5l-.8 2M12 18.5l-.8 2M16 18.5l-.8 2"/>' };
-    $('#date').innerHTML = `<b>${MONTHS_LONG[g.moy()]} ${g.year()}</b><span>${SEASON[g.moy()]}, ${g.S.saga ? (g.S.t < 12 ? 'your first year home' : g.S.t < 24 ? 'your second year home' : 'home for good') : (g.linked ? 'part of the national economy' : `${plural(g.monthsLeft, 'month')} to go`)}</span><span class="sky"><svg viewBox="0 0 24 24">${SKY[sky[0]]}</svg>${sky[1]}</span>`;
+    // The season and weather chip: the same answer the paddocks and the radio's weather follow (js/country.js conditionsOf).
+    const cd = globalThis.__kdCond, WX = { dust: ['dust', 'Dust storm'], storm: ['storm', 'Storms about'], rain: ['rain', 'Soaking rain'], showers: ['rain', 'Showers'], frost: ['frost', 'Frosty mornings'], drought: ['sun', 'Drought'], heat: ['sun', 'Heat haze'], dry: ['sun', 'Dry spell'], fine: ['cloud', 'Fine'] };
+    Object.assign(SKY, { storm: '<path d="M6.5 14a4 4 0 0 1-.4-8 6 6 0 0 1 11.5 1.2A3.4 3.4 0 0 1 17 14z"/><path d="M12.5 13l-2.5 4h3l-2 4"/>', frost: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>', dust: '<path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5M3 12h16a2.5 2.5 0 1 1-2.5 2.5M3 16h8a2 2 0 1 1-2 2"/>' });
+    const wk = cd && WX[cd.kind] ? [WX[cd.kind][0], cd.label || WX[cd.kind][1]] : sky, sn = SEASON[g.moy()];
+    const chip = `<span class="sky wx oz-chip" data-wx="${cd ? cd.kind : 'fine'}" data-season="${sn.toLowerCase()}" title="${sn}. ${wk[1]}. ${lastRain} mm of rain last month (the average is ${prevMean} mm)."><i class="sn" aria-hidden="true">${{ Summer: '☀', Autumn: '🍂', Winter: '❄', Spring: '🌼' }[sn] || ''}</i>${sn}<svg viewBox="0 0 24 24">${SKY[wk[0]]}</svg>${wk[1]}<em>${lastRain} mm</em></span>`;
+    $('#date').innerHTML = `<b>${MONTHS_LONG[g.moy()]} ${g.year()}</b>${chip}<span>${g.S.saga ? (g.S.t < 12 ? 'your first year home' : g.S.t < 24 ? 'your second year home' : 'home for good') : (g.linked ? 'part of the national economy' : `${plural(g.monthsLeft, 'month')} to go`)}</span>`;
     const r6 = S.climate.rain.slice(-6), m6 = r6.map((_, i) => RAIN_MEAN[(g.moy() - r6.length + i + 12) % 12]);
     const rainPct = r6.reduce((a, b) => a + b, 0) / Math.max(1, m6.reduce((a, b) => a + b, 0));
     const cash = S.cash;
@@ -98,6 +103,7 @@ export class UI {
     $('#advL').textContent = S.over ? 'The game is over' : 'Finish the month';
     $('#advance').disabled = S.over || this.busy;
     const n = S.news[0]; $('#ticker').innerHTML = `<span class="src">Rural Wire</span>${n ? esc(n.text) : 'Quiet week in the valley.'}`;
+    this.hooks.refreshed?.(g);
     this.updateLabelText();
     if (this.tab) this.render();
   }
