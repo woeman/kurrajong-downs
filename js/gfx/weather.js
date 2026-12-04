@@ -3,6 +3,8 @@
 // paddocks, and lightning), and heat haze. They ease in over several seconds. Nothing here reads or writes the
 // simulation; the lightning's timing uses Math.random, never the game's random numbers.
 import * as THREE from 'three';
+import { WU } from './shaderlib.js';
+import { smooth } from './layout.js';
 
 const C = (h) => new THREE.Color(h);
 const DUST_TOP = C('#8a5d3c'), DUST_HOR = C('#c48a56'), DUST_FOG = C('#b47c4e'), DUST_SUN = C('#ff9f5e');
@@ -38,6 +40,23 @@ export const WeatherMethods = {
   setWeather(w, now = false) {
     Object.assign(this.wx, { dust: w.dust || 0, storm: w.storm || 0, heat: w.heat || 0, wind: w.wind ?? 0.4 });
     if (now || this.reduced) { this.wxA.dust = this.wx.dust; this.wxA.storm = this.wx.storm; this.wxA.heat = this.wx.heat; if (!this.anim) this.setTime(this.tod); }
+  },
+  // The month's conditions while you plan it (js/country.js conditionsOf): showers that come over and clear again
+  // in a wet month, steadier rain in a soaking one, and white frost on winter mornings. Called every frame the
+  // month is not being played; the month's own timelapse drives the rain itself.
+  setConditions(c) { this.cond = c || null; },
+  updateRestWeather(dt, T) {
+    const c = this.cond || {}, staged = !!(this.atmos && this.atmos.scene);
+    const cyc = 0.5 + 0.5 * Math.sin(T * 0.105 + 1.2), shape = (c.rain || 0) >= 0.6 ? 0.5 + 0.5 * smooth(0.15, 0.7, cyc) : smooth(0.42, 0.8, cyc);
+    const want = staged || this.walkState ? 0 : (c.rain || 0) * shape;
+    this.restRain = (this.restRain || 0) + (want - (this.restRain || 0)) * Math.min(1, dt * 0.45);
+    const r = this.restRain < 0.02 ? 0 : this.restRain;
+    if (r !== this.rain) { this.rain = r; this.rainMesh.visible = r > 0.02; this.rainMesh.material.opacity = 0.16 + 0.42 * r; if (this.onRestRain) this.onRestRain(r); }
+    // The sky greys over and clears with the shower (re-lit in small steps, not every frame).
+    if (Math.abs(r - (this._rainLit || 0)) > 0.035 || (r === 0 && this._rainLit)) { this._rainLit = r; this.setTime(this.tod); }
+    const h = ((this.tod % 24) + 24) % 24, morning = smooth(4.8, 6.4, h) * (1 - smooth(9.2, 11, h));
+    const fr = staged ? 0 : (c.frost || 0) * morning * (r > 0.05 ? 0.25 : 1);
+    WU.uFrost.value += (fr - WU.uFrost.value) * Math.min(1, dt * 0.7);
   },
   // Called from setTime, after the ordinary light: lean the sky, sun and fog towards dust or storm.
   applyWxLight(day) {

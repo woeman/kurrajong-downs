@@ -23,6 +23,21 @@
 
 `tools/scan-assets.mjs` flagged a deliberately misnamed `Marg Kelly.PNG` and suggested `characters/marg.webp`. A second bug turned up and was fixed: a loaded portrait or scene was painted underneath its monogram or painted-plate fallback, so even working art would have stayed invisible.
 
+**The OzBot look, goal, radio, weather and photo textures (4 December 2026).** `npm test` passes: the five regression books are identical, the story, saves and linked tests pass, and `tests/goal-test.mjs` (6 tests) checks that the goal banner and the weather chip follow real state in the classic, story and linked games and never write to it. `dist/kd-linked.mjs` rebuilt byte-identical. `node tools/build-web.mjs` builds `_site/` with the 14 textures and three ambience files in it.
+
+Headless Chromium (software WebGL, 1440 × 900) ran the standalone game and the linked game inside a small stand-in hub page: title screen, HUD, Finance record, menu, yard and shed close-ups, and forced weather (dry winter with frost, soaking winter rain, spring storms, summer storm, drought with a low dam). No page errors. In the stand-in hub the radio widget showed the hub's station, the farm added no music, and the goal read "Build the farm's net worth while the nation's economy shifts around you" with the bar at the share of the way to the next million. Screenshots are in the project's `polish/screenshots/farm/` folder (not in this repository).
+
+Draw cost for one frame, from `renderer.info`, High quality, the same farm and camera before and after:
+
+| View | | Draw calls | Triangles | Textures | Geometries | Programs |
+|---|---|---|---|---|---|---|
+| Whole farm | before | 834 | 8,017,932 | 38 | 613 | 124 |
+| | after | 820 | 8,020,180 | 58 | 604 | 126 |
+| Yard close-up | before | 618 | 8,008,176 | 38 | 613 | 124 |
+| | after | 606 | 8,010,736 | 58 | 604 | 126 |
+
+Draw calls fell because the fuel drums now share one material. The tufts are one instanced mesh (about 2,300 triangles, none on Low). Of the 20 extra textures, 14 are the photographs (512 px with mipmaps, about 1.4 MB each in graphics memory) and the rest are 1 × 1 stand-ins and per-material copies that share the same image. Each photograph is decoded off the main thread and uploaded on a frame of its own after the farm is drawing.
+
 ## Unresolved or untested
 
 - **Real GPU performance is untested.** All browser runs used software rendering, which is far slower than any real machine. The new effects are small (under 900 point sprites and one water plane), and adaptive quality still applies, but frame rates on a real laptop or phone have not been measured.
@@ -33,3 +48,7 @@
 - **Marg's portrait** is a monogram frame until `characters/marg.webp` is supplied. She appears in the tutorial coach panel, People and the Almanac; no event is fronted by her, so she has no encounter scene.
 - **Smoke and floodwater** were tuned from screenshots only; they may want a final pass on a real screen.
 - **Audio** was checked for errors and scheduling only; headless runs cannot listen to the mix.
+- **Photo textures and weather were judged from software-rendered screenshots.** Frame rates could not be measured (the test machine was shared and frames took seconds), only the draw counts above. The textures add about four texture reads per ground pixel; on a weak GPU, `localStorage['kurrajong-phototex'] = 'off'` turns them off, and Low quality drops the tufts.
+- **The radio and its weather bed were not heard.** Station, track changes, the hub handover and the ambience calls were checked by state only.
+- **Framed by the real hub** was tested against a stand-in page that configures `OzUI.radio` as the hub does, not the hub itself.
+- **The single-file export** embeds the textures but not the three ambience files, so that build has music and no rain or fire sound.

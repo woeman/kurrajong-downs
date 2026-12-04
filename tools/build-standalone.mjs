@@ -35,6 +35,11 @@ const modelDir = path.join(ROOT, 'assets', 'models'), models = {};
 if (!flags.includes('--no-models') && fs.existsSync(modelDir)) for (const f of fs.readdirSync(modelDir).filter(f => f.endsWith('.glb')).sort()) models[f.replace(/\.glb$/, '')] = fs.readFileSync(path.join(modelDir, f)).toString('base64');
 if (Object.keys(models).length) out = out.replace('<script type="module">', () => `<script type="application/json" id="kd-models">${JSON.stringify(models)}</script>\n<script type="module">`);
 console.log(`  ${Object.keys(models).length} scenery model(s) embedded: ${Object.keys(models).join(', ') || 'none'}`);
+// Photo textures for the 3D farm (assets/textures/world/*.webp, see js/gfx/phototex.js) go in a block of their own too.
+const texDir = path.join(ROOT, 'assets', 'textures', 'world'), tex = {};
+if (!flags.includes('--no-textures') && fs.existsSync(texDir)) for (const f of fs.readdirSync(texDir).filter(f => f.endsWith('.webp')).sort()) tex[f.replace(/\.webp$/, '')] = 'data:image/webp;base64,' + fs.readFileSync(path.join(texDir, f)).toString('base64');
+if (Object.keys(tex).length) out = out.replace('<script type="module">', () => `<script type="application/json" id="kd-tex">${JSON.stringify(tex)}</script>\n<script type="module">`);
+console.log(`  ${Object.keys(tex).length} photo texture(s) for the 3D farm embedded`);
 fs.writeFileSync(path.join(ROOT, 'dist', 'Kurrajong Downs.html'), out);
 console.log(`dist/Kurrajong Downs.html: ${mb(Buffer.byteLength(out))} (${Object.keys(map).length} art file(s) embedded, ${mb(bytes)})`);
 if (Buffer.byteLength(out) > 15.5 * 1048576) console.log('Note: over about 16 MB the file is too big to publish as a hosted page. Use smaller WebP files (quality 80 to 85).');

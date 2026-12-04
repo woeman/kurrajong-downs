@@ -3,7 +3,9 @@ import { World } from './world.js';
 import { Game } from './sim.js';
 import { UI } from './ui.js';
 import { SEASON, RAIN_MEAN } from './data.js';
-import { aridityOf, announce, weatherOf, wetShare } from './country.js';
+import { aridityOf, announce, weatherOf, wetShare, conditionsOf } from './country.js';
+import { OzUI } from './oz-ui.js';
+import { installOz, syncOz, setAmbience, own as ozOwn } from './oz-farm.js';
 import { Sound } from './audio.js';
 import { Coach } from './tutorial.js';
 import { Guide } from './guide.js';
@@ -42,7 +44,7 @@ Saves.migrate();
 
 const q = store.get(QKEY);
 const low = q ? q === 'low' : (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
-try { await Promise.race([Promise.all(['400 40px "Libre Caslon Display"', '400 16px "Source Serif 4"', '400 15px "Archivo"', '800 40px "Big Shoulders Stencil Display"', '800 40px "Big Shoulders Stencil"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch { /* fonts fall back */ }
+try { await Promise.race([Promise.all(['700 30px "Cinzel"', '600 15px "Alegreya Sans"', '400 40px "Libre Caslon Display"', '400 16px "Source Serif 4"', '400 15px "Archivo"', '800 40px "Big Shoulders Stencil Display"', '800 40px "Big Shoulders Stencil"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch { /* fonts fall back */ }
 loadStep(0.45, 'Building the farm');
 
 let world;
@@ -64,6 +66,8 @@ window.__kdWorld = world; // for checking the 3D world (scenery models: __kdWorl
 const wantSound = () => store.get(SKEY) !== 'off';
 sound.setVolumes(settings.all());
 settings.on(() => sound.setVolumes(settings.all()));
+// The Music slider in Settings is the radio's volume (the radio has its own slider too).
+settings.on(k => { if (k === 'music' && ozOwn) OzUI.radio.setVolume(settings.all().music); });
 // The farm being played lives in save slot `slot`. Saving is quiet; if the browser refuses it (storage full or
 // blocked), say so once, because a farm that isn't being saved shouldn't look as if it is.
 let titleOpen = true, saveTimer = null, slot = null, saveWarned = false;
@@ -75,16 +79,21 @@ const autosave = () => { if (!titleOpen && slot && !Saves.autosave(slot, game.S)
 addEventListener('pagehide', save);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 
+let lastWeather = null; // the weather in the month report just played (frost and hail are only known then)
 function applySeason(g, now = false) {
   const m = g.moy(), base = [0.22, 0.18, 0.25, 0.35, 0.48, 0.62, 0.72, 0.82, 0.88, 0.74, 0.5, 0.3][m];
   const r = g.S.climate.rain, r3 = r.slice(-3).reduce((a, b) => a + b, 0), m3 = [1, 2, 3].reduce((s, i) => s + RAIN_MEAN[(m - i + 12) % 12], 0);
   const ratio = r3 / m3, last = (r[r.length - 1] ?? RAIN_MEAN[m]) / RAIN_MEAN[(m + 11) % 12];
-  const green = Math.max(0.05, Math.min(1, base * (0.55 + 0.45 * Math.min(1.6, ratio))));
+  // A green flush after a wet month: the paddocks answer last month's rain before the three-month run catches up.
+  const flush = Math.max(0, Math.min(1, last - 1.2)) * 0.22;
+  const green = Math.max(0.05, Math.min(1, base * (0.55 + 0.45 * Math.min(1.6, ratio)) + flush));
   const dryness = Math.max(0, Math.min(0.8, 1 - ratio)) * ([11, 0, 1, 2].includes(m) ? 1 : 0.6);
   const arid = aridityOf(g.S, m);
   const wx = window.__kdWeather = weatherOf(g.S, m, arid);
+  // One answer for the chip by the date, the showers and frost in the paddocks and the weather on the radio.
+  const cond = conditionsOf(g.S, m, arid, wx, { last: lastWeather && lastWeather.t === g.S.t ? lastWeather : null, north: !!g.linked });
   world.setAridity(arid);
-  world.setWeather(wx, now);
+  world.setWeather(wx, now); world.setConditions(cond);
   world.setSeason(SEASON[m], green, dryness, Math.min(1, last / 1.6), m);
   world.sync(g);
   // Story mode: the January fire's scar along the northern boundary, and its regrowth. Classic mode has none.
@@ -100,7 +109,7 @@ function openSettings(after) {
       const k = b.dataset.set, v = b.dataset.v;
       if (k === 'close') { close(); after && after(); return; }
       if (k === 'quality') { if ((v === 'low') !== world.low) { save(); store.set(QKEY, v); location.reload(); } return; }
-      if (k === 'sound') { store.set(SKEY, v); if (v === 'on' && titleOpen) titleSound(); else if (v === 'on' && !sound.on) sound.start(); if (v === 'off' && sound.on) sound.stop(); syncSoundPill(); }
+      if (k === 'sound') { store.set(SKEY, v); radioWith(v === 'on'); if (v === 'on' && titleOpen) titleSound(); else if (v === 'on' && !sound.on) sound.start(); if (v === 'off' && sound.on) sound.stop(); syncSoundPill(); }
       else settings.set(k, k === 'scale' ? +v : k === 'contrast' || k === 'captions' ? v === 'true' : v);
       b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
       sound.click(false);
@@ -119,21 +128,27 @@ function openAlmanac() {
 const hooks = {
   advance,
   changed: saveSoon,
+  refreshed: g => syncOz(g),
   menu(v) {
     if (v === 'resume') ui.hideModal();
     else if (v === 'help') { ui.hideModal(); ui.help(); }
     else if (v === 'tutorial') { ui.hideModal(); if (game.S.tut && game.S.tut.on) coach.skip(); else coach.start(); }
     else if (v === 'end') ui.ending(game.appraisal(), () => {});
-    else if (v === 'sound') { const on = sound.toggle(); store.set(SKEY, on ? 'on' : 'off'); ui.hideModal(); ui.toast(on ? 'Sound on' : 'Sound off'); }
+    else if (v === 'sound') { const on = sound.toggle(); store.set(SKEY, on ? 'on' : 'off'); radioWith(on); ui.hideModal(); ui.toast(on ? 'Sound on' : 'Sound off'); }
     else if (v === 'quality') { save(); store.set(QKEY, world.low ? 'high' : 'low'); location.reload(); }
     else if (v === 'settings') { ui.hideModal(); openSettings(); }
     else if (v === 'observe') { ui.hideModal(); observer.enter(); }
     else if (v === 'almanac') { ui.hideModal(); ui.openTab('almanac'); }
-    else if (v === 'title') { save(); ui.hideModal(); if (Link.on) Link.exit(game); else showTitle(); }
+    else if (v === 'title') { save(); ui.hideModal(); if (Link.on) { setAmbience(null, 0); Link.exit(game); } else showTitle(); }
     else if (v === 'reset') { ui.hideModal(); resetProgress(slot); }
   },
 };
 const ui = new UI(game, world, hooks);
+// The OzBot look, the goal banner and the radio (js/oz-farm.js). The radio is the farm's music, so the old
+// scored-cue player is muted: one source of music, here or in the hub.
+sound.music.muted = true;
+installOz({ world, sound }).catch(e => console.warn('OzBot kit', e));
+const radioWith = on => { if (ozOwn) OzUI.radio.toggle(on); };
 installLife();
 ui.sound = sound;
 const coach = new Coach(ui, world); ui.coach = coach;
@@ -178,6 +193,7 @@ setInterval(() => { const p = world.passerAt; if (!p && !engT) return; engT = p 
 function setGameUI(show) {
   for (const id of ['#hud', '#dock', '#advance', '#ticker', '#observeBtn']) $(id).classList.toggle('hidden', !show);
   $('#labels').classList.toggle('hidden', !show);
+  document.body.classList.toggle('in-game', show);
 }
 function savedSummary() { const c = Saves.current(); return c ? Saves.read(c).sum : null; }
 function showTitle() {
@@ -339,9 +355,10 @@ function advance(force) {
   // A farm linked to the OzBot hub asks the hub first: it sends the economy for the month, or says a decision is owed on the map.
   if (Link.on && !Link.cleared(game)) { Link.requestMonth(game, ui).then(ok => { if (ok) advance(true); }); return; }
   coach.notify('advance'); coach.hide(); hideNote();
-  ui.busy = true; $('#advance').disabled = true; ui.closeDrawer(); ui.hideLabels = true;
+  ui.busy = true; $('#advance').disabled = true; ui.closeDrawer(); ui.hideLabels = true; document.body.classList.add('busy-month');
   const before = snapshot(game);
   const R = game.advance();
+  lastWeather = { ...R.weather, t: game.S.t };
   const story = reviewMonth(game, R, before);
   const rainTxt = `${R.weather.rain} mm of rain${R.weather.frost ? ', and a frost' : ''}${R.weather.hail ? ', and hail' : ''}`;
   $('#capM').textContent = ui.monthName(R.m); $('#capT').textContent = rainTxt; $('#capS').textContent = `${SEASON[R.m]} ${game.year(R.t)}`; $('#caption').classList.remove('hidden');
@@ -357,7 +374,7 @@ function advance(force) {
   world.playMonth(R, game, () => {
     sound.setRain(0); sound.machinery?.(false); clearTimeout(radioT); capR.classList.remove('on'); sound.wireless?.(0);
     $('#caption').classList.add('hidden'); $('#scene').removeEventListener('pointerdown', skipOnce);
-    applySeason(game); ui.hideLabels = false; ui.refresh();
+    applySeason(game); ui.hideLabels = false; ui.refresh(); document.body.classList.remove('busy-month');
     ui.moment(story.moment, () => ui.report(R, () => ui.runClaims(() => runEvents(R.events.slice(), () => runStory(game, ui, () => {
       ui.busy = false;
       if (game.S.saga && !game.S.over) { try { showNote(kitchenNote(game, R), sound); } catch (e) { console.warn('note', e); } }
@@ -383,7 +400,7 @@ $('#newBtn').onclick = newEnterprise;
 $('#storyBtn').onclick = () => withSlot(n => start(newStory('Kurrajong Downs'), true, n));
 $('#loadBtn').onclick = openSlots;
 $('#resetBtn').onclick = () => resetProgress();
-$('#tSound').onclick = () => { const on = !wantSound(); store.set(SKEY, on ? 'on' : 'off'); if (on) { titleSound(); unlockSound(); } else sound.stop(); syncSoundPill(); };
+$('#tSound').onclick = () => { const on = !wantSound(); store.set(SKEY, on ? 'on' : 'off'); radioWith(on); if (on) { titleSound(); unlockSound(); } else sound.stop(); syncSoundPill(); };
 $('#contBtn').onclick = continueFarm;
 $('#almBtn').onclick = openAlmanac;
 $('#howBtn').onclick = () => openHowTo(sheet, { story: true, at: 0 });
@@ -403,3 +420,4 @@ loadStep(1);
 { const el = $('#loading'); el.classList.add('done'); setTimeout(() => el.remove(), 600); }
 dispatchEvent(new Event('kd:loaded'));
 window.__game = () => game; window.__ui = ui; window.__world = world; window.__observer = observer;
+window.__season = (now = true) => { applySeason(game, now); ui.refresh(); }; // for checking the weather and seasons from the console

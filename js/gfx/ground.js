@@ -1,6 +1,7 @@
 // The land itself: terrain shading with roads worn into it, paddock soil, water, and scattered ground cover.
 import * as THREE from 'three';
 import { NOISE, GROUND, WU, patch, rng } from './shaderlib.js';
+import { PU, PHOTO_GLSL } from './phototex.js';
 import { PAD_GEO, CREEK, ROAD, TRACKS, YARD, DAM, outbackAt, heightAt, distPoly, smooth, lerp, inAnyPad, inQuad, nearRoad, inYard, inBuilding, FIRE_TRAIL } from './layout.js';
 
 const WP_V = `vec4 wPos4 = vec4(transformed, 1.0);
@@ -45,9 +46,9 @@ export function terrainMesh(low) {
   g.computeBoundingSphere();
   const rs = roadSegments();
   const mat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 }), {
-    key: 'terrain', uniforms: { uSeg: { value: rs.segs }, uSegW: { value: rs.widths }, uRoad: { value: new THREE.Color('#a48b68') }, uFlower: WU.uFlower, uFrost: WU.uFrost },
+    key: 'terrain', uniforms: { uSeg: { value: rs.segs }, uSegW: { value: rs.widths }, uRoad: { value: new THREE.Color('#a48b68') }, uFlower: WU.uFlower, uFrost: WU.uFrost, ...PU },
     vHead: 'attribute float aWet; varying float vWet; varying vec3 vWP; varying vec3 vWN;', vEnd: WP_V + '\nvWN = normalize(mat3(modelMatrix) * objectNormal); vWet = aWet;',
-    fHead: GROUND + `varying float vWet; varying vec3 vWP; varying vec3 vWN; uniform vec4 uSeg[24]; uniform float uSegW[24]; uniform vec3 uRoad; uniform float uFlower, uFrost, uScar, uRegrow;
+    fHead: GROUND + PHOTO_GLSL + `varying float vWet; varying vec3 vWP; varying vec3 vWN; uniform vec4 uSeg[24]; uniform float uSegW[24]; uniform vec3 uRoad; uniform float uFlower, uFrost, uScar, uRegrow;
       ${SCAR_GLSL}
       vec2 roadInfo(vec2 p){ float best = 9.0, w = 1.0; for (int i = 0; i < 24; i++){ vec4 s = uSeg[i]; vec2 pa = p - s.xy, ba = s.zw - s.xy; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.001), 0.0, 1.0); float d = length(pa - ba * h) / uSegW[i]; if (d < best){ best = d; w = uSegW[i]; } } return vec2(best, w); }`,
     fColor: `
@@ -83,6 +84,15 @@ export function terrainMesh(low) {
         float shoots = smoothstep(0.45, 0.75, vnoise(P * 1.9 + 3.0) * 0.6 + vnoise(P * 7.0) * 0.4);
         c = mix(c, vec3(0.36, 0.46, 0.2) * (0.8 + 0.4 * n2), sk * uRegrow * shoots * 0.75);
       }
+      // Photographs for grain (js/gfx/phototex.js): gibber stones in the wheel tracks, fine red dirt where the yard and
+      // the dry country are bare, and cracked clay on the dam floor and wherever a dry run has scalded the ground.
+      if (uPhoto > 0.5) {
+        c = mix(c, photoMix(c, uTGibber, uMGibber, P, 0.85, 0.22), m * (1.0 - crown * 0.75) * 0.75);
+        float A = aridAt(P), bareK = smoothstep(0.5, 0.95, A + (vnoise(P * 0.05) - 0.5) * 0.3);
+        c = mix(c, c * detail(uTRedDirt, uMRedDirt, P, 0.27), clamp(max(ym * 0.9, bareK * 0.8) * (1.0 - m), 0.0, 1.0));
+        float damK = 1.0 - smoothstep(10.0, 16.5, dd), crack = smoothstep(0.62, 0.8, fbm3(P * 0.012 + 2.7)) * smoothstep(0.6, 0.95, uArid);
+        c = mix(c, photoMix(c, uTClay, uMClay, P, 0.55, 0.2), clamp(max(damK * 0.7, crack * 0.8) * (1.0 - m), 0.0, 1.0));
+      }
       c = mix(c, vec3(0.86, 0.9, 0.93), uFrost * (0.5 + 0.4 * vnoise(P * 0.8)) * (1.0 - m));
       diffuseColor.rgb = c * cloudShade(P);`,
   });
@@ -93,9 +103,9 @@ export function terrainMesh(low) {
 // Paddock surfaces: tilled rows or pasture, broken up with noise so they don't read as flat tiles.
 export function paddockMaterial(map, uni) {
   return patch(new THREE.MeshStandardMaterial({ color: 0x8a6a48, map, roughness: 0.98, polygonOffset: true, polygonOffsetFactor: -1 }), {
-    key: 'paddock', uniforms: { uPast: uni.uPast, uFrost: WU.uFrost, uFlower: WU.uFlower, uScald: uni.uScald || { value: 0 }, uBurn: uni.uBurn || { value: 0 } },
+    key: 'paddock', uniforms: { uPast: uni.uPast, uFrost: WU.uFrost, uFlower: WU.uFlower, uScald: uni.uScald || { value: 0 }, uBurn: uni.uBurn || { value: 0 }, uDet: uni.uDet || { value: new THREE.Vector3() }, ...PU },
     vHead: 'varying vec3 vWP;', vEnd: WP_V,
-    fHead: GROUND + 'varying vec3 vWP; uniform float uPast, uFrost, uFlower, uScald, uBurn;',
+    fHead: GROUND + PHOTO_GLSL + 'varying vec3 vWP; uniform float uPast, uFrost, uFlower, uScald, uBurn; uniform vec3 uDet;',
     fColor: `
       vec2 P = vWP.xz; float n1 = fbm(P * 0.028), n2 = vnoise(P * 0.33), n3 = vnoise(P * 2.2);
       vec3 b = diffuseColor.rgb * (0.78 + 0.36 * n1 + 0.12 * (n2 - 0.5) + 0.1 * (n3 - 0.5));
@@ -106,6 +116,14 @@ export function paddockMaterial(map, uni) {
       // Scalds: worn-out soil shows as pale, crusted patches and sheep pads where the paddock is tired.
       float sc = smoothstep(0.52, 0.72, fbm(P * 0.021 + 3.1)) * uScald;
       b = mix(b, vec3(0.74, 0.58, 0.43) * (0.9 + 0.2 * n2), sc * 0.75);
+      // Photographs for grain, by what the paddock is doing (uDet: worked soil, stubble, cracked clay; set in world.sync).
+      if (uPhoto > 0.5) {
+        vec3 b0 = b;
+        if (uDet.x > 0.01) b = mix(b, photoMix(b0, uTTilled, uMTilled, P, 0.3, 0.12), uDet.x);
+        if (uDet.y > 0.01) b = mix(b, photoMix(b0, uTStubble, uMStubble, P, 0.24, 0.3), uDet.y);
+        float ck = max(uDet.z, sc * 0.85);
+        if (ck > 0.01) b = mix(b, photoMix(b, uTClay, uMClay, P, 0.45, 0.3), ck);
+      }
       // Burnt country: black ash with grey-white drifts, greening slowly from the edges.
       float bu = uBurn * smoothstep(0.18, 0.46, fbm(P * 0.017 + 7.0) + 0.25 * uBurn);
       b = mix(b, mix(vec3(0.075, 0.068, 0.06), vec3(0.26, 0.245, 0.225), smoothstep(0.55, 0.95, fbm(P * 0.09 + 2.0))), bu);
