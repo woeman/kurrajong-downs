@@ -14,6 +14,16 @@ const mean = async buf => { const s = await sharp(buf).removeAlpha().stats(); re
 // Scale each channel so the texture averages `to` (0..1 per channel): the game's paint colour then lands true.
 async function neutral(buf, to) { const m = await mean(buf); return sharp(buf).removeAlpha().linear(to.map((t, i) => t / Math.max(0.05, m[i])), [0, 0, 0]).toBuffer(); }
 const read = f => sharp(path.join(SRC, f)).resize(512, 512).png().toBuffer();
+// Level a ground texture: divide out its broad light and dark patches (a wide blur taken through the tile's wrap),
+// keeping the clods, straw and stones. Without this the patches repeat with the tile and show from the air as a chequer.
+async function level(buf, sigma = 40) {
+  const { data, info } = await sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true }), W = info.width, H = info.height;
+  const tile = await sharp({ create: { width: W * 3, height: H * 3, channels: 3, background: '#000' } }).composite([0, 1, 2].flatMap(y => [0, 1, 2].map(x => ({ input: data, raw: { width: W, height: H, channels: 3 }, left: x * W, top: y * H })))).removeAlpha().raw().toBuffer();
+  const low = await sharp(tile, { raw: { width: W * 3, height: H * 3, channels: 3 } }).blur(sigma).extract({ left: W, top: H, width: W, height: H }).removeAlpha().raw().toBuffer();
+  const m = [0, 1, 2].map(c => { let t = 0; for (let i = c; i < data.length; i += 3) t += data[i]; return t / (W * H); }), out = Buffer.alloc(data.length);
+  for (let i = 0; i < data.length; i++) out[i] = Math.max(0, Math.min(255, Math.round(data[i] / Math.max(8, low[i]) * m[i % 3])));
+  return sharp(out, { raw: { width: W, height: H, channels: 3 } }).png().toBuffer();
+}
 const jobs = {
   'iron-galv': async () => neutral(await read('materials/galv-corrugated-512.webp'), [0.8, 0.82, 0.82]),
   'iron-old': async () => neutral(await read('materials/corrugated-iron-512.webp'), [0.78, 0.78, 0.76]),
@@ -29,11 +39,11 @@ const jobs = {
   post: () => read('materials/weathered-post-512.webp'),
   bark: () => read('materials/gum-bark-pale-512.webp'),
   drum: () => read('materials/rusted-drum-512.webp'),
-  tilled: () => read('crops/tilled-soil-512.webp'),
-  stubble: () => read('crops/straw-stubble-512.webp'),
-  clay: () => read('materials/cracked-clay-512.webp'),
-  gibber: () => read('materials/gibber-gravel-512.webp'),
-  'red-dirt': () => read('materials/red-dirt-512.webp'),
+  tilled: async () => level(await read('crops/tilled-soil-512.webp')),
+  stubble: async () => level(await read('crops/straw-stubble-512.webp')),
+  clay: async () => level(await read('materials/cracked-clay-512.webp')),
+  gibber: async () => level(await read('materials/gibber-gravel-512.webp')),
+  'red-dirt': async () => level(await read('materials/red-dirt-512.webp')),
 };
 const means = {};
 for (const [name, job] of Object.entries(jobs)) { const buf = await job(); means[name] = await mean(buf); const out = await sharp(buf).webp(webp).toBuffer(); fs.writeFileSync(path.join(OUT, name + '.webp'), out); console.log(name.padEnd(12), (out.length / 1024).toFixed(0).padStart(4), 'KB'); }

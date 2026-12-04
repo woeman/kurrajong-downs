@@ -29,6 +29,13 @@ js/world.js           the 3D farm (extended: seasonal resting light, scalds, bur
 js/gfx/atmos.js       smoke, floodwater, dust haze, dust devils, mist, camera flights, snapshots
 js/gfx/post.js        post-processing, with the new restrained grade and atmosphere terms
 js/gfx/ground.js      terrain and paddock shaders (paddocks gain scald and burn terms)
+js/gfx/phototex.js    photo textures for the 3D farm: loaded after the farm is drawing, shared, tinted by the season
+js/gfx/weather.js     dust storms, storm light, lightning, and the month's resting showers and frost
+
+js/oz-ui.js           the OzBot kit shared with the hub and the other games (look, radio, goal banner). A copy: edit it in woeman/ozbot
+js/oz-farm.js         the farm's use of the kit: goal banner, the radio and its station, weather under the music
+js/goal.js            the goal and its progress, read from the game (pure, tested by tests/goal-test.mjs)
+js/country.js         the land's mood, the month's weather and `conditionsOf()`, the one answer the chip, the showers and the radio follow
 ```
 
 ## Decisions
@@ -60,6 +67,14 @@ js/gfx/ground.js      terrain and paddock shaders (paddocks gain scald and burn 
 **Performance.** The new effects are instanced points (at most about 900 in total on High, about 360 on Low) updated on the CPU, plus one water plane, so their cost is small next to the existing scene. The existing adaptive quality (pixel ratio, then bloom and shadow resolution) still applies. Low quality skips post-processing entirely, which also skips the grade terms. Reduce motion stops camera flights, the title orbit, slow pans and interface animation.
 
 **Sculpted scenery models** (`js/gfx/models.js`). A few landmark shapes have realistic models made with Meshy (text to 3D), shrunk with gltf-transform to 512 px WebP textures and 16-bit vertices, so each is about 60 to 450 KB. The world is always built from the procedural shapes first; once a model loads it takes over that shape's instanced mesh, so every instance keeps its place, scale and animation. A missing, broken or switched-off model (`localStorage kurrajong-models=off`) leaves the procedural shape in place. The single-file build embeds `assets/models/*.glb` as a `#kd-models` block (skip with `--no-models`); the development build fetches them from `assets/models/`. The red gum model is a bare trunk; `crownTips` finds its branch tips and the game's own leaf cards (`leafCrown`) are hung there, so the foliage sways and follows the season. Models are presentation only.
+
+## The OzBot look, the goal, the radio and the weather (December 2026)
+
+- **One look across OzBot.** `OzUI.theme()` injects the shared tokens (eucalypt teal, deco gold, ochre, parchment; Cinzel and Alegreya Sans). The farm's own stylesheet maps its tokens onto them in one section at the end of `css/kurrajong.css`; delete that section and the old look returns. Instruments became teal plates with gold hairlines. Documents kept their paper, ledger and newsprint and took gold rules, Cinzel titles and teal buttons. No ids or classes changed.
+- **The goal is read, never stored.** `js/goal.js` turns the game into a title, a progress value and a status: months played (story 24, classic 60) or, linked, the run to the next million of net worth. The colour is the bank's mood from equity (covenant under 50%, receivership under 35%) and how much of the overdraft is used. Nothing is saved, so old saves and the regression books are untouched.
+- **One source of music.** The radio (`OzUI.radio`) replaced the scored-cue player's output: `js/music.js` is muted and its only surviving cue, First Rain when a drought breaks, is played by the radio. Standalone the farm configures one station from its own five tracks. Framed by the hub, `OzUI.radio` is the hub's radio object (same site), so the farm adds no music and the widget controls the hub's.
+- **Weather is one answer.** `conditionsOf()` in `js/country.js` reads last month's rain against the mean, the drought flag, the season and `weatherOf()`. The HUD chip, the resting showers and frost in the 3D farm (`setConditions`, `updateRestWeather` in `js/gfx/weather.js`) and the radio's weather bed all follow it, so what you see matches the Weather record. The radio's bed follows what the 3D farm is actually showing (rain falling, a fire on the ridge), polled a few times a second.
+- **Photo textures never block and never set the colour.** The farm is built with its code-painted textures, then `js/gfx/phototex.js` fetches 14 small WebP files one at a time after the first frame, decodes them off the main thread and uploads each between frames. Ground shaders divide each photo by its average colour, so it adds grain around 1.0 and the season, crop and drought colours stay in charge; each is sampled at two scales and angles and mixed by noise to hide the repeat. Iron is at true scale (76 mm corrugations) with each sheet slid and shaded differently. Textures are shared: one copy of each on the graphics card, however many materials use it.
 
 ## Extending
 

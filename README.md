@@ -30,7 +30,7 @@ Then open http://localhost:8000. There is no build step; Three.js is loaded from
 
 ```sh
 npm install          # only needed for the build
-npm test             # plays five seeded games and checks the books match the baseline
+npm test             # plays five seeded games and checks the books match the baseline, then the story, saves, linked and goal tests
 npm run build:web    # the fast-loading web version in _site/ (what GitHub Pages serves)
 npm run build:linked # the farm's rules as one module for the OzBot hub (dist/kd-linked.mjs)
 npm run scan         # lists artwork in assets/ and warns about misnamed files
@@ -53,7 +53,9 @@ To add art, name the files as listed in [ART_ASSET_SPEC.md](ART_ASSET_SPEC.md), 
 | `dist/Kurrajong Downs.html` | Single-file build that runs from disk. |
 | `assets/` | Folders for artwork and recordings (empty for now). |
 | `js/linked/` | Add-on that links the farm to the OzBot hub: economy in, monthly report out, an autopilot, and the page bridge used with `?linked=1`. A linked farm is a cattle and cropping farm on the Darling Downs (`region.js`, `words.js`, `herd.js`). Not loaded by the standalone game. |
-| `tests/` | Simulation regression test and its baseline. |
+| `js/oz-ui.js`, `js/oz-farm.js`, `js/goal.js` | The OzBot kit shared with the hub (look, radio, goal banner; a copy, edit it in woeman/ozbot), the farm's use of it, and the goal read from the game. |
+| `assets/textures/world/`, `assets/audio/ambience/` | Photo textures for the 3D farm (`js/gfx/phototex.js`, imported by `tools/import-world-textures.mjs`) and the rain, storm and fire beds under the radio. |
+| `tests/` | Simulation regression test and its baseline, plus story, saves, linked and goal tests. |
 | `tools/` | Asset scanner, art embedder, single-file builder, spec generator. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the code is laid out and why. |
 | [ART_ASSET_SPEC.md](ART_ASSET_SPEC.md) | Every picture and sound the game can use, with sizes and names. |

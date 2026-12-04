@@ -19,7 +19,7 @@
 // noise, which hides the tile's repeat from the air.
 import * as THREE from 'three';
 
-export const MEAN = { 'iron-galv': [0.796, 0.815, 0.813], 'iron-old': [0.775, 0.775, 0.753], 'iron-red': [0.672, 0.316, 0.251], board: [0.896, 0.883, 0.853], 'timber-grey': [0.704, 0.698, 0.69], post: [0.569, 0.56, 0.549], bark: [0.856, 0.8, 0.746], drum: [0.626, 0.355, 0.299], tilled: [0.227, 0.175, 0.142], stubble: [0.487, 0.41, 0.324], clay: [0.585, 0.368, 0.277], gibber: [0.447, 0.291, 0.227], 'red-dirt': [0.743, 0.38, 0.213] };
+export const MEAN = { 'iron-galv': [0.796, 0.815, 0.813], 'iron-old': [0.775, 0.775, 0.753], 'iron-red': [0.672, 0.316, 0.251], board: [0.896, 0.883, 0.853], 'timber-grey': [0.704, 0.698, 0.69], post: [0.569, 0.56, 0.549], bark: [0.856, 0.8, 0.746], drum: [0.626, 0.355, 0.299], tilled: [0.228, 0.175, 0.142], stubble: [0.477, 0.403, 0.321], clay: [0.583, 0.366, 0.275], gibber: [0.446, 0.29, 0.225], 'red-dirt': [0.745, 0.381, 0.213] };
 export const NAMES = [...Object.keys(MEAN), 'tufts'];
 
 const EMBED = (() => { try { const el = typeof document !== 'undefined' && document.getElementById('kd-tex'); return el ? JSON.parse(el.textContent || '{}') : {}; } catch { return {}; } })();
