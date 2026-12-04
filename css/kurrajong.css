@@ -965,3 +965,9 @@ body.walking #sndcap, body.encountering #sndcap { bottom: calc(18px + var(--safe
 /* The biggest text sizes: let the HUD wrap rather than overflow */
 body.text-big #gauges { flex-wrap: wrap; }
 body.text-big .pl span { font-size: 0.7rem; }
+
+/* OzBot camera controls (js/oz-nav.js): the same buttons as the hub's map, on the right above Observe. */
+#navPad.oz-nav { position: fixed; left: auto; right: 16px; bottom: calc(150px + var(--safe-b)); z-index: 5; transition: opacity 0.5s; }
+body.observing #navPad, body.walking #navPad { opacity: 0 !important; pointer-events: none !important; }
+#navPad .oz-nav-help { left: auto; right: 0; }
+@media (pointer: coarse) { #navPad.oz-nav { display: none; } }
