@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { heightAt } from './layout.js';
 import { rng, patch } from './shaderlib.js';
 import * as TX from './textures.js';
+import { PU } from './phototex.js';
+import { ROAD, YARD, DAM, inBuilding, nearRoad } from './layout.js';
 import { mergeGeos, tintGeo } from './ground.js';
 import { gumGeometry } from './trees.js';
 
@@ -77,6 +79,15 @@ export function bakeStatic(root) {
 
 const G_shopUtes = w => (w.groups.shop ? w.groups.shop.children.filter(c => c.isGroup) : []);
 
+// Corrugated iron with a photograph on it (js/gfx/phototex.js): every sheet (one tile wide) is slid a different
+// distance along its length and lit a touch differently, as sheets on a real roof are, so the rust never lines up
+// in a grid. uSheet is 0 until the photograph has loaded (the code-painted weathering map is left alone).
+const IRON_MAP = `#ifdef USE_MAP
+  float shN = fract(sin(floor(vMapUv.x) * 91.7 + 3.1) * 43758.5453) * uSheet;
+  vec4 sampledDiffuseColor = textureGrad(map, vMapUv + vec2(0.0, shN * 0.73), dFdx(vMapUv), dFdy(vMapUv));
+  sampledDiffuseColor.rgb *= 1.0 + (shN - 0.5 * uSheet) * 0.14;
+  diffuseColor *= sampledDiffuseColor;
+#endif`;
 export const BuildingMethods = {
   initMaterials() {
     const T = this.T = {
@@ -88,7 +99,7 @@ export const BuildingMethods = {
     T.board.repeat.set(1 / 3.2, 1 / 3.2); T.grey.repeat.set(1 / 1.2, 1 / 4.8); T.brown.repeat.set(1 / 1.2, 1 / 4.8); T.post.repeat.set(1, 1 / 3);
     T.brick.repeat.set(1 / 1.2, 1 / 1.2);
     // Corrugated iron. The ridges fade out with distance so they don't shimmer into moiré.
-    const iron = (color, w, horiz = false, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, map: w, normalMap: horiz ? T.corrH : T.corr, normalScale: new V2(0.9, 0.9), roughness: 0.58, metalness: 0.3, side: THREE.DoubleSide, ...o }); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - smoothstep(0.03, 0.09, length(fwidth(vNormalMapUv))));')); }; m.customProgramCacheKey = () => 'iron'; return m; };
+    const iron = (color, w, horiz = false, o = {}) => { const m = new THREE.MeshStandardMaterial({ color, map: w, normalMap: horiz ? T.corrH : T.corr, normalScale: new V2(0.9, 0.9), roughness: 0.58, metalness: 0.3, side: THREE.DoubleSide, ...o }); m.userData.uSheet = { value: 0 }; m.userData.horiz = horiz; m.onBeforeCompile = sh => { sh.uniforms.uSheet = m.userData.uSheet; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSheet;').replace('#include <map_fragment>', IRON_MAP).replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.0 - smoothstep(0.03, 0.09, length(fwidth(vNormalMapUv))));')); }; m.customProgramCacheKey = () => 'iron'; return m; };
     this.M = {
       roof: iron('#9da6a4', T.wA), roofRust: iron('#8d4a32', T.wB, false, { metalness: 0.3, roughness: 0.72 }), zinc: iron('#c3c7c3', T.wA), zincOld: iron('#a8a59a', T.wB, false, { metalness: 0.35, roughness: 0.66 }),
       tank: iron('#b9bfbd', T.wA, true, { side: THREE.FrontSide }), silo: iron('#d0d5d4', T.wC, true, { side: THREE.FrontSide, metalness: 0.7, roughness: 0.34 }),
@@ -97,9 +108,60 @@ export const BuildingMethods = {
       brick: new THREE.MeshStandardMaterial({ map: T.brick, roughness: 0.9 }), trim: new THREE.MeshStandardMaterial({ color: '#efeadf', roughness: 0.6 }),
       concrete: new THREE.MeshStandardMaterial({ color: '#b3ab9d', roughness: 0.95, map: T.wC }), glass: new THREE.MeshStandardMaterial({ color: 0x1d2224, emissive: 0xffb15e, emissiveIntensity: 0, roughness: 0.08, metalness: 0.3 }), vglass: new THREE.MeshStandardMaterial({ color: 0x23292c, roughness: 0.06, metalness: 0.5 }),
       steel: new THREE.MeshStandardMaterial({ color: '#8c918f', roughness: 0.45, metalness: 0.75 }), dark: new THREE.MeshStandardMaterial({ color: '#2b2826', roughness: 0.6 }),
-      rubber: new THREE.MeshStandardMaterial({ color: '#1e1c1b', roughness: 0.85 }), rust: new THREE.MeshStandardMaterial({ color: '#7a4a2e', map: T.wB, roughness: 0.85, metalness: 0.2 }),
+      rubber: new THREE.MeshStandardMaterial({ color: '#1e1c1b', roughness: 0.85 }), drum: new THREE.MeshStandardMaterial({ color: '#7a2f24', map: T.wB, roughness: 0.62, metalness: 0.35 }), rust: new THREE.MeshStandardMaterial({ color: '#7a4a2e', map: T.wB, roughness: 0.85, metalness: 0.2 }),
     };
     this.roofMat = this.M.roof; this.wallMat = this.M.wall; this.windowMat = this.M.glass;
+  },
+  // A photograph has loaded (js/gfx/phototex.js): put it on the materials it was chosen for. UVs on the buildings are
+  // in metres, so `repeat` is 1 / the size of the tile in the real world.
+  applyPhoto(name, tex) {
+    const M = this.M, T = this.T;
+    const rep = (x, y, rot = 0) => { const c = tex.clone(); c.repeat.set(x, y); c.rotation = rot; c.needsUpdate = true; return c; };
+    const set = (m, t, col) => { m.map = t; if (col) m.color.set(col); if (m.userData.uSheet && !m.userData.horiz) m.userData.uSheet.value = 1; };
+    // Corrugated iron at its true pitch: the photographs show 11 to 13 corrugations a tile, so a tile is 0.84 to 1 m
+    // (76 mm a corrugation), and the ridged normal map is brought to the same 13 ridges a metre.
+    const ridges = () => { T.corr.repeat.set(13.1 / 4, 1); T.corrH.repeat.set(1, 13.1 / 4); };
+    if (name === 'iron-galv') { const t = rep(1 / 0.84, 1 / 0.84); set(M.roof, t); set(M.zinc, t); set(M.tank, rep(1 / 0.84, 1 / 0.84, Math.PI / 2)); ridges(); }
+    else if (name === 'iron-old') { set(M.zincOld, rep(1, 1), '#b9b6aa'); ridges(); }
+    else if (name === 'iron-red') { set(M.roofRust, rep(1 / 0.91, 1 / 0.91), '#dccdc6'); ridges(); }
+    else if (name === 'board') set(M.wall, rep(1 / 1.6, 1 / 1.6)); // eight boards a tile, 200 mm boards
+    else if (name === 'timber-grey') set(M.grey, rep(1 / 1.4, 1 / 1.4), '#d9cfbf');
+    else if (name === 'post') set(M.post, rep(0.35, 0.6), '#bfa58c');
+    else if (name === 'drum') set(M.drum, rep(1 / 0.94, 1 / 0.88), '#f2ece6'); // twice round a 205 litre drum
+    else if (name === 'bark') { PU.uTBark.value = tex; PU.uBarkOn.value = 1; }
+    else if (name === 'tufts' && this.tufts) { this.tufts.material.map = tex; this.tufts.customDepthMaterial && (this.tufts.customDepthMaterial.map = tex); this.tufts.visible = true; }
+    else if (['tilled', 'stubble', 'clay', 'gibber', 'red-dirt'].includes(name)) {
+      PU['uT' + name.replace(/(^|-)(.)/g, (_, a, c) => c.toUpperCase())].value = tex;
+      (this._groundPhotos ||= new Set()).add(name); if (this._groundPhotos.size === 5) PU.uPhoto.value = 1;
+    }
+  },
+  // Grass tufts on crossed cards (one draw call, about 5,000 triangles): the long grass that grows where nothing
+  // grazes or drives, along the road verges, round the yard's edge and the dam bank. Each tuft is the dry
+  // photograph or the green one, by how green the season is where it stands.
+  buildTufts() {
+    if (this.low) return;
+    const r = rng(1717), spots = [];
+    for (let i = 0; i < ROAD.length - 1; i++) { const [ax, az] = ROAD[i], [bx, bz] = ROAD[i + 1], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L; for (let d = 0; d < L; d += 1.1) for (const s of [-1, 1]) { if (r() < 0.45) continue; const o = s * (4.6 + r() * 3.2), t = (d + r()) / L; spots.push([ax + (bx - ax) * t + nx * o, az + (bz - az) * t + nz * o]); } }
+    for (let i = 0; i < 300; i++) { const a = r() * 6.283, k = 1.0 + r() * 0.2; spots.push([YARD[0] + Math.cos(a) * YARD[2] * k, YARD[1] + Math.sin(a) * YARD[3] * k]); }
+    for (let i = 0; i < 150; i++) { const a = r() * 6.283, d = 16.5 + r() * 5; spots.push([DAM[0] + Math.cos(a) * d, DAM[1] + Math.sin(a) * d]); }
+    const ok = spots.filter(([x, z]) => !inBuilding(x, z, 1.5) && !nearRoad(x, z, 4.2));
+    const a = new THREE.PlaneGeometry(1, 1); a.translate(0, 0.5, 0); const b = a.clone(); b.rotateY(Math.PI / 2);
+    const A = a.toNonIndexed(), B = b.toNonIndexed(), geo = new THREE.BufferGeometry();
+    for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]]) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array([...A.attributes[k].array, ...B.attributes[k].array]), n));
+    const mat = patch(new THREE.MeshStandardMaterial({ map: PU.uTTufts.value, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95, metalness: 0 }), {
+      key: 'tufts', vHead: 'uniform float uTime, uWind, uGreen; varying vec3 vIP;',
+      vBegin: `vec4 ip = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); vIP = ip.xyz;
+        float gr = clamp(uGreen + (hash12(ip.xz * 0.37) - 0.5) * 0.7, 0.0, 1.0);
+        vMapUv.x = vMapUv.x * 0.5 + 0.5 * step(0.5, gr);
+        float ph = uTime * 1.5 + ip.x * 0.13 + ip.z * 0.09; transformed.x += (sin(ph) + 0.4 * sin(ph * 2.1)) * 0.09 * uWind * uv.y * uv.y;`,
+      fHead: 'varying vec3 vIP; uniform float uCloud, uTime, uGreen; uniform vec3 uDry, uLush;',
+      // Tinted to the season: the photograph gives the blades their light and shade, the season's own dry and lush colours give the hue.
+      fColor: 'float cs = fbm3(vIP.xz * 0.0016 + uTime * vec2(0.0045, 0.0018)); float gr = clamp(uGreen + (hash12(vIP.xz * 0.37) - 0.5) * 0.7, 0.0, 1.0); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2)); vec3 tint = mix(uDry * vec3(1.2, 1.12, 0.95), uLush * vec3(0.95, 1.08, 0.9), step(0.5, gr)) * (0.55 + lum * 1.1); diffuseColor.rgb = mix(diffuseColor.rgb, tint, 0.7) * (1.0 - uCloud * 0.36 * smoothstep(0.42, 0.68, cs));',
+      fNormal: 'normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);',
+    });
+    const im = this.tufts = new THREE.InstancedMesh(geo, mat, ok.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    ok.forEach(([x, z], i) => { const sc = 0.6 + r() * 0.6; q.setFromAxisAngle(up, r() * 6.283); m4.compose(v.set(x, heightAt(x, z) - 0.04, z), q, s.set(sc * 1.15, sc, sc * 1.15)); im.setMatrixAt(i, m4); });
+    im.castShadow = false; im.receiveShadow = true; im.visible = false; im.userData.noScar = true; this.scene.add(im);
   },
   // Add a mesh with a material (or a colour, via the cached plain material).
   part(geo, m, x, y, z, parent, o = {}) {
@@ -302,9 +364,9 @@ export const BuildingMethods = {
     this.part(mCyl(0.42, 0.42, 1.3, 14), new THREE.MeshStandardMaterial({ color: '#3f5a50', map: this.T.wB, roughness: 0.6, metalness: 0.3 }), 0, 1.6, 0, mb, { rz: Math.PI / 2 });
   },
   drums(parent, spots) {
-    const cols = ['#7a2f24', '#2f4f78', '#b08a2a', '#3c5a3a'], r = rng(spots.length * 7);
+    // One shared material for every drum (they used to have one each): old red fuel drums, rust showing through.
+    const m = this.M.drum;
     for (const [x, z] of spots) {
-      const m = new THREE.MeshStandardMaterial({ color: cols[Math.floor(r() * 4)], map: this.T.wB, roughness: 0.6, metalness: 0.4 });
       this.part(mCyl(0.3, 0.3, 0.88, 14), m, x, 0.44, z, parent);
       for (const y of [0.3, 0.6]) this.part(new THREE.TorusGeometry(0.305, 0.02, 4, 16), m, x, y, z, parent, { rx: Math.PI / 2, cast: false });
     }

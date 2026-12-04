@@ -1,5 +1,6 @@
 // Procedural eucalypts: branching limbs with mottled bark, and clumped, drooping leaf cards.
 import * as THREE from 'three';
+import { PU } from './phototex.js';
 import { rng, patch } from './shaderlib.js';
 
 const V = THREE.Vector3;
@@ -126,8 +127,11 @@ export function shrubGeometry(seed, n = 16, size = 1.3, h = 1.6) {
 
 export function treeMaterials(atlas) {
   const wood = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), {
-    key: 'gumwood', vHead: 'varying vec3 vWP;', vEnd: `vec4 wPos4 = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwPos4 = instanceMatrix * wPos4;\n#endif\nvWP = (modelMatrix * wPos4).xyz;`,
-    fHead: 'varying vec3 vWP; uniform float uCloud, uTime;', fColor: 'float bk = vnoise(vec2(vWP.x * 3.0 + vWP.z * 3.0, vWP.y * 0.9)); diffuseColor.rgb *= 0.86 + 0.22 * bk; float cs = fbm3(vWP.xz * 0.0016 + uTime * vec2(0.0045, 0.0018)); diffuseColor.rgb *= 1.0 - uCloud * 0.36 * smoothstep(0.42, 0.68, cs);',
+    key: 'gumwood', uniforms: { uTBark: PU.uTBark, uMBark: PU.uMBark, uBarkOn: PU.uBarkOn }, vHead: 'varying vec3 vWP; varying vec3 vWNrm;', vEnd: `vec4 wPos4 = vec4(transformed, 1.0); vec3 wN = objectNormal;\n#ifdef USE_INSTANCING\nwPos4 = instanceMatrix * wPos4; wN = mat3(instanceMatrix) * wN;\n#endif\nvWP = (modelMatrix * wPos4).xyz; vWNrm = mat3(modelMatrix) * wN;`,
+    fHead: 'varying vec3 vWP; varying vec3 vWNrm; uniform float uCloud, uTime, uBarkOn; uniform sampler2D uTBark; uniform vec3 uMBark;',
+    // Pale gum bark (a photograph, projected from the two sides and blended by which way the limb faces): the peeling
+    // ribbons and smooth cream of a river red gum, as light and shade over the tree's own colours.
+    fColor: 'float bk = vnoise(vec2(vWP.x * 3.0 + vWP.z * 3.0, vWP.y * 0.9)); diffuseColor.rgb *= 0.86 + 0.22 * bk; if (uBarkOn > 0.5) { vec3 an = abs(normalize(vWNrm)); float kx = an.x / max(0.001, an.x + an.z); vec3 bkc = mix(texture2D(uTBark, vec2(vWP.x * 0.55, vWP.y * 0.4)).rgb, texture2D(uTBark, vec2(vWP.z * 0.55, vWP.y * 0.4)).rgb, kx) / uMBark; diffuseColor.rgb *= mix(vec3(1.0), bkc, 0.9); } float cs = fbm3(vWP.xz * 0.0016 + uTime * vec2(0.0045, 0.0018)); diffuseColor.rgb *= 1.0 - uCloud * 0.36 * smoothstep(0.42, 0.68, cs);',
   });
   const sway = `
     vec4 ip = vec4(0.0, 0.0, 0.0, 1.0);

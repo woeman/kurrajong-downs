@@ -6,6 +6,7 @@ import { COSMETICS } from './data.js';
 import { WU, NOISE, rng } from './gfx/shaderlib.js';
 import { makeSky } from './gfx/sky.js';
 import * as TX from './gfx/textures.js';
+import { loadAll as loadPhotos } from './gfx/phototex.js';
 import { gumGeometry, treeMaterials, shrubGeometry } from './gfx/trees.js';
 import { terrainMesh, paddockMaterial, neighbourMaterial, waterMaterial, groundCover, mergeGeos, tintGeo, withTop, blade, tussockGeo } from './gfx/ground.js';
 import { BuildingMethods, mBox, gableRoof, hipRoof } from './gfx/buildings.js';
@@ -127,7 +128,7 @@ export class World {
     step('lights', () => this.buildLights()); step('sky', () => this.buildSky()); step('terrain', () => this.buildTerrain()); step('water', () => this.buildWater()); step('roads', () => this.buildRoads());
     step('neighbours', () => this.buildNeighbours()); step('paddocks', () => this.buildPaddocks()); step('trees', () => this.buildTrees()); step('yard', () => this.buildYard()); step('fences', () => this.buildFences());
     step('animals', () => { this.buildSheep(); this.buildRoos(); this.buildVehicles(); this.buildWeather(); this.buildBirds(); }); step('cosmetics', () => this.buildCosmetics()); step('moments', () => { this.buildDogs(); this.buildPassers(); });
-    step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); }); step('outback', () => this.buildOutback()); step('scenery', () => this.buildScenery()); step('sites', () => this.buildSites()); step('scar', () => this.buildFireScar()); step('atmos', () => { this.buildAtmos(); this.buildWeatherMoods(); });
+    step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); this.buildTufts(); }); step('outback', () => this.buildOutback()); step('scenery', () => this.buildScenery()); step('sites', () => this.buildSites()); step('scar', () => this.buildFireScar()); step('atmos', () => { this.buildAtmos(); this.buildWeatherMoods(); });
     // Sculpted models replace their procedural stand-ins as they load; the world is complete without them.
     this.modelsReady = this.loadModels();
     this.setTime(this.tod);
@@ -138,6 +139,8 @@ export class World {
     const loop = () => { if (!this.running) return; requestAnimationFrame(loop); this.frame(); };
     // Compile every shader up front (in parallel where the browser can) so the first frames don't stall.
     this.ready = (R.compileAsync ? R.compileAsync(this.scene, this.camera) : Promise.resolve()).catch(() => {}).then(() => loop());
+    // Photo textures arrive after the farm is drawing, one a frame (js/gfx/phototex.js).
+    this.photosReady = this.ready.then(() => loadPhotos(R, (name, tex) => this.applyPhoto(name, tex))).catch(e => { console.warn('photo textures', e); });
   }
 
   // Lines aren't lit, so their colour follows the daylight by hand.
@@ -295,7 +298,7 @@ export class World {
       for (let i = 0; i < p.count; i++) { const u = uv.getX(i), v = 1 - uv.getY(i); const [x, z] = bilin(c, u, v); p.setXYZ(i, x, heightAt(x, z) + 0.14, z); }
       g.computeVertexNormals();
       const lenU = Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]), lenV = Math.hypot(c[3][0] - c[0][0], c[3][1] - c[0][1]);
-      const uni = { uCut: { value: 0 }, uReveal: { value: 99 }, uPasses: { value: 7 }, uStem: { value: new THREE.Color() }, uHead: { value: new THREE.Color() }, uStub: { value: new THREE.Color('#c7ae76') }, uPast: { value: 0 }, uScald: { value: 0 }, uBurn: { value: 0 } };
+      const uni = { uCut: { value: 0 }, uReveal: { value: 99 }, uPasses: { value: 7 }, uStem: { value: new THREE.Color() }, uHead: { value: new THREE.Color() }, uStub: { value: new THREE.Color('#c7ae76') }, uPast: { value: 0 }, uScald: { value: 0 }, uBurn: { value: 0 }, uDet: { value: new THREE.Vector3() } };
       const mat = paddockMaterial(this.texRows, uni);
       const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.userData.pad = id; this.scene.add(mesh);
       const [cx, cz] = bilin(c, 0.5, 0.5);
@@ -375,12 +378,14 @@ export class World {
       const farmed = p.owned || p.leased;
       let kind = 'bare'; const soil = new THREE.Color(p.id === 'creek' ? '#5d4535' : p.id === 'kelly' ? '#6f6250' : '#7a4f36');
       const stem = pd.uni.uStem.value, head = pd.uni.uHead.value;
-      pd.uni.uPast.value = 0;
+      pd.uni.uPast.value = 0; const det = pd.uni.uDet.value.set(0, 0, 0);
       if (p.crop) {
         kind = p.crop.type; const s = p.crop.stage; const [a, b] = cropColours(kind, s); stem.copy(a); head.copy(b);
         const hMul = kind === 'sorghum' ? 1.25 : kind === 'canola' ? 1.05 : 1;
         this.setPlants(pd, kind); this.setGrowth(pd, (0.14 + 0.86 * Math.min(1, s / 0.65)) * hMul);
         pd.mat.map = this.texRows; pd.mat.color.copy(soil).lerp(a, Math.min(0.75, s * 1.3)).lerp(b, s > 0.6 ? (s - 0.6) * 0.8 : 0);
+        // Worked soil shows between the rows until the crop closes over; a ripe cereal stands in its own straw.
+        det.x = Math.max(0, 0.9 - s * 1.5); det.y = kind !== 'canola' && kind !== 'cotton' && s > 0.8 ? (s - 0.8) * 2 : 0;
       } else if (p.use === 'pasture' || !farmed) {
         kind = 'pasture'; const g = farmed ? this.green : this.green * 0.6;
         stem.set('#8d8a4f').lerp(C('#567037'), g); head.set('#c4ad6f').lerp(C('#7f9a48'), g);
@@ -391,12 +396,15 @@ export class World {
         kind = 'stubble'; stem.set('#b89a62'); head.set('#d1bb85');
         this.setPlants(pd, 'stubble'); this.setGrowth(pd, Math.max(0.25, 0.6 - p.sinceHarvest * 0.04));
         pd.mat.map = this.texRows; pd.mat.color.set('#c4a66c').lerp(soil, Math.min(0.55, p.sinceHarvest / 14));
-      } else { this.setPlants(pd, 'bare'); pd.mat.map = this.texRows; pd.mat.color.copy(soil); }
+        det.y = Math.max(0.35, 1 - p.sinceHarvest / 12); det.x = Math.min(0.5, p.sinceHarvest / 16);
+      } else { this.setPlants(pd, 'bare'); pd.mat.map = this.texRows; pd.mat.color.copy(soil); det.x = 1; }
       if (p.order && p.order.kind === 'sow') pd.mat.color.multiplyScalar(0.92);
       // The land remembers: tired soil scalds, drought bleaches the feed, fire leaves the hills black.
       const drought = S.mods.drought > S.t, burnt = S.mods.burnt > S.t && ['tophill', 'stony'].includes(p.id) && kind === 'pasture';
       pd.uni.uScald.value = farmed ? Math.max(0, Math.min(1, (58 - p.soil) / 26)) * (kind === 'pasture' ? 0.6 : 1) + (drought && kind !== 'pasture' ? 0.25 : 0) : 0;
       pd.uni.uBurn.value = burnt ? Math.min(1, (S.mods.burnt - S.t) / 3) : 0;
+      // Drought cracks the bare and worked ground (pasture bleaches instead).
+      if (drought && kind !== 'pasture') det.z = kind === 'bare' ? 0.7 : 0.4; else if (kind !== 'pasture') det.z = Math.max(0, this.arid - 0.6) * 1.2;
       if (drought && kind === 'pasture') { stem.lerp(C('#a48e5c'), 0.55); head.lerp(C('#c9b07a'), 0.6); this.setGrowth(pd, 0.38); pd.mat.color.lerp(C('#b49a6a'), 0.5); }
       if (burnt) { stem.set('#2a2622'); head.set('#4a4339'); this.setGrowth(pd, 0.12 + 0.3 * (1 - pd.uni.uBurn.value)); }
       pd.uni.uCut.value = 0; pd.uni.uReveal.value = 99;
@@ -682,7 +690,7 @@ export class World {
         this.anim = null; this.rain = 0; this.monthStorm = false; this.rainMesh.visible = false; this.workHeader.visible = false; this.workTractor.visible = false; this.seeder.visible = false; this.dust.visible = false; WU.uFrost.value = 0;
         this.setTime(this.restTod ?? 16.2); A.done && A.done();
       }
-    }
+    } else this.updateRestWeather(dt, T);
     if (this.rainMesh.visible) this.updateRain(dt);
     if (this.dust.visible || this.dustP.some(p => p.life > 0)) this.updateDust(dt);
     this.updateSheep(dt, T); this.updateDogs(dt, T); this.updatePassers(dt); this.updateRoos(dt, T); this.updateScenery(dt);

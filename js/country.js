@@ -60,3 +60,33 @@ export function weatherOf(S, m, arid) {
   const wind = clamp(Math.max(dust ? 0.82 + 0.18 * dust : 0, storm ? 0.72 : 0, 0.28 + 0.4 * arid * (warm ? 1 : 0.6)));
   return { dust, storm, heat, wind, kind: dust ? 'dust' : storm ? 'storm' : heat > 0.55 ? 'heat' : 'calm' };
 }
+
+// What the month is like to stand in, in one word and a few numbers: the chip beside the date, the showers, frost,
+// and the weather bed on the radio all read this one answer, so what you see, what you hear and what the Weather
+// record says agree. It is read from the same rainfall record as everything above (last month's rain against the
+// mean for that month), the drought declaration, the season and weatherOf()'s mood. `last` is the month report's
+// weather when one has just been played (frost and hail are only known then). Nothing is written or drawn.
+//   kind   'dust' | 'storm' | 'rain' | 'showers' | 'frost' | 'drought' | 'heat' | 'dry' | 'fine'
+//   rain   0..1  how hard the showers fall while you plan the month (0 = none)
+//   frost  0..1  how white the mornings are
+//   mm     last month's rain; ratio = mm / the month's mean
+export function conditionsOf(S, m, arid, wx, { last = null, north = false } = {}) {
+  const rain = (S.climate && S.climate.rain) || [], pm = (m + 11) % 12;
+  const mm = rain.length ? rain[rain.length - 1] : RAIN_MEAN[pm], ratio = mm / Math.max(1, RAIN_MEAN[pm]);
+  const drought = !!(S.mods && S.mods.drought > S.t), cold = north ? [5, 6].includes(m) : [5, 6, 7].includes(m);
+  const hardFrost = !!(last && last.frost);
+  let kind = 'fine', label = 'Fine', shower = 0, frost = 0;
+  if (wx && wx.dust) { kind = 'dust'; label = 'Dust storm'; }
+  else if (wx && wx.storm) { kind = 'storm'; label = 'Storms about'; shower = 0.55 + 0.3 * wx.storm; }
+  else if (ratio > 1.5) { kind = 'rain'; label = 'Soaking rain'; shower = Math.min(0.8, 0.5 + (ratio - 1.5) * 0.3); }
+  else if (ratio > 1.15) { kind = 'showers'; label = 'Showers'; shower = 0.3 + (ratio - 1.15) * 0.5; }
+  else if (hardFrost || (cold && ratio < 1.05)) { kind = 'frost'; label = hardFrost ? 'Hard frost' : 'Frosty mornings'; }
+  else if (drought) { kind = 'drought'; label = 'Drought'; }
+  else if (wx && wx.heat > 0.55) { kind = 'heat'; label = 'Heat haze'; }
+  else if (ratio < 0.4) { kind = 'dry'; label = 'Dry spell'; }
+  if (hardFrost) frost = 0.85; else if (cold && ratio < 1.15 && !shower) frost = north ? 0.35 : 0.55; else if (cold) frost = 0.2;
+  if (drought && kind === 'fine') { kind = 'drought'; label = 'Drought'; }
+  const c = { kind, label, rain: shower, frost, mm, ratio, drought, month: m };
+  if (typeof window !== 'undefined') window.__kdCond = c;
+  return c;
+}
