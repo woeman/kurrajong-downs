@@ -9,7 +9,7 @@
 // Music and models are copied as they are: music streams when a cue plays, models arrive after the farm
 // is on screen. Needs `npm install` once (esbuild, three, sharp). Presentation only: no game rules change.
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { createRequire } from 'module';
-import { ROOT, ASSETS, listFiles, check, printCheck, IMG } from './art-lib.mjs';
+import { ROOT, ASSETS, listFiles, listExtras, check, printCheck, IMG } from './art-lib.mjs';
 const require = createRequire(path.join(ROOT, 'package.json'));
 let esbuild, sharp, threeDir;
 try { esbuild = require('esbuild'); sharp = require('sharp'); threeDir = path.join(path.dirname(require.resolve('three')), '..'); }
@@ -71,8 +71,10 @@ for (const { file } of res.ok) {
 // Scenery models: already shrunk to web size (see assets/models/CREDITS.txt).
 const modelDir = path.join(ASSETS, 'models');
 if (fs.existsSync(modelDir)) for (const f of fs.readdirSync(modelDir).filter(f => f.endsWith('.glb'))) { const b = fs.readFileSync(path.join(modelDir, f)); before += b.length; put('models/' + f, b); }
+// Photo textures for the 3D farm and the weather beds under the radio: already web-sized, fetched by name.
+const extras = listExtras(); for (const f of extras) { const b = fs.readFileSync(path.join(ASSETS, f)); before += b.length; put(f, b); }
 // The listing tells js/assets.js exactly what exists, so it never probes for missing art (no 404s on a slow line).
-fs.writeFileSync(path.join(OUT, 'assets', 'installed.json'), JSON.stringify({ generated: new Date().toISOString(), probe: false, files: listed.filter(f => !f.startsWith('models/')).sort() }, null, 1));
+fs.writeFileSync(path.join(OUT, 'assets', 'installed.json'), JSON.stringify({ generated: new Date().toISOString(), probe: false, files: listed.filter(f => !f.startsWith('models/') && !extras.includes(f)).sort() }, null, 1));
 
 const first = Buffer.byteLength(html) + js.length;
 console.log(`${path.relative(ROOT, OUT) || '.'}/: page + script ${mb(first)}; art, music and models ${mb(before)} -> ${mb(after)} (${listed.length} files, each loaded only when needed)`);

@@ -9,10 +9,18 @@ export { MANIFEST };
 export const IMG = /\.(webp|png|jpe?g)$/i, AUD = /\.(ogg|mp3)$/i;
 const MIME = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', ogg: 'audio/ogg', mp3: 'audio/mpeg' };
 
+// Files the 3D farm and the radio fetch by their own names, outside the artwork manifest: the photo textures
+// (js/gfx/phototex.js) and the weather beds under the radio (js/oz-farm.js). The builds copy them as they are.
+export const EXTRA_DIRS = ['textures/world', 'audio/ambience'];
+export function listExtras(root = ASSETS) {
+  const out = [];
+  for (const d of EXTRA_DIRS) { const p = path.join(root, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p).sort()) if (IMG.test(f) || AUD.test(f)) out.push(d + '/' + f); }
+  return out;
+}
 export function listFiles(root = ASSETS) {
   const out = [];
   (function walk(d) { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (IMG.test(e.name) || AUD.test(e.name)) out.push(path.relative(root, p).split(path.sep).join('/')); } })(root);
-  return out.sort();
+  return out.filter(f => !EXTRA_DIRS.some(d => f.startsWith(d + '/'))).sort();
 }
 // Which manifest entry a file belongs to, or null. Accepts the -sm small variant.
 export function entryFor(file) {

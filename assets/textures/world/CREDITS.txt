@@ -1,0 +1,12 @@
+Photo textures for the 3D farm (js/gfx/phototex.js). Made by the owner (generated with Gemini) as seamless 512 px
+tiles, and brought in by tools/import-world-textures.mjs, which also neutralises the ones the game tints, crops the
+weatherboards clear of their painted band and packs the two grass tufts into one sheet.
+
+iron-galv, iron-old, iron-red   corrugated iron (galv-corrugated, corrugated-iron, red-corrugated)
+board                           weatherboards (cream-weatherboard, cropped)
+timber-grey, post               grey-timber, weathered-post
+bark                            gum-bark-pale
+drum                            rusted-drum
+tilled, stubble                 tilled-soil, straw-stubble
+clay, gibber, red-dirt          cracked-clay, gibber-gravel, red-dirt
+tufts                           dry-grass-tuft (left) and green-grass-tuft (right)
