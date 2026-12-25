@@ -500,7 +500,11 @@ export class UI {
       case 'lt': this.lt = d.v; break;
       case 'ly': this.ly = d.v === '' ? null : +d.v; break;
       case 'alm': this.open[d.id] = !this.open[d.id]; break;
-      case 'concept': this.open[d.id] = true; this.hideModal(); this.openTab('almanac'); setTimeout(() => { const b = document.querySelector(`[data-act="alm"][data-id="${d.id}"]`); b && b.scrollIntoView({ block: 'center' }); }, 60); return;
+      case 'concept':
+        // On a card (the month report, a decision, a claim) the concept opens in place. Closing the card to show the
+        // almanac would drop whatever the card was waiting for, and at a month end that froze the game.
+        if (el && el.closest('#modal, #encounter')) { this.conceptNote(el, d.id); return; }
+        this.open[d.id] = true; this.hideModal(); this.openTab('almanac'); setTimeout(() => { const b = document.querySelector(`[data-act="alm"][data-id="${d.id}"]`); b && b.scrollIntoView({ block: 'center' }); }, 60); return;
       case 'copyAlm': { const txt = Object.keys(g.S.concepts).map(k => `${CONCEPTS[k][1]}: ${CONCEPTS[k][2]}`).join('\n'); navigator.clipboard?.writeText(txt).then(() => this.toast('Copied to your clipboard'), () => this.toast('Copying is blocked here')); return; }
       case 'choice': if (this.onChoice) this.onChoice(+d.i); return;
       case 'modalNext': if (this.onNext) this.onNext(); return;
@@ -648,8 +652,20 @@ export class UI {
     $('#toasts').appendChild(t); setTimeout(() => t.remove(), warn ? 5200 : 3200);
   }
   flushConcepts() { for (const id of this.g.takeNewAch()) this.toast(`<span>Achievement</span><b>${ACHIEVEMENTS[id][0]}</b><span>New upgrade in Homestead</span>`);
-    const n = this.g.takeNewConcepts(); n.slice(0, 3).forEach(id => this.toast(`<span>New in your almanac</span><b>${CONCEPTS[id][1]}</b>`)); if (n.length > 3) this.toast(`<span>and ${n.length - 3} more concepts</span>`); }
-  conceptChips(ids, fresh = []) { return (ids || []).filter(id => CONCEPTS[id]).map(id => `<button class="chip ${fresh.includes(id) ? 'new' : ''}" data-act="concept" data-id="${id}">${CONCEPTS[id][1]}</button>`).join(''); }
+    const n = this.g.takeNewConcepts(); n.slice(0, 3).forEach(id => this.toast(`<span>New in your almanac</span><b>${CONCEPTS[id][1]}</b>`)); if (n.length > 3) this.toast(`<span>and ${n.length - 3} more ${n.length - 3 === 1 ? 'concept' : 'concepts'}</span>`); }
+  // A concept explained under its chip, on the card it was clicked on. Clicking the chip again folds it away.
+  conceptNote(chip, id) {
+    const box = chip.closest('.concepts'), c = CONCEPTS[id]; if (!box || !c) return;
+    const old = box.querySelector('.concept-note'), same = old && old.dataset.id === id;
+    if (old) old.remove();
+    box.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    if (same) return;
+    const n = document.createElement('div'); n.className = 'concept-note'; n.dataset.id = id; n.setAttribute('role', 'note');
+    n.innerHTML = `<b>${c[1]}</b><p>${c[2]}</p><p class="here">${c[3]}</p>${this.g.S.concepts[id] !== undefined ? '<p class="kept">It is in your almanac, under ' + c[0] + '.</p>' : ''}`;
+    box.appendChild(n); chip.setAttribute('aria-expanded', 'true'); this.open[id] = true;
+    n.scrollIntoView({ block: 'nearest' });
+  }
+  conceptChips(ids, fresh = []) { return (ids || []).filter(id => CONCEPTS[id]).map(id => `<button class="chip ${fresh.includes(id) ? 'new' : ''}" data-act="concept" data-id="${id}" aria-expanded="false">${CONCEPTS[id][1]}</button>`).join(''); }
 
   // ---------- Modals ----------
   showModal(html, { esc: escFn } = {}) { $('#card').innerHTML = html; $('#modal').classList.remove('hidden'); this.modalEsc = escFn || null; const f = $('#card').querySelector('button'); f && f.focus({ preventScroll: true }); $('#card').scrollTop = 0; }
