@@ -213,13 +213,36 @@ export class Game {
     const W = (c.rain + c.moist0 + remain) / cr.water;
     return { y: cr.yPot * this.waterFactor(W) * this.nFactor(p.soil, c.n, W) * meta.fert * (0.85 + p.soil / 100 * 0.3) * c.rotF * c.sowF * c.damage * (this.S.staff.agronomist ? 1.04 : 1) * (this.S.own.precision ? 1.02 : 1), W, left };
   }
-  pastureNow() {
-    const m = this.moy(), growth = [0.55, 0.55, 0.75, 0.8, 0.7, 0.55, 0.55, 0.7, 1.25, 1.4, 1.15, 0.7][m];
-    const rr = this.S.climate.rain.slice(-3), r3 = rr.reduce((a, b) => a + b, 0), m3 = [1, 2, 3].reduce((s, i) => s + RAIN_MEAN[(m - i + 12) % 12], 0);
-    const rf = Math.pow(clamp(r3 / m3, 0.25, 1.4), 0.8); let cap = 0;
-    for (const p of this.active()) { const ha = this.meta(p.id).ha; if (p.use === 'pasture') cap += ha * 7 * growth * rf * (0.7 + p.soil / 100 * 0.6) * (p.estab > 0 ? 0.3 : 1); else if (!p.crop && p.sinceHarvest < 5) cap += ha * 1.8 * rf; }
-    return { cap, demand: this.dse() };
+  /**
+   * What pasture and stubble can carry this month, in DSE: the season, the last three months of rain, the soil,
+   * and country burnt by a fire. The month step and the stock tab both read it here, so they cannot disagree.
+   * `ahead` is 1 before the month's own rain has fallen (the stock tab, which sees the three months before) and
+   * 0 once it is in the record (the month step).
+   */
+  pastureCap(m = this.moy(), ahead = 0) {
+    const S = this.S, growth = [0.55, 0.55, 0.75, 0.8, 0.7, 0.55, 0.55, 0.7, 1.25, 1.4, 1.15, 0.7][m];
+    const r3 = S.climate.rain.slice(-3).reduce((a, b) => a + b, 0), m3 = [0, 1, 2].reduce((s, i) => s + RAIN_MEAN[(m - ahead - i + 12) % 12], 0);
+    const rf = Math.pow(clamp(r3 / m3, 0.25, 1.4), 0.8);
+    let cap = 0;
+    for (const p of this.active()) {
+      const ha = this.meta(p.id).ha;
+      if (p.use === 'pasture') cap += ha * 7 * growth * rf * (0.7 + p.soil / 100 * 0.6) * (p.estab > 0 ? 0.3 : 1);
+      else if (!p.crop && p.sinceHarvest < 5) cap += ha * 1.8 * rf;
+    }
+    if (S.mods.burnt > S.t) cap *= 0.45;
+    return cap;
   }
+  /**
+   * How many lambs have to be left for April to hold the flock at its target: ewe lambs (48% of them) fill the gap
+   * between the target and the ewes left after February's cull. A read-out for the stock tab; it changes nothing.
+   */
+  replacementsNeeded() {
+    const f = this.S.flock, m = this.moy(), cullAhead = m >= 4 || m <= 1; // the February cull is still to come
+    const ewes = f.ewes * (cullAhead ? 1 - this.cullRate : 1);
+    return Math.max(0, Math.ceil((f.target - ewes) / 0.48));
+  }
+  get cullRate() { return 0.18; }
+  pastureNow() { return { cap: this.pastureCap(this.moy(), 1), demand: this.dse(), burnt: this.S.mods.burnt > this.S.t }; }
   labourNow() {
     const S = this.S, m = this.moy(), st = S.staff;
     const sowHa = S.paddocks.filter(p => p.order).reduce((s, p) => s + this.meta(p.id).ha, 0);
@@ -377,6 +400,14 @@ export class Game {
     const S = this.S, m = this.moy(), t = S.t;
     const R = this.report = { t, m, items: [], news: [], jobs: { sow: [], harvest: [], pasture: [] }, weather: {}, cash0: S.cash, nw0: this.netWorthMarket(), profit0: this.profitYTD(), events: [], learned: [] };
     const item = (text, amt) => R.items.push({ text, amt });
+    // What the player did since the last month report (a loan drawn, stock sold, an upgrade bought, last month's
+    // cards answered) is already in the books when the month step starts. The report's cash and profit headlines
+    // cover the whole month, the same period as its "Where the cash went" lines, so that part is measured here.
+    R.pre = { cash: 0, profit: 0 };
+    for (const e of S.ledger.journal) {
+      if (e.t !== t || e.d.startsWith('Opening balances')) continue;
+      for (const [a, v] of e.l) { if (a === 'cash') R.pre.cash += v; else if (ACCT[a][0] === 'R' || ACCT[a][0] === 'X') R.pre.profit -= v; }
+    }
 
     // Climate: ENSO for the coming winter is set each March.
     if (m === 6) this.insRenew(R);
@@ -548,6 +579,8 @@ export class Game {
     const by = {};
     for (const e of S.ledger.journal) { if (e.t !== t || e.d.startsWith('Opening balances')) continue; const c = e.l.find(([a]) => a === 'cash'); if (!c) continue; const o = e.l.find(([a]) => a !== 'cash'); const k = LAB[o[0]] || ACCT[o[0]][1]; by[k] = (by[k] || 0) + c[1]; }
     R.cashBy = Object.entries(by).filter(([, v]) => Math.abs(v) > 1).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+    // The month's whole change in cash and its whole accrual profit, for the report's headlines.
+    R.cashM = R.cash1 - R.cash0 + R.pre.cash; R.profitMonth = R.profitM + R.pre.profit;
     R.learned = this.takeNewConcepts();
     R.closed = true;
     return R;
@@ -678,16 +711,7 @@ export class Game {
 
   livestockStep(m, R, item, rain, dryness, strain) {
     const S = this.S, f = S.flock;
-    const growth = [0.55, 0.55, 0.75, 0.8, 0.7, 0.55, 0.55, 0.7, 1.25, 1.4, 1.15, 0.7][m];
-    const r3 = S.climate.rain.slice(-3).reduce((a, b) => a + b, 0), m3 = [0, 1, 2].reduce((s, i) => s + RAIN_MEAN[(m - i + 12) % 12], 0);
-    const rf = Math.pow(clamp(r3 / m3, 0.25, 1.4), 0.8);
-    let cap = 0;
-    for (const p of this.active()) {
-      const ha = this.meta(p.id).ha;
-      if (p.use === 'pasture') cap += ha * 7 * growth * rf * (0.7 + p.soil / 100 * 0.6) * (p.estab > 0 ? 0.3 : 1);
-      else if (!p.crop && p.sinceHarvest < 5) cap += ha * 1.8 * rf;
-    }
-    if (S.mods.burnt > S.t) cap *= 0.45;
+    const cap = this.pastureCap(m);
     const demand = this.dse();
     const deficit = Math.max(0, demand - cap);
     R.pasture = { cap, demand };
@@ -723,7 +747,7 @@ export class Game {
       this.learnAll(['exchange-rate', 'price-taker']);
     }
     // Culling for age (February) and selling or retaining the lamb drop (April).
-    if (m === 1) { const n = Math.round(f.ewes * 0.18); if (n > 0) { const pr = this.ewePrice() * 0.62, amt = n * pr; this.post(`Sold ${n} cull-for-age ewes`, [['cash', amt], ['livestock', -amt]], 'op:stock'); f.ewes -= n; item(`Sold ${n} older ewes as culls`, amt); } }
+    if (m === 1) { const n = Math.round(f.ewes * this.cullRate); if (n > 0) { const pr = this.ewePrice() * 0.62, amt = n * pr; this.post(`Sold ${n} cull-for-age ewes`, [['cash', amt], ['livestock', -amt]], 'op:stock'); f.ewes -= n; item(`Sold ${n} older ewes as culls`, amt); } }
     if (m === 3 && f.lambs > 0) {
       const ewesLambs = Math.round(f.lambs * 0.48), keep = clamp(f.target - f.ewes, 0, ewesLambs);
       f.ewes += keep; f.lambs -= keep;

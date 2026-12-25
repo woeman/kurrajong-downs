@@ -140,6 +140,10 @@ export function installScenes(UI) {
   // ---------- Month report ----------
   P.report = function (R, next) {
     const g = this.g, rp = R.weather.rain / R.weather.mean, S = g.S;
+    // Headlines for the whole month (see R.pre in sim.js), and cash lines that add up to the cash headline:
+    // the six biggest, then one line for the rest.
+    const cashM = R.cashM ?? R.cash1 - R.cash0, profitM = R.profitMonth ?? R.profitM;
+    const cashRows = R.cashBy.length > 7 ? [...R.cashBy.slice(0, 6), ['Everything else', R.cashBy.slice(6).reduce((a, [, v]) => a + v, 0)]] : R.cashBy;
     const items = R.items.filter(i => i.text).slice(0, 14).map(i => `<div class="row"><span class="k">${esc(i.text)}</span><span class="x ${i.amt !== undefined ? cls(i.amt) : ''}">${i.amt !== undefined && Math.abs(i.amt) > 0.5 ? signed(i.amt) : ''}</span></div>`).join('');
     const sea = seasonKey(R.m), state = S.mods.drought > S.t ? 'drought' : rp > 1.6 ? 'wet' : null;
     const shot = this.w.snapshot?.(1200, 360);
@@ -147,10 +151,10 @@ export function installScenes(UI) {
     const r12 = S.climate.rain.slice(-12), m12 = r12.map((_, i) => RAIN_MEAN[(R.m - r12.length + 1 + i + 12) % 12]), top = Math.max(...r12, ...m12, 1);
     const strip = `<div class="rain-strip" aria-label="Rainfall, last 12 months, against average">${r12.map((v, i) => `<i class="${i === r12.length - 1 ? 'now' : ''}" style="height:${Math.max(2, v / top * 100)}%" title="${v} mm (average ${m12[i]})"><u style="bottom:${m12[i] / top * 100}%"></u></i>`).join('')}</div><p class="cap" style="margin-top:2px">Rain over the last twelve months. Lines mark the long-run average.</p>`;
     const html = `<div class="report">${band}<div class="from">Month report · ${esc(S.farmName)}</div><h1>${MONTHS_LONG[R.m]} ${g.year(R.t)}</h1>
-      <div class="stat"><div><span class="l">Rainfall</span><span class="v">${R.weather.rain} mm</span><span class="l">${Math.abs(rp - 1) < 0.05 ? 'about average' : pct(Math.abs(rp - 1)) + (rp > 1 ? ' above' : ' below') + ' average'}</span></div><div><span class="l">Cash</span><span class="v ${cls(R.cash1 - R.cash0)}">${signed(R.cash1 - R.cash0)}</span><span class="l">now ${money(R.cash1)}</span></div><div><span class="l">Profit, accrual</span><span class="v ${cls(R.profitM)}">${signed(R.profitM)}</span><span class="l">for the month</span></div></div>
+      <div class="stat"><div><span class="l">Rainfall</span><span class="v">${R.weather.rain} mm</span><span class="l">${Math.abs(rp - 1) < 0.05 ? 'about average' : pct(Math.abs(rp - 1)) + (rp > 1 ? ' above' : ' below') + ' average'}</span></div><div><span class="l">Cash</span><span class="v ${cls(cashM)}">${signed(cashM)}</span><span class="l">now ${money(R.cash1)}</span></div><div><span class="l">Profit, accrual</span><span class="v ${cls(profitM)}">${signed(profitM)}</span><span class="l">for the month</span></div></div>
       ${strip}
       ${items ? `<h3>On the farm</h3><div class="rep-items rows">${items}</div>` : ''}
-      ${R.cashBy.length ? `<h3>Where the cash went</h3><div class="rows">${R.cashBy.slice(0, 7).map(([k, v]) => `<div class="row"><span class="k">${esc(k)}</span><span class="x ${cls(v)}">${signed(v)}</span></div>`).join('')}</div>${Math.abs((R.cash1 - R.cash0) - R.profitM) > 5000 ? `<p class="cap" style="margin-top:8px">Cash moved ${signed(R.cash1 - R.cash0)} while accrual profit was ${signed(R.profitM)}. The gap is things like loan principal, unsold grain, livestock value changes and depreciation.</p>` : ''}` : ''}
+      ${R.cashBy.length ? `<h3>Where the cash went</h3><div class="rows">${cashRows.map(([k, v]) => `<div class="row"><span class="k">${esc(k)}</span><span class="x ${cls(v)}">${signed(v)}</span></div>`).join('')}</div>${Math.abs(cashM - profitM) > 5000 ? `<p class="cap" style="margin-top:8px">Cash moved ${signed(cashM)} while accrual profit was ${signed(profitM)}. The gap is things like loan principal, unsold grain, livestock value changes and depreciation.</p>` : ''}` : ''}
       ${R.news.length ? `<h3>From the Rural Wire</h3>${R.news.slice(0, 4).map(n => `<p style="margin:4px 0;font:0.95rem/1.5 var(--f-serif);color:var(--p-ink2)">${esc(n)}</p>`).join('')}` : ''}
       ${R.learned.length ? `<div class="concepts">New in your almanac<div style="margin-top:6px">${this.conceptChips(R.learned, R.learned)}</div></div>` : ''}
       <div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">${R.events.length + g.S.ins.queue.length ? `Continue to ${plural(R.events.length + g.S.ins.queue.length, 'decision')}` : `Plan ${MONTHS_LONG[(R.m + 1) % 12]}`}</button></div></div>`;
