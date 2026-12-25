@@ -5,7 +5,19 @@
 
 // Whole phrases first (exact, case-sensitive), then single words (case follows the original).
 const PHRASES = [
-  ['dry sheep equivalents', 'dry stock equivalents'],
+  // DSE is the grazing unit used for cattle as well as sheep, so it keeps its name and says what a cow counts for.
+  ['dry sheep equivalents (DSE)', 'DSE, the standard grazing unit (a cow counts as about ten)'], ['dry sheep equivalents', 'DSE'],
+  // The district: Queensland bodies, Darling Downs country and seasons in place of the Riverina's.
+  ['Seasonal climate outlook, Riverina district', 'Seasonal climate outlook, Darling Downs district'],
+  ['Riverina region, pest animal programme', 'Darling Downs, pest animal programme'], ['Local Land Services', 'Biosecurity Queensland'],
+  ['Every New South Wales employer', 'Every Queensland employer'], ['every employer in New South Wales', 'every employer in Queensland'],
+  ['SALTBUSH COUNTRY', 'BRIGALOW COUNTRY'], ['open plain, bluebush and red sandhills to the north', 'black-soil plain and brigalow scrub to the north'],
+  ['cover bought at April sowing is cheaper', 'cover bought at May sowing is cheaper'],
+  ['and sorghum from October to December.', 'sorghum from October to December, and cotton in October and November.'],
+  ['Runs three headers from Griffith to the Victorian border. Sleeps in the cab in November.', 'Runs three headers from the Downs to the border rivers. Sleeps in the cab in November.'],
+  ['Parts are coming from Melbourne.', 'Parts are coming from Toowoomba.'],
+  ['Wool broker', 'Livestock agent'], ['Yarran Wool Brokers', 'Dalby Livestock Agents'],
+  ['Has classed wool on every board in the valley. Knows the buyers in Melbourne by first name.', 'Has sold cattle through every saleyard on the Downs. Knows the meatworks buyers by first name.'],
   ['The sheep year: rams join the ewes in March, lambs arrive in August, shearing is in September, older ewes are culled each February, and unsold lambs go to market in April.',
     'The cattle year: the bulls go in with the cows in November, calves arrive in August and are branded in October, older cows are culled each February, and the weaners go to market in April.'],
   ['Each April, ewe lambs are kept as replacements up to this target and the rest are sold. Keeping lambs means less cash now and more ewes, wool and lambs later.',
@@ -60,7 +72,7 @@ const WORDS = {
   shearing: 'branding', shearers: 'ringers', shearer: 'ringer', canola: 'chickpeas', bleating: 'lowing', bleat: 'low',
 };
 const WORD_RE = new RegExp('\\b(' + Object.keys(WORDS).sort((a, b) => b.length - a.length).join('|') + ')\\b', 'gi');
-const QUICK = /sheep|fire season|ewe|lamb|flock|hogget|merino|wool|fleece|shear|canola|bleat|yarran|valley|oil\b|CAN1|bushfire|sowing|rainfall cover|award wages|melbourne/i;
+const QUICK = /sheep|fire season|ewe|lamb|flock|hogget|merino|wool|fleece|shear|canola|bleat|yarran|valley|oil\b|CAN1|bushfire|sowing|rainfall cover|award wages|melbourne|riverina|local land|new south wales|saltbush|bluebush|griffith/i;
 
 const cased = (from, to) => (from === from.toUpperCase() && from.length > 1 ? to.toUpperCase() : from[0] === from[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to);
 
