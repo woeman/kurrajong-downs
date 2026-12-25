@@ -274,7 +274,7 @@ export function groundCover(low, scene) {
     tus.push([x, z, 0.8 + r() * 0.9, 0.8 + r() * 0.5, 0, 0.75 + r() * 0.45]);
   }
   const tg = [tussockGeo(1, 14, 1, 0.5), tussockGeo(2, 10, 1.3, 0.35), tussockGeo(3, 18, 0.7, 0.7)];
-  [0, 1, 2].forEach(k => { place(tg[k], grassMat, tus.filter((_, i) => i % 3 === k)).userData.scar = 'grass'; });
+  out.tussocks = [0, 1, 2].map(k => { const im = place(tg[k], grassMat, tus.filter((_, i) => i % 3 === k)); im.userData.scar = 'grass'; return im; });
   // Reeds along the creek.
   const reeds = [];
   for (let i = 0; i < CREEK.length - 1; i++) { const [ax, az] = CREEK[i], [bx, bz] = CREEK[i + 1], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L; for (let k = 0; k < L / (low ? 2.6 : 1.1); k++) { const t = r(), side = r() < 0.5 ? -1 : 1, off = 4.5 + r() * 4; const x = lerp(ax, bx, t) + nx * off * side, z = lerp(az, bz, t) + nz * off * side; if (Math.abs(x) > 600 || Math.abs(z) > 500 || nearRoad(x, z, 6)) continue; reeds.push([x, z, 1 + r() * 0.8, 1.6 + r() * 0.8, 0, 0.7 + r() * 0.4]); } }

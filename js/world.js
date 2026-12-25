@@ -9,7 +9,7 @@ import * as TX from './gfx/textures.js';
 import { loadAll as loadPhotos } from './gfx/phototex.js';
 import { gumGeometry, treeMaterials, shrubGeometry } from './gfx/trees.js';
 import { terrainMesh, paddockMaterial, neighbourMaterial, waterMaterial, groundCover, mergeGeos, tintGeo, withTop, blade, tussockGeo } from './gfx/ground.js';
-import { BuildingMethods, mBox, gableRoof, hipRoof } from './gfx/buildings.js';
+import { BuildingMethods, mBox, gableRoof, hipRoof, bakeLoose, bakeStatic } from './gfx/buildings.js';
 import { FaunaMethods } from './gfx/fauna.js';
 import { AtmosMethods } from './gfx/atmos.js';
 import { WeatherMethods } from './gfx/weather.js';
@@ -21,6 +21,8 @@ import { ModelMethods } from './gfx/models.js';
 import { MomentMethods } from './gfx/moments.js';
 import { WildlifeMethods } from './gfx/wildlife.js';
 import { FireScarMethods } from './gfx/firescar.js';
+import { ScatterLod, lighten, thin } from './gfx/lod.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAD_GEO, CREEK, ROAD, outbackAt, creekWater, heightAt, lerp, smooth, distPoly, bilin, inAnyPad, nearRoad, inYard, inBuilding } from './gfx/layout.js';
 export { PAD_GEO, heightAt };
 // A stable 0..1 hash of a position, for thinning scenery without touching any random stream.
@@ -129,6 +131,7 @@ export class World {
     step('neighbours', () => this.buildNeighbours()); step('paddocks', () => this.buildPaddocks()); step('trees', () => this.buildTrees()); step('yard', () => this.buildYard()); step('fences', () => this.buildFences());
     step('animals', () => { this.buildSheep(); this.buildRoos(); this.buildVehicles(); this.buildWeather(); this.buildBirds(); }); step('cosmetics', () => this.buildCosmetics()); step('moments', () => { this.buildDogs(); this.buildPassers(); });
     step('cover', () => { this.cover = groundCover(low, this.scene); this.buildScrub(this.cover.scrub); this.buildTufts(); }); step('outback', () => this.buildOutback()); step('scenery', () => this.buildScenery()); step('sites', () => this.buildSites()); step('scar', () => this.buildFireScar()); step('atmos', () => { this.buildAtmos(); this.buildWeatherMoods(); });
+    step('detail', () => this.buildLod());
     // Sculpted models replace their procedural stand-ins as they load; the world is complete without them.
     this.modelsReady = this.loadModels();
     this.setTime(this.tod);
@@ -159,7 +162,8 @@ export class World {
   buildLights() {
     this.hemi = new THREE.HemisphereLight(0xbfd4e6, 0x8a7350, 0.6); this.scene.add(this.hemi);
     const s = this.sun = new THREE.DirectionalLight(0xffe2b0, 2.6);
-    s.castShadow = true; const sm = this.low ? 1024 : 2048; // 4096 on a desktop cost a quarter of each frame for edges nobody could tell apart s.shadow.mapSize.set(sm, sm);
+    // 4096 on a desktop cost a quarter of each frame for edges nobody could tell apart.
+    s.castShadow = true; const sm = this.low ? 1024 : 2048; s.shadow.mapSize.set(sm, sm);
     const sc = s.shadow.camera; sc.left = -280; sc.right = 280; sc.top = 280; sc.bottom = -280; sc.near = 10; sc.far = 1500;
     s.shadow.bias = -0.0006; s.shadow.normalBias = this.low ? 2.2 : 1.1; s.shadow.radius = 2;
     this.scene.add(s); this.scene.add(s.target);
@@ -213,7 +217,7 @@ export class World {
   }
 
   buildRoads() {
-    const M = this.mat('#5c4a3a');
+    const M = this.mat('#5c4a3a'), from = this.scene.children.length;
     // Timber bridge over the creek.
     const by = heightAt(2, 236) + 0.9, tim = new THREE.MeshStandardMaterial({ map: TX.timber(15, '#776350'), roughness: 0.9 });
     tim.map.repeat.set(2, 4);
@@ -226,6 +230,7 @@ export class World {
     for (let i = 0; i < poles.length - 1; i++) for (const dx of [-1.4, 1.4]) { const a = poles[i], b = poles[i + 1]; for (let k = 0; k < 8; k++) { const t0 = k / 8, t1 = (k + 1) / 8, sag = t => Math.sin(t * Math.PI) * 1.1; pl.push(lerp(a[0], b[0], t0) + dx * (i === poles.length - 2 ? 1 - t0 : 1), lerp(a[1], b[1], t0) - sag(t0), lerp(a[2], b[2], t0), lerp(a[0], b[0], t1) + dx * (i === poles.length - 2 ? 1 - t1 : 1), lerp(a[1], b[1], t1) - sag(t1), lerp(a[2], b[2], t1)); } }
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pl, 3));
     this.scene.add(new THREE.LineSegments(lg, this.lineMat(0x2a2420, 0.55)));
+    bakeLoose(this.scene, from); // the bridge timbers and the poles: two meshes instead of fifty
   }
 
   // A patchwork of neighbouring farms out to the hills, with their own homesteads and tree lines.
@@ -248,15 +253,24 @@ export class World {
       const g = new THREE.PlaneGeometry(1, 1, 12, 12), p = g.attributes.position, uv = g.attributes.uv;
       for (let i = 0; i < p.count; i++) { const [x, z] = bilin(c, uv.getX(i), 1 - uv.getY(i)); p.setXYZ(i, x, heightAt(x, z) + 0.6, z); }
       g.computeVertexNormals();
-      const kind = Math.floor(r() * 5), m = (kind < 3 ? matR : matP).clone();
-      m.onBeforeCompile = (kind < 3 ? matR : matP).onBeforeCompile; m.customProgramCacheKey = (kind < 3 ? matR : matP).customProgramCacheKey;
-      const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; this.scene.add(mesh); this.neigh.push({ m: mesh, kind, v: r(), c });
+      const kind = Math.floor(r() * 5);
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3));
+      this.neigh.push({ g, rows: kind < 3, kind, v: r(), c });
       if (r() < 0.07) this.farmsteads.push([c[0][0] + (c[1][0] - c[0][0]) * 0.1, c[0][1] + 8]);
+    }
+    // Every neighbour's paddock used to be a mesh and a material of its own (about 120 of each). They are now two
+    // meshes, ploughed rows and pasture, and each paddock's colour is painted onto its own corner of the mesh.
+    for (const rows of [true, false]) {
+      const list = this.neigh.filter(n => n.rows === rows); if (!list.length) continue;
+      const mat = rows ? matR : matP; mat.vertexColors = true; mat.color.set('#ffffff');
+      const mesh = new THREE.Mesh(mergeGeometries(list.map(n => n.g)), mat); mesh.receiveShadow = true; this.scene.add(mesh);
+      let at = 0; for (const n of list) { n.mesh = mesh; n.at = at; n.count = n.g.attributes.position.count; at += n.count; n.g.dispose(); delete n.g; }
     }
     // Distant homesteads: a house, a shed, a tank and a few gums.
     const roofs = [this.mat('#a7adab', { metalness: 0.4, roughness: 0.5 }), this.mat('#8d4a32', { roughness: 0.7 })], walls = this.mat('#e0d6c2');
+    const steads = new THREE.Group(); this.scene.add(steads);
     for (const [x, z] of this.farmsteads) {
-      const y = heightAt(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = r() * 6; this.scene.add(g);
+      const y = heightAt(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = r() * 6; steads.add(g);
       this.add(new THREE.BoxGeometry(12, 3.6, 9), 0, 0, 1.8, 0, { material: walls }, g);
       this.add(hipRoof(12, 9, 2.6), 0, 0, 3.6, 0, { material: roofs[0] }, g);
       this.add(new THREE.BoxGeometry(18, 6, 11), 0, 22, 3, -6, { material: this.mat('#c3c7c3', { metalness: 0.3 }) }, g);
@@ -265,6 +279,7 @@ export class World {
       this.farmTreeSpots = this.farmTreeSpots || [];
       for (let i = 0; i < 6; i++) this.farmTreeSpots.push([x + (r() - 0.5) * 50, z + (r() - 0.5) * 40]);
     }
+    bakeStatic(steads); // all the distant homesteads together: one mesh for each of their five materials
   }
   tintNeighbours(month, green) {
     const pal = {
@@ -273,7 +288,11 @@ export class World {
     };
     const key = [5, 6, 7].includes(month) ? 'winter' : [8, 9, 10].includes(month) ? 'spring' : [11, 0, 1].includes(month) ? 'summer' : 'autumn';
     const red = new THREE.Color('#a8744f'), dry = Math.max(0, this.arid - 0.3) * 0.7;
-    for (const n of this.neigh) { const c = pal[key][(n.kind + Math.floor(n.v * 3)) % 5]; n.m.material.color.set(c).lerp(red, dry * (0.6 + n.v * 0.4)).multiplyScalar(0.9 + n.v * 0.16); }
+    const col = new THREE.Color();
+    for (const n of this.neigh) {
+      const c = pal[key][(n.kind + Math.floor(n.v * 3)) % 5]; col.set(c).lerp(red, dry * (0.6 + n.v * 0.4)).multiplyScalar(0.9 + n.v * 0.16);
+      const a = n.mesh.geometry.attributes.color; for (let i = n.at; i < n.at + n.count; i++) a.setXYZ(i, col.r, col.g, col.b); a.needsUpdate = true;
+    }
     this._tintArgs = [month, green];
   }
   makeTexture(kind) {
@@ -453,6 +472,24 @@ export class World {
     sm.castShadow = true; sm.receiveShadow = true; this.scene.add(sm);
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
     this.scene.add(new THREE.LineSegments(wg, this.lineMat(0x55534d, 0.5)));
+  }
+
+  // ---------- Detail by distance (gfx/lod.js) ----------
+  // The scattered things that are many, small and far: full detail near the camera, a light stand-in beyond.
+  // Distances are set so the change happens while each thing is still only a few dozen pixels tall.
+  buildLod() {
+    const L = this.lod = new ScatterLod();
+    const blob = cells => g => lighten(g, cells);
+    for (const im of this.saltbushMeshes || []) L.add(im, { dist: 70, far: blob(4) });
+    for (const im of this.torMeshes || []) L.add(im, { dist: 150, far: blob(6) });
+    for (const im of this.breakawayMeshes || []) L.add(im, { dist: 220, far: blob(5) });
+    for (const im of this.redgumMeshes || []) {
+      L.add(im, { dist: 320, far: blob(16) });
+      if (im.userData.leaves) L.add(im.userData.leaves, { dist: 320, far: g => thin(g, 2, 2, 1.4) });
+    }
+    for (const im of (this.cover?.tussocks || []).concat(this.farTussocks || [])) L.add(im, { dist: 150, far: g => thin(g, 4, 2, 1.5) });
+    if (this.rooMesh) L.add(this.rooMesh, { dist: 140, far: blob(7), moving: true });
+    if (this.emuMesh) L.add(this.emuMesh, { dist: 140, far: blob(7), moving: true });
   }
 
   // ---------- Trees: river red gums on the creek, box gums in the paddocks, remnant woodland on the hills. ----------
@@ -699,9 +736,19 @@ export class World {
     // Re-light the environment from the sky when the light has changed (at most a few times a second).
     if (this.envDirty && T - this.envT > (this.low ? 1.2 : 0.3)) { this.envDirty = false; this.envT = T; this.updateEnv(); }
     if (this.grade) this.grade.uniforms.uSeed.value = (T * 60) % 97;
+    this.lod.update(this.camera);
+    this.shadowTick();
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
     this.adapt(raw);
     if (this.onFrame) this.onFrame();
+  }
+  // The shadow map is redrawn on every second frame. Nearly everything that casts a shadow stands still, and the
+  // few things that move (sheep, the ute, leaves in the wind) move too little in a sixtieth of a second for a
+  // shadow one frame old to show. While the month plays the sun is sweeping the sky, so every frame is drawn.
+  shadowTick(force = false) {
+    const sm = this.renderer.shadowMap; sm.autoUpdate = false;
+    this._shadowOdd = !this._shadowOdd;
+    if (force || this.anim || this._shadowOdd || !this.sun.shadow.map) sm.needsUpdate = true;
   }
   // If the first seconds run slowly, step the cost down: resolution first, then bloom and shadow detail. A
   // desktop settles once it runs well. A phone or tablet keeps watching (they slow down as they warm up) and
@@ -733,7 +780,7 @@ export class World {
   }
   lighten(shadow) {
     if (this.bloom) this.bloom.enabled = false;
-    if (this.sun.shadow.mapSize.x > shadow) { this.sun.shadow.mapSize.set(shadow, shadow); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } }
+    if (this.sun.shadow.mapSize.x > shadow) { this.sun.shadow.mapSize.set(shadow, shadow); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } this.renderer.shadowMap.needsUpdate = true; }
   }
   emitDust(x, y, z, dt, n = 6) {
     this.dust.visible = true;
