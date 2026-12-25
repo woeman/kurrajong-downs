@@ -124,7 +124,7 @@ export class World {
     this.tod = 16.2; this.rain = 0; this.dryness = 0; this.arid = 0.5; this.aridTarget = null; this.green = 0.4; this.cloud = 0.2; this.season = 'Autumn';
     this.jobs = []; this.pads = {}; this.sheep = []; this.focusAnim = null; this.onPick = null; this.onHover = null;
     this.mats = {};
-    if (!low) { const pp = makeComposer(R, this.scene, this.camera); this.composer = pp.composer; this.bloom = pp.bloom; this.grade = pp.grade; }
+    if (!low) { const pp = makeComposer(R, this.scene, this.camera); this.composer = pp.composer; this.bloom = pp.bloom; this.grade = pp.grade; this.smoothing = pp.smoothing; }
     this.timings = {}; const T0 = performance.now(); let tp = T0;
     const step = (name, f) => { f(); const t = performance.now(); this.timings[name] = Math.round(t - tp); tp = t; };
     step('lights', () => this.buildLights()); step('sky', () => this.buildSky()); step('terrain', () => this.buildTerrain()); step('water', () => this.buildWater()); step('roads', () => this.buildRoads());
@@ -759,14 +759,16 @@ export class World {
     P.n++; P.t += raw; if (P.n < (this.touch ? 120 : 90)) return;
     const avg = P.t / P.n; P.n = 0; P.t = 0;
     if (!this.touch) {
-      // A desktop or laptop: aim for a steady 45 frames a second or better. Resolution first, then bloom and
-      // shadow detail, then the post-processing. Each step waits for the next 90 frames to judge it.
+      // A desktop or laptop: aim for a steady 45 frames a second or better. Resolution first, then the light
+      // edge smoothing (the largest single saving, and the colour grade and glow stay), then shadow detail.
+      // The post-processing itself is kept: measured on a laptop it is about a millisecond of the frame.
+      // Each step waits for the next 90 frames to judge it.
       if (P.stage > 3) return;
       if (avg < 0.022) { P.stage = 4; return; }
       P.stage++;
       if (P.stage === 1) { if (this.renderer.getPixelRatio() > 1) { this.renderer.setPixelRatio(1); this.resize(); } else P.stage++; }
-      if (P.stage === 2) { this.lighten(1024); return; }
-      if (P.stage === 3 && this.composer) { this.composer.dispose?.(); this.composer = null; this.bloom = null; }
+      if (P.stage === 2) { if (this.smoothing && this.composer) this.smoothing(true); else P.stage++; }
+      if (P.stage === 3) this.lighten(1024);
       this.perfStage = P.stage;
       return;
     }
