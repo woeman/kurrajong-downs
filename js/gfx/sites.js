@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { rng } from './shaderlib.js';
 import { heightAt, lerp, distPoly, CREEK, FIRE_TRAIL, CROSSING_TRACK } from './layout.js';
 import { gumGeometry } from './trees.js';
-import { hipRoof, gableRoof, mBox } from './buildings.js';
+import { hipRoof, gableRoof, mBox, bakeStatic, bakeLoose } from './buildings.js';
 import * as TX from './textures.js';
 
 // The fire trail runs east-west just north of the top paddocks; the crossing track runs west across the creek.
@@ -24,6 +24,7 @@ export const SiteMethods = {
       rust: new THREE.MeshStandardMaterial({ color: '#7e4a32', map: TX.corrugation(), roughness: 0.85, metalness: 0.25 }),
     };
     M.iron.map.repeat.set(0.6, 0.6); M.rust.map.repeat.set(0.6, 0.6);
+    const from = this.scene.children.length, homes = [];
     const G = name => { const g = new THREE.Group(); g.name = name; this.scene.add(g); return g; };
     const put = (geo, mat, x, y, z, g, o = {}) => this.add(geo, 0, x, heightAt(x, z) + y, z, { material: mat, rx: o.rx, ry: o.ry, rz: o.rz, cast: o.cast }, g);
     this.sites = { trail: { blocked: G('trail-blocked'), patched: G('trail-patched'), repaired: G('trail-repaired') }, crossing: { undercut: G('crossing-undercut'), repaired: G('crossing-repaired') } };
@@ -76,9 +77,11 @@ export const SiteMethods = {
       if (burnt) { const s = new THREE.Group(); s.position.set(-20, 0, -8); g.add(s); for (const [px, pz] of [[-5, -3], [5, -3], [-5, 3], [5, 3], [0, -3], [0, 3]]) this.add(new THREE.CylinderGeometry(0.14, 0.16, 5 - r() * 1.5, 6), 0, px, 2.4, pz, { material: M.char, rz: (r() - 0.5) * 0.3 }, s); for (const [px, rz] of [[-2, 0.5], [2.5, -0.3], [0, 0.1]]) this.add(new THREE.BoxGeometry(4, 0.05, 2), 0, px, 0.5, (r() - 0.5) * 3, { material: M.rust, rz, ry: r() * 2 }, s); this.add(new THREE.CylinderGeometry(4, 5, 0.3, 12), 0, 0, 0.05, 0, { material: M.ash, cast: false }, s); }
       return g;
     };
-    home(...SITES.gusHouse, 2.6, true);
-    home(...SITES.carrowHouse, -1.2, false);
+    homes.push(home(...SITES.gusHouse, 2.6, true), home(...SITES.carrowHouse, -1.2, false));
     for (const [x, z] of [[190, -330], [166, -336], [-350, 112], [-326, 120], [-344, 88]]) { const t = gumGeometry(Math.floor(x * 7 + z), 'box', 1), w = new THREE.Mesh(t.wood, this.treeMat.wood), l = new THREE.Mesh(t.leaves, this.treeMat.leaves); for (const m of [w, l]) { m.position.set(x, heightAt(x, z) - 0.3, z); m.castShadow = true; this.scene.add(m); } l.customDepthMaterial = this.treeMat.depth; }
+    // Each state of each site, and each neighbour's place, is still: one mesh per material instead of one per post.
+    for (const g of [T.blocked, T.patched, T.repaired, C.undercut, C.repaired, ...homes]) bakeStatic(g);
+    bakeLoose(this.scene, from);
     this.setSites({ trail: 'blocked', crossing: 'undercut' });
   },
   setSites({ trail, crossing } = {}) {
