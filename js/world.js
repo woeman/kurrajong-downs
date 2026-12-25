@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeComposer } from './gfx/post.js';
 import { COSMETICS } from './data.js';
-import { WU, NOISE, rng } from './gfx/shaderlib.js';
+import { WU, NOISE, NZ, rng } from './gfx/shaderlib.js';
 import { makeSky } from './gfx/sky.js';
 import * as TX from './gfx/textures.js';
 import { loadAll as loadPhotos } from './gfx/phototex.js';
@@ -334,7 +334,7 @@ export class World {
   cropMaterial(pd) {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uTime: WU.uTime, uWind: WU.uWind, uCloud: WU.uCloud }, pd.uni);
+      Object.assign(sh.uniforms, { uTime: WU.uTime, uWind: WU.uWind, uCloud: WU.uCloud, uNz: NZ }, pd.uni);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + CROP_VS).replace('#include <begin_vertex>', CROP_BEGIN);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE + '\nuniform vec3 uStem, uHead, uStub; uniform float uCloud, uTime; varying float vTop, vCut; varying vec3 vWP;').replace('#include <color_fragment>',
         `#include <color_fragment>

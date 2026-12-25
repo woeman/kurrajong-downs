@@ -1,6 +1,6 @@
 // The land itself: terrain shading with roads worn into it, paddock soil, water, and scattered ground cover.
 import * as THREE from 'three';
-import { NOISE, GROUND, WU, patch, rng } from './shaderlib.js';
+import { NOISE, NZ, GROUND, WU, patch, rng } from './shaderlib.js';
 import { PU, PHOTO_GLSL } from './phototex.js';
 import { PAD_GEO, CREEK, ROAD, TRACKS, YARD, DAM, outbackAt, heightAt, distPoly, smooth, lerp, inAnyPad, inQuad, nearRoad, inYard, inBuilding, FIRE_TRAIL } from './layout.js';
 
@@ -179,7 +179,7 @@ export function waterMaterial(skyU, round = false) {
         #include <fog_fragment>
       }`,
   });
-  Object.assign(m.uniforms, { top: skyU.top, hor: skyU.hor, sunDir: skyU.sunDir, sunCol: skyU.sunCol, time: WU.uTime, uWindW: WU.uWind });
+  Object.assign(m.uniforms, { top: skyU.top, hor: skyU.hor, sunDir: skyU.sunDir, sunCol: skyU.sunCol, time: WU.uTime, uWindW: WU.uWind, uNz: NZ });
   return m;
 }
 
