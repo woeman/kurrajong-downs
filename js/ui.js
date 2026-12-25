@@ -164,7 +164,11 @@ export class UI {
     this.render(true);
     this.coach && this.coach.notify('tab', id);
   }
-  closeDrawer() { this.tab = null; $('#drawer').classList.add('closed'); document.querySelectorAll('#dock button').forEach(b => b.setAttribute('aria-pressed', 'false')); if (this.sel) { this.sel = null; this.w.select(null); this.updateLabelText(); } }
+  closeDrawer() {
+    // Let go of the tab's button (or whatever in the drawer had the keys), so Enter finishes the month, as the
+    // button says, and does not press the tab again.
+    const a = document.activeElement; if (a && a.closest && a.closest('#dock, #drawer')) a.blur();
+    this.tab = null; $('#drawer').classList.add('closed'); document.querySelectorAll('#dock button').forEach(b => b.setAttribute('aria-pressed', 'false')); if (this.sel) { this.sel = null; this.w.select(null); this.updateLabelText(); } }
   selectPaddock(id) {
     if (!id) return;
     this.sel = id; this.w.select(id); this.w.focus(id, 300);
@@ -202,12 +206,12 @@ export class UI {
     let h = `<div class="btns" style="margin-top:0"><button class="btn small" data-act="back">All paddocks</button></div>`;
     if (!farmed) return [m.name, sub, h + `<p>The Kellys run this block next door. It isn't yours to farm, at least not yet.</p>`];
     h += `<div class="stat"><div><span class="l">Soil health</span><span class="v">${Math.round(p.soil)}</span></div><div><span class="l">Yield potential</span><span class="v">${Math.round(m.fert * 100)}%</span></div><div><span class="l">Stored moisture</span><span class="v">${Math.round(p.crop ? p.crop.moist0 : p.moisture)} mm</span></div></div>`;
-    h += `<p>Recent history: ${p.last.length ? p.last.slice(0, 3).map(c => CROPS[c]?.name || 'Pasture').join(', then ') : 'long-term pasture'}.</p>`;
+    h += `<p>Recent history, latest first: ${p.last.length ? p.last.slice(0, 3).map((c, i) => { const n = CROPS[c]?.name || 'Pasture'; return i ? n.toLowerCase() : n; }).join(', before that ') : 'long-term pasture'}.</p>`;
     if (p.crop) {
       const c = p.crop, cr = CROPS[c.type], est = g.estYieldNow(p), price = g.price(c.type, HARVEST_MONTH[c.type]);
       h += `<h3>${cr.name} in the ground</h3><div class="meter"><i class="g" style="width:${c.stage * 100}%"></i></div><p>${est.left ? `About ${plural(est.left, 'month')} to harvest.` : 'Ready to harvest this month.'} ${c.delayed ? 'Waiting on the harvest contractor.' : ''}</p>`;
       h += `<div class="rows">${[
-        ['Sown', g.label(Math.max(0, c.sownT))], ['Nitrogen applied', `${c.n} kg/ha`], ['Insurance', { none: 'None', hail: 'Hail only', mpci: 'Multi-peril, 70% cover' }[c.ins]],
+        ['Sown', g.label(c.sownT)], ['Nitrogen applied', `${c.n} kg/ha`], ['Insurance', { none: 'None', hail: 'Hail only', mpci: 'Multi-peril, 70% cover' }[c.ins]],
         ['Water so far (rain + stored)', `${Math.round(c.rain + c.moist0)} of ${cr.water} mm`], ['Expected yield now', `${est.y.toFixed(2)} t/ha`],
         ['At today\'s harvest bid', money(est.y * m.ha * price)],
       ].map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="x">${v}</span></div>`).join('')}</div>`;
@@ -301,7 +305,7 @@ export class UI {
       const now = k === 'wool' ? g.woolPrice() : k === 'lamb' ? g.lambPrice() : g.price(k), s = series(k), prev = s.length > 3 ? s[s.length - 4] : now;
       const ch = (now - prev) / prev;
       this.charts['sp-' + k] = w => spark(Math.min(w, 110), s.concat([now]));
-      return `<div class="row" style="grid-template-columns:minmax(0,1fr) 90px auto;align-items:center"><span class="k" style="color:var(--ink)">${k[0].toUpperCase() + k.slice(1)}<br><span style="color:var(--muted);font-size:12.5px">${GRAINS.includes(k) ? `Harvest bid $${g.forwardPrice(k).toFixed(0)}` : k === 'wool' ? 'Sold at shearing' : 'Saleyards'}</span></span><span class="fig" id="sp-${k}" style="margin:0"></span><span class="x"><b style="font:700 18px var(--display)">$${now.toFixed(k === 'wool' ? 2 : 0)}</b>${UNIT[k] || '/t'}<br><span class="${cls(ch * 1000)}" style="font-size:12.5px">${ch >= 0 ? '+' : '−'}${pct(Math.abs(ch), 1)} on 3 mo</span></span></div>`;
+      return `<div class="row" style="grid-template-columns:minmax(0,1fr) 90px auto;align-items:center"><span class="k" style="color:var(--ink)">${k[0].toUpperCase() + k.slice(1)}<br><span style="color:var(--muted);font-size:12.5px">${GRAINS.includes(k) ? `Harvest bid $${g.forwardPrice(k).toFixed(0)}` : k === 'wool' ? 'Sold at shearing' : 'Saleyards'}</span></span><span class="fig" id="sp-${k}" style="margin:0"></span><span class="x"><b style="font:700 18px var(--display)">$${now.toFixed(k === 'wool' ? 2 : 0)}</b>${UNIT[k] || '/t'}<br><span class="${cls(ch * 1000)}" style="font-size:12.5px">${s.length > 3 ? `${ch >= 0 ? '+' : '−'}${pct(Math.abs(ch), 1)} on 3 mo` : 'trend after 3 months'}</span></span></div>`;
     }).join('');
     const w = g.usd('wheat'), fx = S.macro.fx;
     let h = `<div class="rows">${rows}</div>`;
@@ -319,11 +323,11 @@ export class UI {
   }
   fwdCalc() {
     const g = this.g, c = this.draft.fwdCrop, t = this.draft.fwdT, exp = g.expectedTonnes(c), already = g.S.forwards.filter(f => f.crop === c).reduce((s, f) => s + f.t, 0);
-    const due = g.nextHarvestT(c);
+    const due = g.nextHarvestT(c), now = g.moy() === HARVEST_MONTH[c]; // in the harvest month a new contract is for next year's crop
     return `<div class="rows"><div class="row"><span class="k">Price, delivered ${g.label(due)}</span><span class="x">$${g.forwardPrice(c).toFixed(0)}/t, ${money(t * g.forwardPrice(c))}</span></div>
-      <div class="row"><span class="k">Your expected ${c} harvest</span><span class="x">${exp > 0 ? Math.round(exp).toLocaleString() + ' t' : 'None planned yet'}</span></div>
+      <div class="row"><span class="k">${now ? `Your ${c} coming off this month (not part of this contract)` : `Your expected ${c} harvest`}</span><span class="x">${exp > 0 ? Math.round(exp).toLocaleString() + ' t' : 'None planned yet'}</span></div>
       <div class="row"><span class="k">Already contracted</span><span class="x">${Math.round(already).toLocaleString()} t</span></div></div>
-      ${t + already > exp * 0.7 ? `<div class="note" style="color:var(--ink)">That is ${exp > 0 ? pct((t + already) / exp) + ' of' : 'more than'} your expected crop. Growers rarely hedge more than half to two-thirds, because a short crop leaves you buying grain to fill the contract.</div>` : ''}`;
+      ${now ? `<div class="note">This year's ${c} is being harvested now, so a contract made today is for the crop after it, delivered ${g.label(due)}.</div>` : t + already > exp * 0.7 ? `<div class="note" style="color:var(--ink)">That is ${exp > 0 ? pct((t + already) / exp) + ' of' : 'more than'} your expected crop. Growers rarely hedge more than half to two-thirds, because a short crop leaves you buying grain to fill the contract.</div>` : ''}`;
   }
 
   // ---------- Finance ----------
@@ -687,10 +691,10 @@ export class UI {
   showModal(html, { esc: escFn } = {}) { $('#card').innerHTML = html; $('#modal').classList.remove('hidden'); this.modalEsc = escFn || null; const f = $('#card').querySelector('button'); f && f.focus({ preventScroll: true }); $('#card').scrollTop = 0; }
   hideModal() { $('#modal').classList.add('hidden'); this.onChoice = null; this.onNext = null; this.modalEsc = null; }
   menu() {
-    const g = this.g, on = g.S.tut && g.S.tut.on;
+    const g = this.g, on = g.S.tut && g.S.tut.on, guide = g.S.saga ? 'Gran' : 'Marg'; // the story's guide is Gran
     const row = (v, b, sub) => `<button class="choice" data-act="menuAct" data-v="${v}"><b>${b}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
     this.showModal(`<div class="from">${esc(g.S.farmName)}</div><h1>${g.label()}</h1><div class="body">${g.S.saga ? (g.S.t < 12 ? 'Your first year home.' : 'Your second year home.') : (g.linked ? 'This farm is part of the OzBot economy.' : `${plural(g.monthsLeft, 'month')} to go.`)} ${g.linked ? 'It is saved with your OzBot game.' : 'The game saves after every month in this browser.'}</div>
-      <div class="choices">${row('resume', 'Back to the farm')}${row('observe', 'Observe the farm', 'Hide the interface and watch. Press C any time')}${row('help', 'How to play', `${this.g.S.saga ? "Gran's" : "Marg's"} notes: the goal, paddocks, sheep, money, the seasons, the keys`)}${row('tutorial', on ? 'Turn off the tutorial' : 'Bring Marg back', on ? 'Marg stops walking you through things' : g.S.t > 8 ? 'A quick tour of the screen' : 'She picks up from this month')}${g.S.over ? row('end', 'See the final appraisal') : ''}${row('settings', 'Settings', 'Graphics, sound, text size, colours, captions, motion')}${g.linked ? row('title', 'Back to the map', 'A manager runs the farm while you are away') : row('title', 'Return to the title screen', 'Your farm is saved. Load another from there') + row('reset', 'Delete this farm', 'Removes this farm and its earlier months. Other saved farms stay')}</div>`, { esc: () => this.hideModal() });
+      <div class="choices">${row('resume', 'Back to the farm')}${row('observe', 'Observe the farm', 'Hide the interface and watch. Press C any time')}${row('help', 'How to play', `${this.g.S.saga ? "Gran's" : "Marg's"} notes: the goal, paddocks, sheep, money, the seasons, the keys`)}${row('tutorial', on ? 'Turn off the tutorial' : `Bring ${guide} back`, on ? `${guide} stops walking you through things` : g.S.t > 8 ? 'A quick tour of the screen' : 'She picks up from this month')}${g.S.over ? row('end', 'See the final appraisal') : ''}${row('settings', 'Settings', 'Graphics, sound, text size, colours, captions, motion')}${g.linked ? row('title', 'Back to the map', 'A manager runs the farm while you are away') : row('title', 'Return to the title screen', 'Your farm is saved. Load another from there') + row('reset', 'Delete this farm', 'Removes this farm and its earlier months. Other saved farms stay')}</div>`, { esc: () => this.hideModal() });
   }
   // How to play: Gran's notes (js/howto.js), with the controls on the last page.
   help(next) { openHowTo(sheet, { story: !!this.g.S.saga, done: next }); }

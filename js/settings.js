@@ -26,7 +26,7 @@ export function settingsHtml({ quality, soundOn }) {
   const vol = (k, l, s) => `<div class="set-row"><div class="k"><b>${l}</b><span>${s}</span></div><input type="range" min="0" max="100" step="5" value="${Math.round(cur[k] * 100)}" data-setv="${k}" aria-label="${l}"></div>`;
   return `<div class="from">Settings</div><h1>Settings</h1>
     <h3>Picture</h3>
-    <div class="set-row"><div class="k"><b>Graphics quality</b><span>Low suits older laptops and phones. Changing it reloads the scene.</span></div><div class="seg"><button data-set="quality" data-v="high" aria-pressed="${quality === 'high'}">High</button><button data-set="quality" data-v="low" aria-pressed="${quality === 'low'}">Low</button></div></div>
+    <div class="set-row"><div class="k"><b>Graphics quality</b><span>Low suits older laptops and phones. Changing it saves the farm and reloads the game.</span></div><div class="seg"><button data-set="quality" data-v="high" aria-pressed="${quality === 'high'}">High</button><button data-set="quality" data-v="low" aria-pressed="${quality === 'low'}">Low</button></div></div>
     <div class="set-row"><div class="k"><b>Cinematic events</b><span>Full flies the camera to the scene, with letterboxing. Restrained keeps it still.</span></div>${seg('cinematic', [['full', 'Full'], ['restrained', 'Restrained']])}</div>
     <div class="set-row"><div class="k"><b>Reduce motion</b><span>Stops camera flights, slow pans, the drifting title, lightning flashes and animated transitions. Walks jump from stop to stop.</span></div>${seg('motion', [['system', 'System'], ['on', 'On'], ['off', 'Off']])}</div>
     <h3>Reading</h3>
