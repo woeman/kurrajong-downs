@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { openFarm, loadFarm, stepFarm, readEconomy, canOpen, describe, LinkedGame, NORMAL_OUTPUT, cattleWords } from '../js/linked/adapter.js';
 import { ACCT } from '../js/sim.js';
+import { EVENTS } from '../js/events.js';
 
 // A stand-in for the OzBot hub: Economy Snapshots in the hub's own shape, month i counted from January 2027.
 function hubSnapshot(i, o = {}) {
@@ -147,6 +148,59 @@ test('two farms in one program do not share anything', () => {
 test('refuses a farm saved before the move', () => {
   const farm = openFarm({ seed: 3, economy: eco(2) }), old = JSON.parse(JSON.stringify(farm.S)); old.link.v = 1;
   assert.throws(() => loadFarm(old), /Darling Downs/);
+});
+
+test('shows the map\'s cash rate, inflation and dollar for the month about to be played', () => {
+  // The page looks at the coming month's economy before it is played, so its gauges match the hub's bar.
+  const a = openFarm({ seed: 9, economy: eco(2) }), b = openFarm({ seed: 9, economy: eco(2) });
+  run(a, 2, 3); run(b, 2, 3);
+  const next = eco(5, { cash: 4.85, cpi: 3.9, aud: 0.71 });
+  assert.equal(a.previewEconomy(eco(6, { cash: 9 })), false, 'an economy for another month is ignored'); assert.equal(a.S.macro.cash, 4.35);
+  assert.equal(a.previewEconomy(next), true);
+  assert.equal(a.S.macro.cash, 4.85); assert.equal(a.S.macro.infl, 3.9); assert.equal(a.S.macro.fx, 0.71);
+  assert.equal(a.previewEconomy(next), false, 'nothing moves the second time');
+  // It survives the trip to the hub and back as plain JSON, and the month then plays exactly as it would have:
+  // same books, and the report still says the Reserve Bank moved.
+  const back = loadFarm(JSON.parse(JSON.stringify(a.S)));
+  // (Played by hand here. A sale made before the month runs is priced at the dollar on screen, so the manager's
+  // own grain sales would differ by the move in the dollar.)
+  stepFarm(back, next, { autopilot: false }); stepFarm(b, next, { autopilot: false });
+  assert.equal(back.S.link.prev, undefined);
+  assert.equal(hash(back.S), hash(b.S), 'looking first does not change the month');
+  assert.ok(back.report.news.some(t => /Reserve Bank raised the cash rate to 4\.85%/.test(t)), 'the rise is still reported');
+});
+
+test('going broke on a cattle farm: true messages, cows not ewes, and no cards afterwards', () => {
+  const broke = (cows, gone) => { const f = openFarm({ seed: 12, economy: eco(2) }); run(f, 2, 2); f.S.flock.ewes = cows; for (const c in f.S.silo) if (f.S.silo[c] && f.S.silo[c].t) { f.S.silo[c].t = 0; f.S.silo[c].v = 0; } const x = f.S.cash + f.S.odLimit + gone; f.post('Test: money gone', [['xRepairs', x], ['cash', -x]]); return f; };
+  // A small gap: the bank sells cows (down to the ten breeders the stock screen keeps), and says how many.
+  let f = broke(70, 30000); f.setEconomy(eco(4)); let R = f.advance();
+  let line = R.items.find(i => /overdraft limit/.test(i.text));
+  assert.match(line.text, /forced the sale of \d+ cows/); assert.ok(f.S.flock.ewes < 70 && f.S.flock.ewes >= 10); assert.equal(f.S.over, false);
+  // A herd already at its floor and a hole too deep to lend into: receivers, nothing "sold", and no cards after.
+  f = broke(10, 2400000); f.S.ev.pending.push('covenant'); f.setEconomy(eco(4)); R = f.advance();
+  assert.equal(f.S.ended, 'receivership'); assert.equal(f.S.flock.ewes, 10);
+  line = R.items.find(i => /overdraft limit/.test(i.text)); assert.ok(!/forced the sale/.test(line.text), line.text); assert.match(line.text, /receivers/);
+  assert.deepEqual(R.events, []); assert.equal(f.S.ins.queue.length, 0);
+  // The bank's card never offers to sell no cows.
+  const g = openFarm({ seed: 12, economy: eco(2) }), cov = EVENTS.find(e => e.id === 'covenant');
+  assert.equal(cov.choices(g).length, 2); assert.match(cov.choices(g)[0].label, /^Sell 21 cows/);
+  g.S.flock.ewes = 10; assert.equal(cov.choices(g).length, 1); assert.ok(!/Sell/.test(cov.choices(g)[0].label));
+});
+
+test('Darling Downs wording: the district, its agencies and its country', () => {
+  for (const [a, b] of [
+    ['Seasonal climate outlook, Riverina district', 'Seasonal climate outlook, Darling Downs district'],
+    ['Local Land Services', 'Biosecurity Queensland'],
+    ['Every New South Wales employer must hold workers compensation insurance.', 'Every Queensland employer must hold workers compensation insurance.'],
+    ['SALTBUSH COUNTRY', 'BRIGALOW COUNTRY'],
+    ['Premiums will jump, so cover bought at April sowing is cheaper.', 'Premiums will jump, so cover bought at May sowing is cheaper.'],
+  ]) { assert.equal(cattleWords(a), b); assert.equal(cattleWords(b), b); }
+  const sow = cattleWords('Nothing can be sown in March. Winter crops (wheat, barley, canola) go in from April to June, and sorghum from October to December. Fallow paddocks store rain.');
+  assert.match(sow, /chickpeas\) go in from May to July, sorghum from October to December, and cotton in October and November\./);
+  const feed = cattleWords('Pasture and stubble can carry about 900 dry sheep equivalents (DSE). The flock needs 700.');
+  assert.ok(!/sheep|stock equivalents/.test(feed), feed); assert.match(feed, /DSE, the standard grazing unit \(a cow counts as about ten\)\. The herd needs 700\./);
+  const bio = cattleWords('Has classed wool on every board in the valley. Knows the buyers in Melbourne by first name.');
+  assert.ok(!/Melbourne|wool|beef on every board/.test(bio), bio);
 });
 
 console.log(`PASS linked (${n} tests)`);
