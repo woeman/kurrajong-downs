@@ -27,7 +27,7 @@ export const PEOPLE = {
     blurb: "Sheep and goats on the ridge, and four rows of his father's shiraz beside the house. The fire took his shearing shed, 400 sheep and nine kilometres of fence, and he was underinsured. Shouts first, then gives you his last tank of diesel.",
     open: ['Gus is out of the ute and talking before the engine stops.', 'Gus is at the boundary gate, arms folded.', "Gus doesn't get out of the ute."] },
   tom: { name: 'Tom Riley', role: 'Stockman, nine years on Kurrajong Downs', org: 'Kurrajong Downs', blurb: "Runs the stock, the shearing, the fences and the bore runs. Held the place together through the January fire while the family was elsewhere. Your grandfather promised him \"a share one day\" and never wrote it down.",
-    open: ['Tom nods. For Tom, that is a speech.', 'Tom is at the yards.', 'Tom keeps working while you talk.'] },
+    open: ['Tom nods as you walk up. For Tom, that is a speech.', 'Tom is at the yards.', 'Tom keeps working while you talk.'] },
   hannah: { name: 'Hannah Delaney', role: 'Young farmer, south down the creek', org: 'Leased block on the creek', c: ['#4f5848', '#2c3228'], env: 'creek-crossing', exprs: ['neutral', 'worried', 'pleased'],
     blurb: 'Ewes and a bit of cropping on a five-year lease with an option to buy. Two of the thirteen children at Yarran school are hers. She keeps spreadsheets and soil tests, and says what everyone else is thinking.',
     open: ['Hannah has a folder of numbers ready.', 'Hannah rings, straight to the point.', 'Hannah is polite. She has written down what you said last time.'] },
@@ -430,8 +430,8 @@ C.bank = {
 C.store = {
   cast: 'shaz', expr: 'wry', place: 'The old general store, Main Street', title: 'The store',
   nodes: {
-    start: { lines: g => [['', "The old general store still has its fuel bowser out the front and its last specials written on the window in shoe polish. Shaz has the key. Mel from the farm shop has a clipboard."],
-      ['shaz', "Mel and I have been talking about this place for a year. Post counter, fuel, bread from her mill, the basics. Run it together. We need fifteen thousand to fit it out and get the bowser certified, and we can find ten."],
+    start: { lines: g => [['', `The old general store still has its fuel bowser out the front and its last specials written on the window in shoe polish. Shaz has the key. ${g.S.own.shop ? 'Mel from the farm shop' : 'Mel, who ran a bakery in the city before she moved out here,'} has a clipboard.`],
+      ['shaz', `Mel and I have been talking about this place for a year. Post counter, fuel, ${g.S.own.shop ? 'bread from her mill' : "Mel's bread"}, the basics. Run it together. We need fifteen thousand to fit it out and get the bowser certified, and we can find ten.`],
       ['mel', "The flour's sorted. The fridges are the problem. And the bowser. And the floor. But mostly the fridges."],
       ...(g.S.saga.pubOpen ? [] : [['shaz', "The Royal's gone, darl. This is the last go I've got in me."]])],
       choices: [

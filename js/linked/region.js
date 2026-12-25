@@ -59,9 +59,10 @@ export function applyRegion() {
   const cov = EVENTS.find(e => e.id === 'covenant');
   if (cov) cov.choices = g => {
     const n = Math.max(0, Math.min(Math.round(g.S.flock.ewes * 0.3), g.S.flock.ewes - STOCK_TRADE.floor));
+    // With the herd already at its floor there are no cows to offer, so the card does not offer any.
     return [
-      { label: `Sell ${n} cows and put it against the mortgage`, sub: `Raises about $${Math.round(n * g.ewePrice() * 0.96).toLocaleString('en-AU')}`, act: g => { const before = g.S.cash; g.sellEwes(n); g.repay('mortgage', g.S.cash - before); } },
-      { label: 'Tell Diane you\'ll trade out of it', sub: 'No change. Risky if the season turns.' },
+      ...(n >= 1 ? [{ label: `Sell ${n} ${n === 1 ? 'cow' : 'cows'} and put it against the mortgage`, sub: `Raises about $${Math.round(n * g.ewePrice() * 0.96).toLocaleString('en-AU')}`, act: g => { const before = g.S.cash; g.sellEwes(n); g.repay('mortgage', g.S.cash - before); } }] : []),
+      { label: 'Tell Diane you\'ll trade out of it', sub: n >= 1 ? 'No change. Risky if the season turns.' : 'The herd is already down to its last breeders, so there are no cows to sell. Risky if the season turns.' },
     ];
   };
 }
@@ -69,6 +70,9 @@ export function applyRegion() {
 /** The cattle year, mixed into LinkedGame. */
 export const CattleMethods = {
   get stockTrade() { return STOCK_TRADE; },
+  get cullRate() { return 0.15; },
+  // When the overdraft is blown the bank sells cows down to the breeders the stock screen also keeps back.
+  get forcedStock() { return { min: STOCK_TRADE.floor + 5, keep: STOCK_TRADE.floor, name: 'cows' }; },
   ewePrice() { return this.lambPrice() * 1.45; },
   // A cow is about ten dry sheep equivalents. A calf eats little until it is weaned.
   dse() { const f = this.S.flock; return f.ewes * 10 + f.lambs * (f.lambAge < 3 ? 1.5 : f.lambAge < 6 ? 3.5 : 5.5); },
@@ -82,9 +86,10 @@ export const CattleMethods = {
   // Chickpeas fix their own nitrogen, so they yield as if well fertilised whatever was spread.
   expYield(p, c, n, W, m) { return this.baseExpYield(p, c, c === 'canola' ? Math.max(n, 90) : n, W, m); },
 
-  pastureCap() {
-    const S = this.S, m = this.moy(), growth = PASTURE_GROWTH[m];
-    const r3 = S.climate.rain.slice(-3).reduce((a, b) => a + b, 0), m3 = [0, 1, 2].reduce((s, i) => s + RAIN_MEAN[(m - i + 12) % 12], 0);
+  // As in sim.js: `ahead` is 1 for the stock tab (before the month's rain) and 0 in the month step. Burnt country is in here.
+  pastureCap(m = this.moy(), ahead = 0) {
+    const S = this.S, growth = PASTURE_GROWTH[m];
+    const r3 = S.climate.rain.slice(-3).reduce((a, b) => a + b, 0), m3 = [0, 1, 2].reduce((s, i) => s + RAIN_MEAN[(m - ahead - i + 12) % 12], 0);
     const rf = Math.pow(clamp(r3 / m3, 0.25, 1.4), 0.8);
     let cap = 0;
     for (const p of this.active()) {
@@ -92,14 +97,14 @@ export const CattleMethods = {
       if (p.use === 'pasture') cap += ha * 7 * growth * rf * (0.7 + p.soil / 100 * 0.6) * (p.estab > 0 ? 0.3 : 1);
       else if (!p.crop && p.sinceHarvest < 5) cap += ha * 1.8 * rf;
     }
+    if (S.mods.burnt > S.t) cap *= 0.45;
     return cap;
   },
-  pastureNow() { return { cap: this.pastureCap(), demand: this.dse() }; },
+  pastureNow() { return { cap: this.pastureCap(this.moy(), 1), demand: this.dse(), burnt: this.S.mods.burnt > this.S.t }; },
 
   livestockStep(m, R, item, rain, dryness, strain) {
     const S = this.S, f = S.flock;
-    let cap = this.pastureCap();
-    if (S.mods.burnt > S.t) cap *= 0.45;
+    const cap = this.pastureCap(m);
     const demand = this.dse(), deficit = Math.max(0, demand - cap);
     R.pasture = { cap, demand };
     if (deficit > 0) {
@@ -126,7 +131,7 @@ export const CattleMethods = {
     // Branding and marking.
     if (m === 9 && f.lambs > 0) { const c = f.lambs * 21 * S.macro.costIdx; this.pay('Branding, marking and vaccines', 'xStock', c); item(`Branded and marked ${f.lambs.toLocaleString()} calves`, -c); }
     // Culling for age (February) and weaner sales (April).
-    if (m === 1) { const n = Math.round(f.ewes * 0.15); if (n > 0) { const pr = this.ewePrice() * 0.78, amt = n * pr; this.post(`Sold ${n} cull cows`, [['cash', amt], ['livestock', -amt]], 'op:stock'); f.ewes -= n; item(`Sold ${n} older cows as culls`, amt); this.learnAll(['exchange-rate', 'price-taker']); } }
+    if (m === 1) { const n = Math.round(f.ewes * this.cullRate); if (n > 0) { const pr = this.ewePrice() * 0.78, amt = n * pr; this.post(`Sold ${n} cull cows`, [['cash', amt], ['livestock', -amt]], 'op:stock'); f.ewes -= n; item(`Sold ${n} older cows as culls`, amt); this.learnAll(['exchange-rate', 'price-taker']); } }
     if (m === 3 && f.lambs > 0) {
       const heifers = Math.round(f.lambs * 0.48), keep = clamp(f.target - f.ewes, 0, heifers);
       f.ewes += keep; f.lambs -= keep;

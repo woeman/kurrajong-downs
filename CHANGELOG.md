@@ -1,5 +1,19 @@
 # Changelog
 
+## Playtest fixes: the hub link, the frozen month end, and honest numbers
+
+- **The farm no longer falls out of the hub at a month end.** A decision or claim card answered at the end of a month saved the farm, which told the hub about a farm one month ahead of the map; the hub took the farm back and the month was lost, every time. The page now only sends the hub its state when both are in the same month (`js/linked/bridge.js`).
+- **The framed farm shows this month's cash rate, inflation and dollar.** It asks the hub for a look at the coming month's economy and shows it (`previewEconomy` in `js/linked/adapter.js`); the month still plays exactly as before.
+- **Concept chips on cards open in place.** Clicking a "New in your almanac" chip on the month report used to close the report and freeze the month end. The concept now opens under its chip on reports, decision cards and claim cards.
+- **Feed read-out.** The stock tab and the month step share one `pastureCap()`, including country burnt by a fire, so the tab no longer says there is enough feed while the report charges for hand-feeding.
+- **Month report.** The cash and profit headlines cover the whole month, the same period as "Where the cash went", and the cash lines add up to the headline.
+- **Going broke.** The overdraft message says what the bank actually sold or lent; the linked cattle farm's forced sale uses cows (down to the ten breeders), the bank's card never offers to "Sell 0 cows", and a farm in receivership gets no more cards or warnings. A sowing plan bigger than cash and overdraft is flagged when it is ordered and again before the month is finished.
+- **Darling Downs wording on the linked farm** in place of Riverina text (Bureau district, Queensland bodies, brigalow country, the cotton sowing window, the stock agent). The standalone game's text is unchanged.
+- **Camera.** Shift-drag now turns the view (it moved it), and the tutorial says drag moves, Shift-drag or J and L turns. `js/oz-nav.js` is a copy of the hub's kit: the hub's master needs the same change.
+- **Endings.** The ending screen's button works ("Farm again", or "Back to the map" on a linked farm), a short game shows "Change in N months", and story mode marks the end of year two with where the place stands.
+- **Small things.** Sell buttons say why they are greyed out and how many lambs to keep; "Sown" shows the real date; crop history says "latest first"; the classic goal starts at +0%; Enter after closing a tab finishes the month; the menu names Gran in story mode; the annual report opens after the month end, not behind the next card.
+- The standalone simulation's regression books are identical. The linked rules changed (`dist/kd-linked.mjs`), so **the hub needs a new copy** of the bundle.
+
 ## The OzBot look, an obvious goal, the radio, weather you can see, and photo textures
 
 - **One look across OzBot.** The farm now wears the shared OzBot kit (`js/oz-ui.js`, a copy of the hub's): eucalypt teal plates with gold hairlines and deco corners, Cinzel headings, Alegreya Sans for the instruments. The records, reports and dossiers keep their paper, ledger and newsprint, with gold rules and teal buttons. All in one section at the end of `css/kurrajong.css`; no ids or classes changed.

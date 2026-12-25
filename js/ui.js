@@ -164,7 +164,11 @@ export class UI {
     this.render(true);
     this.coach && this.coach.notify('tab', id);
   }
-  closeDrawer() { this.tab = null; $('#drawer').classList.add('closed'); document.querySelectorAll('#dock button').forEach(b => b.setAttribute('aria-pressed', 'false')); if (this.sel) { this.sel = null; this.w.select(null); this.updateLabelText(); } }
+  closeDrawer() {
+    // Let go of the tab's button (or whatever in the drawer had the keys), so Enter finishes the month, as the
+    // button says, and does not press the tab again.
+    const a = document.activeElement; if (a && a.closest && a.closest('#dock, #drawer')) a.blur();
+    this.tab = null; $('#drawer').classList.add('closed'); document.querySelectorAll('#dock button').forEach(b => b.setAttribute('aria-pressed', 'false')); if (this.sel) { this.sel = null; this.w.select(null); this.updateLabelText(); } }
   selectPaddock(id) {
     if (!id) return;
     this.sel = id; this.w.select(id); this.w.focus(id, 300);
@@ -202,12 +206,12 @@ export class UI {
     let h = `<div class="btns" style="margin-top:0"><button class="btn small" data-act="back">All paddocks</button></div>`;
     if (!farmed) return [m.name, sub, h + `<p>The Kellys run this block next door. It isn't yours to farm, at least not yet.</p>`];
     h += `<div class="stat"><div><span class="l">Soil health</span><span class="v">${Math.round(p.soil)}</span></div><div><span class="l">Yield potential</span><span class="v">${Math.round(m.fert * 100)}%</span></div><div><span class="l">Stored moisture</span><span class="v">${Math.round(p.crop ? p.crop.moist0 : p.moisture)} mm</span></div></div>`;
-    h += `<p>Recent history: ${p.last.length ? p.last.slice(0, 3).map(c => CROPS[c]?.name || 'Pasture').join(', then ') : 'long-term pasture'}.</p>`;
+    h += `<p>Recent history, latest first: ${p.last.length ? p.last.slice(0, 3).map((c, i) => { const n = CROPS[c]?.name || 'Pasture'; return i ? n.toLowerCase() : n; }).join(', before that ') : 'long-term pasture'}.</p>`;
     if (p.crop) {
       const c = p.crop, cr = CROPS[c.type], est = g.estYieldNow(p), price = g.price(c.type, HARVEST_MONTH[c.type]);
       h += `<h3>${cr.name} in the ground</h3><div class="meter"><i class="g" style="width:${c.stage * 100}%"></i></div><p>${est.left ? `About ${plural(est.left, 'month')} to harvest.` : 'Ready to harvest this month.'} ${c.delayed ? 'Waiting on the harvest contractor.' : ''}</p>`;
       h += `<div class="rows">${[
-        ['Sown', g.label(Math.max(0, c.sownT))], ['Nitrogen applied', `${c.n} kg/ha`], ['Insurance', { none: 'None', hail: 'Hail only', mpci: 'Multi-peril, 70% cover' }[c.ins]],
+        ['Sown', g.label(c.sownT)], ['Nitrogen applied', `${c.n} kg/ha`], ['Insurance', { none: 'None', hail: 'Hail only', mpci: 'Multi-peril, 70% cover' }[c.ins]],
         ['Water so far (rain + stored)', `${Math.round(c.rain + c.moist0)} of ${cr.water} mm`], ['Expected yield now', `${est.y.toFixed(2)} t/ha`],
         ['At today\'s harvest bid', money(est.y * m.ha * price)],
       ].map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="x">${v}</span></div>`).join('')}</div>`;
@@ -270,7 +274,7 @@ export class UI {
     const lc = g.S.mods.lambContract && g.S.mods.lambContract.until > g.S.t;
     const tr = g.stockTrade || { lots: [100, 250, 500], floor: 200, target: [600, 3200, 50] }; // a linked farm sizes these for cattle
     let h = `<div class="stat"><div><span class="l">Breeding ewes</span><span class="v">${f.ewes.toLocaleString()}</span></div><div><span class="l">Lambs</span><span class="v">${f.lambs.toLocaleString()}</span></div><div><span class="l">Flock fair value</span><span class="v">${money(g.flockValue())}</span></div></div>`;
-    h += `<h3>Feed this month</h3><div class="meter"><i class="${ratio < 0.8 ? 'r' : 'g'}" style="width:${Math.min(100, ratio * 100)}%"></i></div><p>Pasture and stubble can carry about <b style="color:var(--ink)">${Math.round(pn.cap).toLocaleString()}</b> dry sheep equivalents (DSE). The flock needs ${Math.round(pn.demand).toLocaleString()}. ${ratio < 1 ? `The shortfall is hand-fed${g.S.silo.barley.t > 0 ? ', using your own stored barley first' : ' with bought grain and hay'}.` : 'There is enough feed.'}</p>`;
+    h += `<h3>Feed this month</h3><div class="meter"><i class="${ratio < 0.8 ? 'r' : 'g'}" style="width:${Math.min(100, ratio * 100)}%"></i></div><p>Pasture and stubble can carry about <b style="color:var(--ink)">${Math.round(pn.cap).toLocaleString()}</b> dry sheep equivalents (DSE). The flock needs ${Math.round(pn.demand).toLocaleString()}. ${ratio < 1 ? `The shortfall is hand-fed${g.S.silo.barley.t > 0 ? ', using your own stored barley first' : ' with bought grain and hay'}.` : 'There is enough feed.'}${pn.burnt ? ' The burnt country is growing less than half its usual feed, and that is counted here.' : ''}</p>`;
     h += `<h3>Prices</h3><div class="rows">
       <div class="row"><span class="k">Breeding ewe</span><span class="x">$${g.ewePrice().toFixed(0)}/head</span></div>
       <div class="row"><span class="k">Lamb, at the saleyards</span><span class="x">$${g.lambPrice().toFixed(0)}/head${f.lambs ? `, yours worth $${(g.lambSalePrice() * g.ageFactor()).toFixed(0)} now` : ''}</span></div>
@@ -279,7 +283,14 @@ export class UI {
     h += `<h3>Trade</h3><p>Buy or sell ewes at the saleyards. Agents and freight take about 4% each way.</p>`;
     h += `<div class="btns">${tr.lots.map(n => `<button class="btn small" data-act="buyEwes" data-n="${n}">Buy ${n} (${money(n * g.ewePrice() * 1.04)})</button>`).join('')}</div>`;
     h += `<div class="btns">${tr.lots.map(n => `<button class="btn small" data-act="sellEwes" data-n="${n}" ${f.ewes < n + tr.floor ? 'disabled' : ''}>Sell ${n}</button>`).join('')}</div>`;
-    if (f.lambs > 0) h += `<div class="btns">${[0.25, 0.5, 1].map(k => `<button class="btn small" data-act="sellLambs" data-k="${k}" ${f.lambAge < 3 ? 'disabled' : ''}>Sell ${k === 1 ? 'all' : pct(k)} of lambs</button>`).join('')}</div>${f.lambAge < 3 ? '<p class="cap">Lambs are too young to sell until November.</p>' : ''}`;
+    // A greyed-out button says why: the breeding flock is never sold below its floor.
+    if (tr.lots.some(n => f.ewes < n + tr.floor)) h += `<p class="cap">You have ${f.ewes.toLocaleString()} ewes. Sales stop at ${tr.floor.toLocaleString()}, so the breeding flock is never sold right out.</p>`;
+    if (f.lambs > 0) {
+      h += `<div class="btns">${[0.25, 0.5, 1].map(k => `<button class="btn small" data-act="sellLambs" data-k="${k}" ${f.lambAge < 3 ? 'disabled' : ''}>Sell ${k === 1 ? 'all the' : `${pct(k)} of the`} lambs</button>`).join('')}</div>${f.lambAge < 3 ? '<p class="cap">Lambs are too young to sell until November.</p>' : ''}`;
+      // Selling every lamb sells next year's ewes with them: say how many have to be left for April to hold the target.
+      const need = g.replacementsNeeded();
+      if (need > 0) h += `<p class="cap">${f.lambs >= need ? `To keep the flock at ${f.target.toLocaleString()} ewes, leave about ${need.toLocaleString()} lambs unsold until April, when the ewe lambs among them are kept as replacements.` : `You have ${f.lambs.toLocaleString()} lambs left. Holding the flock at ${f.target.toLocaleString()} ewes takes about ${need.toLocaleString()} in April, when the ewe lambs among them are kept as replacements, so the flock will shrink unless you buy ewes.`}</p>`;
+    }
     h += `<h3>Flock size target</h3><label class="fld">Keep enough ewe lambs to hold the flock at <b id="tgtVal">${f.target.toLocaleString()} ewes</b></label><input type="range" min="${tr.target[0]}" max="${tr.target[1]}" step="${tr.target[2]}" value="${f.target}" data-in="target" aria-label="Flock target">`;
     h += `<p class="cap">Each April, ewe lambs are kept as replacements up to this target and the rest are sold. Keeping lambs means less cash now and more ewes, wool and lambs later.</p>`;
     h += `<div class="note">The sheep year: rams join the ewes in March, lambs arrive in August, shearing is in September, older ewes are culled each February, and unsold lambs go to market in April.</div>`;
@@ -294,7 +305,7 @@ export class UI {
       const now = k === 'wool' ? g.woolPrice() : k === 'lamb' ? g.lambPrice() : g.price(k), s = series(k), prev = s.length > 3 ? s[s.length - 4] : now;
       const ch = (now - prev) / prev;
       this.charts['sp-' + k] = w => spark(Math.min(w, 110), s.concat([now]));
-      return `<div class="row" style="grid-template-columns:minmax(0,1fr) 90px auto;align-items:center"><span class="k" style="color:var(--ink)">${k[0].toUpperCase() + k.slice(1)}<br><span style="color:var(--muted);font-size:12.5px">${GRAINS.includes(k) ? `Harvest bid $${g.forwardPrice(k).toFixed(0)}` : k === 'wool' ? 'Sold at shearing' : 'Saleyards'}</span></span><span class="fig" id="sp-${k}" style="margin:0"></span><span class="x"><b style="font:700 18px var(--display)">$${now.toFixed(k === 'wool' ? 2 : 0)}</b>${UNIT[k] || '/t'}<br><span class="${cls(ch * 1000)}" style="font-size:12.5px">${ch >= 0 ? '+' : '−'}${pct(Math.abs(ch), 1)} on 3 mo</span></span></div>`;
+      return `<div class="row" style="grid-template-columns:minmax(0,1fr) 90px auto;align-items:center"><span class="k" style="color:var(--ink)">${k[0].toUpperCase() + k.slice(1)}<br><span style="color:var(--muted);font-size:12.5px">${GRAINS.includes(k) ? `Harvest bid $${g.forwardPrice(k).toFixed(0)}` : k === 'wool' ? 'Sold at shearing' : 'Saleyards'}</span></span><span class="fig" id="sp-${k}" style="margin:0"></span><span class="x"><b style="font:700 18px var(--display)">$${now.toFixed(k === 'wool' ? 2 : 0)}</b>${UNIT[k] || '/t'}<br><span class="${cls(ch * 1000)}" style="font-size:12.5px">${s.length > 3 ? `${ch >= 0 ? '+' : '−'}${pct(Math.abs(ch), 1)} on 3 mo` : 'trend after 3 months'}</span></span></div>`;
     }).join('');
     const w = g.usd('wheat'), fx = S.macro.fx;
     let h = `<div class="rows">${rows}</div>`;
@@ -312,11 +323,11 @@ export class UI {
   }
   fwdCalc() {
     const g = this.g, c = this.draft.fwdCrop, t = this.draft.fwdT, exp = g.expectedTonnes(c), already = g.S.forwards.filter(f => f.crop === c).reduce((s, f) => s + f.t, 0);
-    const due = g.nextHarvestT(c);
+    const due = g.nextHarvestT(c), now = g.moy() === HARVEST_MONTH[c]; // in the harvest month a new contract is for next year's crop
     return `<div class="rows"><div class="row"><span class="k">Price, delivered ${g.label(due)}</span><span class="x">$${g.forwardPrice(c).toFixed(0)}/t, ${money(t * g.forwardPrice(c))}</span></div>
-      <div class="row"><span class="k">Your expected ${c} harvest</span><span class="x">${exp > 0 ? Math.round(exp).toLocaleString() + ' t' : 'None planned yet'}</span></div>
+      <div class="row"><span class="k">${now ? `Your ${c} coming off this month (not part of this contract)` : `Your expected ${c} harvest`}</span><span class="x">${exp > 0 ? Math.round(exp).toLocaleString() + ' t' : 'None planned yet'}</span></div>
       <div class="row"><span class="k">Already contracted</span><span class="x">${Math.round(already).toLocaleString()} t</span></div></div>
-      ${t + already > exp * 0.7 ? `<div class="note" style="color:var(--ink)">That is ${exp > 0 ? pct((t + already) / exp) + ' of' : 'more than'} your expected crop. Growers rarely hedge more than half to two-thirds, because a short crop leaves you buying grain to fill the contract.</div>` : ''}`;
+      ${now ? `<div class="note">This year's ${c} is being harvested now, so a contract made today is for the crop after it, delivered ${g.label(due)}.</div>` : t + already > exp * 0.7 ? `<div class="note" style="color:var(--ink)">That is ${exp > 0 ? pct((t + already) / exp) + ' of' : 'more than'} your expected crop. Growers rarely hedge more than half to two-thirds, because a short crop leaves you buying grain to fill the contract.</div>` : ''}`;
   }
 
   // ---------- Finance ----------
@@ -467,7 +478,15 @@ export class UI {
       case 'back': this.sel = null; this.w.select(null); this.w.focus(null); this.updateLabelText(); break;
       case 'crop': this.draft.crop = d.c; this.draft.n = Math.min(120, g.optimalN(g.pad(this.sel), d.c)); break;
       case 'ins': this.draft.ins = d.v; this.part('insSeg', this.insSeg(g.pad(this.sel))); return;
-      case 'sow': msg = g.orderSow(this.sel, this.draft.crop, this.draft.n, this.draft.ins); if (!msg) this.w.sync(g); break;
+      case 'sow':
+        msg = g.orderSow(this.sel, this.draft.crop, this.draft.n, this.draft.ins);
+        if (!msg) {
+          this.w.sync(g);
+          // Sowing is paid for when the month runs. Say so now if the plan is bigger than the cash and overdraft on hand.
+          const plan = g.plannedSpend(), room = Math.max(0, g.headroom());
+          if (plan > room) this.toast(`This month's sowing now comes to <b>${money(plan)}</b>, and you have ${money(room)} of cash and overdraft to pay for it. Unless a harvest or a sale covers the gap this month, the bank will step in.`, true);
+        }
+        break;
       case 'cancelOrder': g.cancelOrder(this.sel); this.w.sync(g); break;
       case 'pasture': msg = g.orderPasture(this.sel); break;
       case 'buyEwes': if (g.S.cash - +d.n * g.ewePrice() < -g.S.odLimit) msg = 'Not enough overdraft headroom.'; else g.buyEwes(+d.n); this.w.sync(g); break;
@@ -500,7 +519,11 @@ export class UI {
       case 'lt': this.lt = d.v; break;
       case 'ly': this.ly = d.v === '' ? null : +d.v; break;
       case 'alm': this.open[d.id] = !this.open[d.id]; break;
-      case 'concept': this.open[d.id] = true; this.hideModal(); this.openTab('almanac'); setTimeout(() => { const b = document.querySelector(`[data-act="alm"][data-id="${d.id}"]`); b && b.scrollIntoView({ block: 'center' }); }, 60); return;
+      case 'concept':
+        // On a card (the month report, a decision, a claim) the concept opens in place. Closing the card to show the
+        // almanac would drop whatever the card was waiting for, and at a month end that froze the game.
+        if (el && el.closest('#modal, #encounter')) { this.conceptNote(el, d.id); return; }
+        this.open[d.id] = true; this.hideModal(); this.openTab('almanac'); setTimeout(() => { const b = document.querySelector(`[data-act="alm"][data-id="${d.id}"]`); b && b.scrollIntoView({ block: 'center' }); }, 60); return;
       case 'copyAlm': { const txt = Object.keys(g.S.concepts).map(k => `${CONCEPTS[k][1]}: ${CONCEPTS[k][2]}`).join('\n'); navigator.clipboard?.writeText(txt).then(() => this.toast('Copied to your clipboard'), () => this.toast('Copying is blocked here')); return; }
       case 'choice': if (this.onChoice) this.onChoice(+d.i); return;
       case 'modalNext': if (this.onNext) this.onNext(); return;
@@ -539,6 +562,7 @@ export class UI {
     const bare = S.paddocks.filter(p => p.order?.kind === 'sow' && p.order.ins === 'none');
     if (bare.length) add(false, `${listOf(bare.map(p => g.meta(p.id).name))} ${bare.length > 1 ? 'are' : 'is'} planned with no crop insurance`, 'pad', bare[0].id);
     const lab = g.labourNow(); if (lab.need > lab.supply * 1.03) add(true, `Short of hands: ${lab.need.toFixed(1)} people's work needed, ${lab.supply.toFixed(1)} available. Book casuals`, 'tab', 'people');
+    { const plan = g.plannedSpend(), room = Math.max(0, g.headroom()); if (plan > room) add(true, `Sowing planned this month costs ${money(plan)}. You have ${money(room)} of cash and overdraft. Plan less, sell something or borrow first`, 'tab', 'finance'); }
     if (S.cash < 0 && S.cash + S.odLimit < 80000) add(true, `Only ${money(S.cash + S.odLimit)} of overdraft left. Sell grain or stock, or borrow`, 'tab', 'finance');
     const ready = S.paddocks.filter(p => p.crop && p.crop.sownT < S.t && p.crop.stage + 1 / CROPS[p.crop.type].grow >= 0.999);
     if (ready.length) add(false, `Harvest this month: ${listOf(ready.map(p => g.meta(p.id).name))}. Store or sell?`, 'tab', 'markets');
@@ -648,17 +672,29 @@ export class UI {
     $('#toasts').appendChild(t); setTimeout(() => t.remove(), warn ? 5200 : 3200);
   }
   flushConcepts() { for (const id of this.g.takeNewAch()) this.toast(`<span>Achievement</span><b>${ACHIEVEMENTS[id][0]}</b><span>New upgrade in Homestead</span>`);
-    const n = this.g.takeNewConcepts(); n.slice(0, 3).forEach(id => this.toast(`<span>New in your almanac</span><b>${CONCEPTS[id][1]}</b>`)); if (n.length > 3) this.toast(`<span>and ${n.length - 3} more concepts</span>`); }
-  conceptChips(ids, fresh = []) { return (ids || []).filter(id => CONCEPTS[id]).map(id => `<button class="chip ${fresh.includes(id) ? 'new' : ''}" data-act="concept" data-id="${id}">${CONCEPTS[id][1]}</button>`).join(''); }
+    const n = this.g.takeNewConcepts(); n.slice(0, 3).forEach(id => this.toast(`<span>New in your almanac</span><b>${CONCEPTS[id][1]}</b>`)); if (n.length > 3) this.toast(`<span>and ${n.length - 3} more ${n.length - 3 === 1 ? 'concept' : 'concepts'}</span>`); }
+  // A concept explained under its chip, on the card it was clicked on. Clicking the chip again folds it away.
+  conceptNote(chip, id) {
+    const box = chip.closest('.concepts'), c = CONCEPTS[id]; if (!box || !c) return;
+    const old = box.querySelector('.concept-note'), same = old && old.dataset.id === id;
+    if (old) old.remove();
+    box.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    if (same) return;
+    const n = document.createElement('div'); n.className = 'concept-note'; n.dataset.id = id; n.setAttribute('role', 'note');
+    n.innerHTML = `<b>${c[1]}</b><p>${c[2]}</p><p class="here">${c[3]}</p>${this.g.S.concepts[id] !== undefined ? '<p class="kept">It is in your almanac, under ' + c[0] + '.</p>' : ''}`;
+    box.appendChild(n); chip.setAttribute('aria-expanded', 'true'); this.open[id] = true;
+    n.scrollIntoView({ block: 'nearest' });
+  }
+  conceptChips(ids, fresh = []) { return (ids || []).filter(id => CONCEPTS[id]).map(id => `<button class="chip ${fresh.includes(id) ? 'new' : ''}" data-act="concept" data-id="${id}" aria-expanded="false">${CONCEPTS[id][1]}</button>`).join(''); }
 
   // ---------- Modals ----------
   showModal(html, { esc: escFn } = {}) { $('#card').innerHTML = html; $('#modal').classList.remove('hidden'); this.modalEsc = escFn || null; const f = $('#card').querySelector('button'); f && f.focus({ preventScroll: true }); $('#card').scrollTop = 0; }
   hideModal() { $('#modal').classList.add('hidden'); this.onChoice = null; this.onNext = null; this.modalEsc = null; }
   menu() {
-    const g = this.g, on = g.S.tut && g.S.tut.on;
+    const g = this.g, on = g.S.tut && g.S.tut.on, guide = g.S.saga ? 'Gran' : 'Marg'; // the story's guide is Gran
     const row = (v, b, sub) => `<button class="choice" data-act="menuAct" data-v="${v}"><b>${b}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
     this.showModal(`<div class="from">${esc(g.S.farmName)}</div><h1>${g.label()}</h1><div class="body">${g.S.saga ? (g.S.t < 12 ? 'Your first year home.' : 'Your second year home.') : (g.linked ? 'This farm is part of the OzBot economy.' : `${plural(g.monthsLeft, 'month')} to go.`)} ${g.linked ? 'It is saved with your OzBot game.' : 'The game saves after every month in this browser.'}</div>
-      <div class="choices">${row('resume', 'Back to the farm')}${row('observe', 'Observe the farm', 'Hide the interface and watch. Press C any time')}${row('help', 'How to play', `${this.g.S.saga ? "Gran's" : "Marg's"} notes: the goal, paddocks, sheep, money, the seasons, the keys`)}${row('tutorial', on ? 'Turn off the tutorial' : 'Bring Marg back', on ? 'Marg stops walking you through things' : g.S.t > 8 ? 'A quick tour of the screen' : 'She picks up from this month')}${g.S.over ? row('end', 'See the final appraisal') : ''}${row('settings', 'Settings', 'Graphics, sound, text size, colours, captions, motion')}${g.linked ? row('title', 'Back to the map', 'A manager runs the farm while you are away') : row('title', 'Return to the title screen', 'Your farm is saved. Load another from there') + row('reset', 'Delete this farm', 'Removes this farm and its earlier months. Other saved farms stay')}</div>`, { esc: () => this.hideModal() });
+      <div class="choices">${row('resume', 'Back to the farm')}${row('observe', 'Observe the farm', 'Hide the interface and watch. Press C any time')}${row('help', 'How to play', `${this.g.S.saga ? "Gran's" : "Marg's"} notes: the goal, paddocks, sheep, money, the seasons, the keys`)}${row('tutorial', on ? 'Turn off the tutorial' : `Bring ${guide} back`, on ? `${guide} stops walking you through things` : g.S.t > 8 ? 'A quick tour of the screen' : 'She picks up from this month')}${g.S.over ? row('end', 'See the final appraisal') : ''}${row('settings', 'Settings', 'Graphics, sound, text size, colours, captions, motion')}${g.linked ? row('title', 'Back to the map', 'A manager runs the farm while you are away') : row('title', 'Return to the title screen', 'Your farm is saved. Load another from there') + row('reset', 'Delete this farm', 'Removes this farm and its earlier months. Other saved farms stay')}</div>`, { esc: () => this.hideModal() });
   }
   // How to play: Gran's notes (js/howto.js), with the controls on the last page.
   help(next) { openHowTo(sheet, { story: !!this.g.S.saga, done: next }); }
