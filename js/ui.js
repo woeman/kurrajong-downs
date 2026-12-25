@@ -474,7 +474,15 @@ export class UI {
       case 'back': this.sel = null; this.w.select(null); this.w.focus(null); this.updateLabelText(); break;
       case 'crop': this.draft.crop = d.c; this.draft.n = Math.min(120, g.optimalN(g.pad(this.sel), d.c)); break;
       case 'ins': this.draft.ins = d.v; this.part('insSeg', this.insSeg(g.pad(this.sel))); return;
-      case 'sow': msg = g.orderSow(this.sel, this.draft.crop, this.draft.n, this.draft.ins); if (!msg) this.w.sync(g); break;
+      case 'sow':
+        msg = g.orderSow(this.sel, this.draft.crop, this.draft.n, this.draft.ins);
+        if (!msg) {
+          this.w.sync(g);
+          // Sowing is paid for when the month runs. Say so now if the plan is bigger than the cash and overdraft on hand.
+          const plan = g.plannedSpend(), room = Math.max(0, g.headroom());
+          if (plan > room) this.toast(`This month's sowing now comes to <b>${money(plan)}</b>, and you have ${money(room)} of cash and overdraft to pay for it. Unless a harvest or a sale covers the gap this month, the bank will step in.`, true);
+        }
+        break;
       case 'cancelOrder': g.cancelOrder(this.sel); this.w.sync(g); break;
       case 'pasture': msg = g.orderPasture(this.sel); break;
       case 'buyEwes': if (g.S.cash - +d.n * g.ewePrice() < -g.S.odLimit) msg = 'Not enough overdraft headroom.'; else g.buyEwes(+d.n); this.w.sync(g); break;
@@ -550,6 +558,7 @@ export class UI {
     const bare = S.paddocks.filter(p => p.order?.kind === 'sow' && p.order.ins === 'none');
     if (bare.length) add(false, `${listOf(bare.map(p => g.meta(p.id).name))} ${bare.length > 1 ? 'are' : 'is'} planned with no crop insurance`, 'pad', bare[0].id);
     const lab = g.labourNow(); if (lab.need > lab.supply * 1.03) add(true, `Short of hands: ${lab.need.toFixed(1)} people's work needed, ${lab.supply.toFixed(1)} available. Book casuals`, 'tab', 'people');
+    { const plan = g.plannedSpend(), room = Math.max(0, g.headroom()); if (plan > room) add(true, `Sowing planned this month costs ${money(plan)}. You have ${money(room)} of cash and overdraft. Plan less, sell something or borrow first`, 'tab', 'finance'); }
     if (S.cash < 0 && S.cash + S.odLimit < 80000) add(true, `Only ${money(S.cash + S.odLimit)} of overdraft left. Sell grain or stock, or borrow`, 'tab', 'finance');
     const ready = S.paddocks.filter(p => p.crop && p.crop.sownT < S.t && p.crop.stage + 1 / CROPS[p.crop.type].grow >= 0.999);
     if (ready.length) add(false, `Harvest this month: ${listOf(ready.map(p => g.meta(p.id).name))}. Store or sell?`, 'tab', 'markets');

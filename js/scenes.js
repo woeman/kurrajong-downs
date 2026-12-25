@@ -157,7 +157,7 @@ export function installScenes(UI) {
       ${R.cashBy.length ? `<h3>Where the cash went</h3><div class="rows">${cashRows.map(([k, v]) => `<div class="row"><span class="k">${esc(k)}</span><span class="x ${cls(v)}">${signed(v)}</span></div>`).join('')}</div>${Math.abs(cashM - profitM) > 5000 ? `<p class="cap" style="margin-top:8px">Cash moved ${signed(cashM)} while accrual profit was ${signed(profitM)}. The gap is things like loan principal, unsold grain, livestock value changes and depreciation.</p>` : ''}` : ''}
       ${R.news.length ? `<h3>From the Rural Wire</h3>${R.news.slice(0, 4).map(n => `<p style="margin:4px 0;font:0.95rem/1.5 var(--f-serif);color:var(--p-ink2)">${esc(n)}</p>`).join('')}` : ''}
       ${R.learned.length ? `<div class="concepts">New in your almanac<div style="margin-top:6px">${this.conceptChips(R.learned, R.learned)}</div></div>` : ''}
-      <div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">${R.events.length + g.S.ins.queue.length ? `Continue to ${plural(R.events.length + g.S.ins.queue.length, 'decision')}` : `Plan ${MONTHS_LONG[(R.m + 1) % 12]}`}</button></div></div>`;
+      <div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">${S.over ? 'Continue' : R.events.length + g.S.ins.queue.length ? `Continue to ${plural(R.events.length + g.S.ins.queue.length, 'decision')}` : `Plan ${MONTHS_LONG[(R.m + 1) % 12]}`}</button></div></div>`;
     this.onNext = () => { this.hideModal(); next(); };
     this.showModal(html, { esc: this.onNext }); Art.hydrate($('#card'));
   };

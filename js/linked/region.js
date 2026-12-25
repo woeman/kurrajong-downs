@@ -59,9 +59,10 @@ export function applyRegion() {
   const cov = EVENTS.find(e => e.id === 'covenant');
   if (cov) cov.choices = g => {
     const n = Math.max(0, Math.min(Math.round(g.S.flock.ewes * 0.3), g.S.flock.ewes - STOCK_TRADE.floor));
+    // With the herd already at its floor there are no cows to offer, so the card does not offer any.
     return [
-      { label: `Sell ${n} cows and put it against the mortgage`, sub: `Raises about $${Math.round(n * g.ewePrice() * 0.96).toLocaleString('en-AU')}`, act: g => { const before = g.S.cash; g.sellEwes(n); g.repay('mortgage', g.S.cash - before); } },
-      { label: 'Tell Diane you\'ll trade out of it', sub: 'No change. Risky if the season turns.' },
+      ...(n >= 1 ? [{ label: `Sell ${n} ${n === 1 ? 'cow' : 'cows'} and put it against the mortgage`, sub: `Raises about $${Math.round(n * g.ewePrice() * 0.96).toLocaleString('en-AU')}`, act: g => { const before = g.S.cash; g.sellEwes(n); g.repay('mortgage', g.S.cash - before); } }] : []),
+      { label: 'Tell Diane you\'ll trade out of it', sub: n >= 1 ? 'No change. Risky if the season turns.' : 'The herd is already down to its last breeders, so there are no cows to sell. Risky if the season turns.' },
     ];
   };
 }
