@@ -9,7 +9,7 @@
 // receivership under 35%) and how far into the overdraft limit the cash has gone.
 const money = n => { const a = Math.abs(n), s = n < 0 ? '−' : ''; return a >= 1e6 ? s + '$' + (a / 1e6).toFixed(2) + 'M' : s + '$' + Math.round(a / 1e3) + 'k'; };
 const pc = x => Math.round(x * 100) + '%';
-// What a new classic farm is worth at market value on its first day (the same for every seed; tests/goal-test.mjs
+// What a new classic farm is worth at market value on its first day (the same for every seed; tests/report-test.mjs
 // checks it against a fresh game), so the banner starts at +0%.
 export const CLASSIC_OPENING_NW = 4429439;
 

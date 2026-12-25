@@ -38,6 +38,14 @@ Draw cost for one frame, from `renderer.info`, High quality, the same farm and c
 
 Draw calls fell because the fuel drums now share one material. The tufts are one instanced mesh (about 2,300 triangles, none on Low). Of the 20 extra textures, 14 are the photographs (512 px with mipmaps, about 1.4 MB each in graphics memory) and the rest are 1 × 1 stand-ins and per-material copies that share the same image. Each photograph is decoded off the main thread and uploaded on a frame of its own after the farm is drawing.
 
+**Playtest fixes (25 December 2026).** `npm test` passes: the five regression books are identical, and the story, saves, report (`tests/report-test.mjs`, 9 tests, new), linked (17 tests) and goal tests pass. The hub's own 69 unit tests pass with the rebuilt `dist/kd-linked.mjs` in a scratch copy of the hub.
+
+In headless Chromium (software WebGL, 1440 × 900), with this build put in place of `farm/` in a copy of the built hub site (seed 7, Treasurer; crises were left on, though none landed in the final run): the old build was thrown out of the hub at the first month-end card ("The farm came back at 2027-04, but the map expected 2027-03"). The new build played March to November 2027, nine months in a row, with the hub's date and the farm's month equal after every month and no console errors, through decision cards, a "Header breakdown" claim card (queued by the test for June, since the seeded one did not fall in this run), the year-end card, leaving and reopening the farm, and a Budget owed on the map. The farm's cash rate, inflation and dollar matched the hub's bar in every month it was still trading. Sowing six paddocks of cotton on borrowed money then put the farm into receivership: the report said what the bank sold and that it would not lend, no cards followed, and "Back to the map" closed the frame cleanly.
+
+Standalone, with real clicks: a chip on the April report and on a "Stock theft" claim card opened the concept under the chip and the month end carried on. A plain drag moved the view; Shift-, Cmd-, Ctrl- and Alt-drag turned it. A tab closed with Esc left Enter free to finish the month.
+
+Not checked here: touch gestures on a real phone or tablet, and a real Mac trackpad (the drag checks used a synthetic mouse). After a linked farm ends in receivership its gauges keep the last month's economy, since a finished farm is no longer updated.
+
 ## Unresolved or untested
 
 - **Real GPU performance is untested.** All browser runs used software rendering, which is far slower than any real machine. The new effects are small (under 900 point sprites and one water plane), and adaptive quality still applies, but frame rates on a real laptop or phone have not been measured.

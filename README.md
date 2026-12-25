@@ -30,7 +30,7 @@ Then open http://localhost:8000. There is no build step; Three.js is loaded from
 
 ```sh
 npm install          # only needed for the build
-npm test             # plays five seeded games and checks the books match the baseline, then the story, saves, linked and goal tests
+npm test             # plays five seeded games and checks the books match the baseline, then the story, saves, report, linked and goal tests
 npm run build:web    # the fast-loading web version in _site/ (what GitHub Pages serves)
 npm run build:linked # the farm's rules as one module for the OzBot hub (dist/kd-linked.mjs)
 npm run scan         # lists artwork in assets/ and warns about misnamed files
