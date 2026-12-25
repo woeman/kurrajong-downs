@@ -84,7 +84,9 @@ export function installScenes(UI) {
       afterEvent(g, e, i, res, chs[i]?.label);
       this.hooks.changed(); this.refresh();
       const after = () => this.runClaims(next);
-      if (res === 'open:annual') { this.encClose(); this.lt = 'is'; this.ly = g.S.ledger.years.length - 1; this.openTab('ledger'); after(); return; }
+      // The annual report opens once the month end is over. Opened here it sat behind whatever card or story
+      // scene came next, and the drawer cannot be used while the month end is still running.
+      if (res === 'open:annual') { this.encClose(); this.whenFree = () => { this.lt = 'is'; this.ly = g.S.ledger.years.length - 1; this.openTab('ledger'); }; after(); return; }
       if (typeof res === 'string' && res !== 'claim') {
         this.encSwap(`<div class="scene"><span>${esc(e.from)}</span><span>${date}</span></div><h1>${esc(e.title)}</h1><div class="outcome"><span class="verdict">${esc(chs[i]?.label || 'Outcome')}</span>${paras(res)}</div><div class="btns" style="margin-top:18px"><button class="btn primary" data-act="modalNext">Continue</button></div>`);
         this.onNext = () => { this.encClose(); after(); };
@@ -188,20 +190,20 @@ export function installScenes(UI) {
   // ---------- The final appraisal ----------
   P.ending = function (a, next) {
     const g = this.g, S = g.S, st = ensure(S);
-    const why = S.ended === 'receivership' ? 'Rural Bank appointed receivers. The farm will be sold to repay its debts.' : S.ended === 'sold' ? `You sold to Agrimax in ${g.label(S.t)}.` : 'Five years are up. The bank has asked for a full appraisal.';
+    const why = S.ended === 'receivership' ? `Rural Bank appointed receivers. The farm will be sold to repay its debts.${g.linked ? ' New owners take it on next March, and you can play it again from the map then.' : ''}` : S.ended === 'sold' ? `You sold to Agrimax in ${g.label(S.t)}.` : S.saga && !S.over && S.t >= 24 ? `Two years home, as you promised Gran. ${S.saga.ending === 'sold' ? 'You saw it through, and sold on your own terms.' : S.saga.ending === 'leaving' ? 'You saw it through, and left it in good hands.' : 'You saw it through, and Kurrajong Downs is still yours.'} This is where the place stands today.` : 'Five years are up. The bank has asked for a full appraisal.';
     const key = S.ended === 'receivership' ? 'branding:ending-receivership' : S.ended === 'sold' ? 'branding:ending-sold' : 'branding:ending';
     const shot = this.w.snapshot?.(1400, 420);
     const story = st.chron.filter(e => e.kind !== 'event' || /harvest|drought|Kelly/i.test(e.h)).slice(-7);
-    this.showModal(`<div class="report-band" style="height:190px"><div class="art" data-art-keys="${key}|branding:ending">${shot ? `<img src="${shot}" alt="">` : `<div class="plate" data-mood="dusk"><div class="sun"></div><div class="trees"></div></div>`}</div></div><div class="from">Final appraisal</div><h1>${esc(S.farmName)}</h1><div class="body">${why}</div>
+    this.showModal(`<div class="report-band" style="height:190px"><div class="art" data-art-keys="${key}|branding:ending">${shot ? `<img src="${shot}" alt="">` : `<div class="plate" data-mood="dusk"><div class="sun"></div><div class="trees"></div></div>`}</div></div><div class="from">${S.saga && !S.over && S.t >= 24 ? 'Two years on' : 'Final appraisal'}</div><h1>${esc(S.farmName)}</h1><div class="body">${why}</div>
       <div style="display:flex;gap:26px;align-items:center;flex-wrap:wrap;margin:6px 0 14px"><div class="grade">${a.grade}</div><div style="flex:1 1 240px" class="rows">
       <div class="row"><span class="k">Your net worth</span><span class="x">${money(a.nw)}</span></div>
-      <div class="row"><span class="k">Growth a year</span><span class="x ${cls(a.cagr)}">${(a.cagr * 100).toFixed(1)}%</span></div>
+      <div class="row"><span class="k">${a.months < 12 ? `Change in ${plural(a.months, 'month')}` : 'Growth a year'}</span><span class="x ${cls(a.cagr)}">${(a.cagr * 100).toFixed(1)}%</span></div>
       <div class="row"><span class="k">Average soil health</span><span class="x">${Math.round(a.soil)}</span></div>
       <div class="row"><span class="k">Reputation</span><span class="x">${Math.round(a.rep)}</span></div>
       <div class="row"><span class="k">Concepts discovered</span><span class="x">${a.learned} of ${a.total}</span></div></div></div>
-      <p class="cap">The rating weighs growth in your share of net worth at market value most heavily, then soil, reputation and what you learned. You started at $4.39M.</p>
+      <p class="cap">The rating weighs growth in your share of net worth at market value most heavily, then soil, reputation and what you learned. You started at ${money(a.h0 ?? 4392800)}.</p>
       ${story.length ? `<h3>The years on the land</h3><div class="chron">${story.map(e => `<div class="e ${e.kind}"><div class="d">${g.label(e.t)}</div><div class="h">${esc(e.h)}</div>${e.b ? `<div class="b">${esc(e.b)}</div>` : ''}</div>`).join('')}</div>` : ''}
-      <div class="btns"><button class="btn primary" data-act="menuAct" data-v="new">Farm again</button><button class="btn" data-act="modalNext">Look around</button></div>`);
+      <div class="btns">${S.over ? `<button class="btn primary" data-act="menuAct" data-v="title">${g.linked ? 'Back to the map' : 'Farm again'}</button><button class="btn" data-act="modalNext">Look around</button>` : '<button class="btn primary" data-act="modalNext">Keep farming</button>'}</div>`);
     $('#card').classList.add('wide'); Art.hydrate($('#card'));
     this.onNext = () => { this.hideModal(); next && next(); };
   };

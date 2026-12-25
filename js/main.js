@@ -380,7 +380,12 @@ function advance(force) {
       if (game.S.saga && !game.S.over) { try { showNote(kitchenNote(game, R), sound); } catch (e) { console.warn('note', e); } }
       ui.refresh(); save(); autosave(); if (Link.on) { Link.monthDone(game, R); Link.preview(() => game, () => ui.refresh()); }
       ui.flushConcepts(); coach.sync(true);
+      // Something a card asked to open afterwards (the annual report), now that the screen is free again.
+      const then = ui.whenFree; ui.whenFree = null;
       if (game.S.over) ui.ending(game.appraisal(), () => {});
+      else if (then) then();
+      // The story's goal is met at the end of year two: mark it once, with where the farm stands.
+      else if (game.S.saga && game.S.t === 24 && !game.S.saga.flags.twoYears) { game.S.saga.flags.twoYears = 1; save(); ui.ending(game.appraisal(), () => {}); }
     })))));
   });
 }

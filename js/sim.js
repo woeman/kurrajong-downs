@@ -954,14 +954,15 @@ export class Game {
 
   // Final appraisal at the end of the game, scored like a credit rating.
   appraisal() {
-    const S = this.S, h0 = 4392800, nw = this.ownerNetWorth() + (S.ended === 'sold' ? (S.saleBonus || 0) : 0);
+    // h0 is where the farm started. A linked farm opens with different books, so it is measured from its own first month.
+    const S = this.S, h0 = this.linked && S.hist.length ? S.hist[0].nw : 4392800, nw = this.ownerNetWorth() + (S.ended === 'sold' ? (S.saleBonus || 0) : 0);
     const years = Math.max(1, S.t / 12), cagr = Math.pow(Math.max(0.01, nw / h0), 1 / years) - 1;
     const soil = this.active().reduce((s, p) => s + p.soil, 0) / this.active().length;
     const learned = Object.keys(S.concepts).length, total = Object.keys(CONCEPTS).length;
     let pts = clamp((cagr * 100 + 2) * 6, 0, 60) + clamp((soil - 40) * 0.6, 0, 20) + clamp((S.rep - 40) * 0.35, 0, 15) + learned / total * 10;
     if (S.ended === 'receivership') pts = Math.min(pts, 8);
     const grade = pts >= 80 ? 'AAA' : pts >= 70 ? 'AA' : pts >= 60 ? 'A' : pts >= 50 ? 'BBB' : pts >= 40 ? 'BB' : pts >= 30 ? 'B' : pts >= 15 ? 'CCC' : 'D';
-    return { nw, cagr, soil, rep: S.rep, learned, total, pts: Math.round(pts), grade };
+    return { nw, cagr, soil, rep: S.rep, learned, total, pts: Math.round(pts), grade, h0, months: S.t };
   }
 }
 
