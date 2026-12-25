@@ -378,7 +378,7 @@ function advance(force) {
     ui.moment(story.moment, () => ui.report(R, () => ui.runClaims(() => runEvents(R.events.slice(), () => runStory(game, ui, () => {
       ui.busy = false;
       if (game.S.saga && !game.S.over) { try { showNote(kitchenNote(game, R), sound); } catch (e) { console.warn('note', e); } }
-      ui.refresh(); save(); autosave(); if (Link.on) Link.monthDone(game, R);
+      ui.refresh(); save(); autosave(); if (Link.on) { Link.monthDone(game, R); Link.preview(() => game, () => ui.refresh()); }
       ui.flushConcepts(); coach.sync(true);
       if (game.S.over) ui.ending(game.appraisal(), () => {});
     })))));
@@ -415,7 +415,7 @@ await Promise.race([world.ready, new Promise(r => setTimeout(r, 15000))]);
 loadStep(0.9, 'Lighting the evening');
 await new Promise(res => { const t0 = Date.now(), look = () => ($('#tArt').classList.contains('has-art') || Date.now() - t0 > 4000) ? res() : setTimeout(look, 80); look(); });
 // Opened by the OzBot hub: skip the title and play the farm the hub hands over.
-if (Link.on) { loadStep(0.95, 'Fetching your farm from the map'); start(await Link.fetchFarm(), false, null); }
+if (Link.on) { loadStep(0.95, 'Fetching your farm from the map'); start(await Link.fetchFarm(), false, null); Link.preview(() => game, () => ui.refresh()); }
 loadStep(1);
 { const el = $('#loading'); el.classList.add('done'); setTimeout(() => el.remove(), 600); }
 dispatchEvent(new Event('kd:loaded'));
